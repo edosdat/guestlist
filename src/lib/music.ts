@@ -24,8 +24,8 @@ export function timecode(seconds: number): string {
 }
 
 export const TEMPO_BANDS = [
-  { id: "lent", label: "Lent", hint: "moins de 90", test: (t: number) => t < 90 },
-  { id: "medium", label: "Médium", hint: "90 à 110", test: (t: number) => t >= 90 && t <= 110 },
+  { id: "lent", label: "Lent", hint: "moins de 95", test: (t: number) => t < 95 },
+  { id: "medium", label: "Médium", hint: "95 à 110", test: (t: number) => t >= 95 && t <= 110 },
   { id: "rapide", label: "Rapide", hint: "plus de 110", test: (t: number) => t > 110 },
 ] as const;
 
