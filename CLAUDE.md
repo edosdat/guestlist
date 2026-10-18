@@ -27,8 +27,14 @@
 - Supabase : projet `guestlist` (ref `jmcpbasrqmpuibyxswxj`, région Paris), schéma et données de démo déjà appliqués
 
 ## Prochaine étape
-Étape 1 livrée (design system + layout, aperçu sur `/styleguide`), en attente de validation.
-Ensuite : **étape 2** (accueil et page « Le groupe »).
+Étapes 1 à 3 livrées. Ensuite : **étape 4** (répertoire et page morceau, structure cliquable synchronisée à la vidéo).
+
+## Données (étape 3)
+- Migrations : `0001_init.sql` puis `0002_securite_rls.sql` (appliquées sur le projet). `is_admin()` vit dans le schéma `private`.
+- Le connecteur Supabase annule les requêtes avec `DROP`/`DELETE` (pas de confirmation possible) : écrire les changements en `alter`/`update`/`insert`.
+- Lectures publiques : `src/lib/data.ts` (`"use cache"` + `cacheTag`, repli sur `src/content/site.ts` si Supabase est injoignable). Types : `src/lib/supabase/types.ts`.
+- Partitions : `scores.file_path` = chemin du bucket `scores`, ou chemin du site pour la démo (`/demo/partitions/…`) ; URL via `scoreUrl()`.
+- Le sandbox Claude n'atteint ni Supabase ni Vercel en HTTP : tester les règles en SQL via le connecteur.
 
 ## Design system (étape 1)
 - Tokens et utilitaires : `src/app/globals.css` (`font-display-black`, `font-display-soft`, `tech`, `container-tgl`, `.grain`, `.warm-photo`)

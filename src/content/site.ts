@@ -42,11 +42,11 @@ export const band = {
     "Les invités trouvent tout en ligne avant de venir : la vidéo de travail de chaque morceau, sa structure et les partitions pour leur instrument. Ils arrivent prêts, on joue.",
     "Sur certaines dates, dites solidaires, le trio ne se paie pas et le cachet est reversé aux invités.",
   ],
-  // Remplacés par la table `members` (Supabase) à l'étape 3
+  // Repli si Supabase est injoignable : les vrais membres sont dans la table `members`
   members: [
-    { name: "Prénom Nom", instrument: "Basse", bio: "Une phrase sur le bassiste.", photo: "photo-membre-1.jpg" },
-    { name: "Prénom Nom", instrument: "Batterie", bio: "Une phrase sur le batteur.", photo: "photo-membre-2.jpg" },
-    { name: "Prénom Nom", instrument: "Saxophone", bio: "Une phrase sur le saxophoniste.", photo: "photo-membre-3.jpg" },
+    { name: "Prénom Nom", instrument: "Basse", bio: "Une phrase sur le bassiste." },
+    { name: "Prénom Nom", instrument: "Batterie", bio: "Une phrase sur le batteur." },
+    { name: "Prénom Nom", instrument: "Saxophone", bio: "Une phrase sur le saxophoniste." },
   ],
   influences: {
     artists: ["The Souljazz Orchestra", "Events", "Bolivard"],

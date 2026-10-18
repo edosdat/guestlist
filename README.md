@@ -11,8 +11,8 @@ Le cahier des charges complet est dans [`BRIEF.md`](./BRIEF.md).
 
 ### 1. Supabase — base de données
 1. Crée un compte sur [supabase.com](https://supabase.com) → **New project** → nom `guestlist`, région **Europe (Paris ou Frankfurt)**. Note le mot de passe.
-2. Dans le projet : **SQL Editor** → colle le contenu de [`supabase/migrations/0001_init.sql`](./supabase/migrations/0001_init.sql) → **Run**.
-3. Toujours dans SQL Editor : colle [`supabase/seed.sql`](./supabase/seed.sql) → **Run** (données de démo + ton email en admin).
+2. Dans le projet : **SQL Editor** → colle le contenu de [`supabase/migrations/0001_init.sql`](./supabase/migrations/0001_init.sql) → **Run**, puis pareil avec [`0002_securite_rls.sql`](./supabase/migrations/0002_securite_rls.sql).
+3. Toujours dans SQL Editor : colle [`supabase/seed.sql`](./supabase/seed.sql) → **Run** (données de démo + ton email en admin). Les partitions factices sont servies depuis `public/demo/partitions/` (régénérables avec `python3 scripts/generer-partitions-demo.py`).
 4. **Authentication → URL Configuration** : mets l'URL Vercel du site dans *Site URL* (après l'étape 2), et ajoute `https://*.vercel.app/**` dans *Redirect URLs*.
 5. **Project Settings → API** : récupère *Project URL* et la clé *anon public*.
 

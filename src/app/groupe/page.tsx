@@ -5,6 +5,7 @@ import { SolidarityBadge } from "@/components/ui/Badge";
 import { GrooveTitle } from "@/components/ui/GrooveTitle";
 import { Page } from "@/components/ui/Page";
 import { band } from "@/content/site";
+import { getMembers, getSiteContent } from "@/lib/data";
 import { mediaSrc } from "@/lib/media";
 
 export const metadata: Metadata = {
@@ -13,10 +14,15 @@ export const metadata: Metadata = {
 };
 
 export default async function GroupPage() {
-  const [groupPhoto, ...memberPhotos] = await Promise.all([
+  const [groupPhoto, members, content] = await Promise.all([
     mediaSrc("photo-groupe.jpg"),
-    ...band.members.map((m) => mediaSrc(m.photo)),
+    getMembers(),
+    getSiteContent(),
   ]);
+  // Photo : celle de l'admin (Supabase) sinon public/media/photo-membre-N.jpg
+  const memberPhotos = await Promise.all(
+    members.map((m) => m.photo_url ?? mediaSrc(`photo-membre-${m.position}.jpg`)),
+  );
 
   return (
     <Page className="pt-28 md:pt-36">
@@ -24,7 +30,7 @@ export default async function GroupPage() {
         <GrooveTitle as="h1" className="text-mega">
           Le groupe
         </GrooveTitle>
-        <p className="font-display-soft mt-8 max-w-[30ch] text-2xl leading-snug md:text-4xl">{band.intro}</p>
+        <p className="font-display-soft mt-8 max-w-[30ch] text-2xl leading-snug md:text-4xl">{content.about}</p>
       </header>
 
       <div className="container-tgl mt-14 md:mt-20">
@@ -55,8 +61,8 @@ export default async function GroupPage() {
           Au dos de la pochette
         </h2>
         <ul className="mt-12 grid gap-14 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10">
-          {band.members.map((m, i) => (
-            <li key={m.instrument} className={i === 1 ? "lg:mt-20" : i === 2 ? "lg:mt-8" : undefined}>
+          {members.map((m, i) => (
+            <li key={m.id} className={i === 1 ? "lg:mt-20" : i === 2 ? "lg:mt-8" : undefined}>
               <Photo
                 src={memberPhotos[i]}
                 alt={`${m.name}, ${m.instrument.toLowerCase()}`}
@@ -66,14 +72,14 @@ export default async function GroupPage() {
               />
               <p className="mt-5 font-semibold text-mustard">{m.instrument}</p>
               <h3 className="font-display-black mt-1 text-3xl">{m.name}</h3>
-              <p className="mt-2 max-w-[32ch] text-cream-dim">{m.bio}</p>
+              {m.bio ? <p className="mt-2 max-w-[32ch] text-cream-dim">{m.bio}</p> : null}
             </li>
           ))}
         </ul>
 
         {/* Crédits façon dos de vinyle */}
         <dl className="mt-20 max-w-xl text-lg">
-          {[...band.members.map((m) => [m.instrument, m.name]), ["Invités", "à chaque date, quelqu'un de nouveau"]].map(
+          {[...members.map((m) => [m.instrument, m.name]), ["Invités", "à chaque date, quelqu'un de nouveau"]].map(
             ([role, who]) => (
               <div key={role} className="flex items-baseline gap-3 py-1.5">
                 <dt className="shrink-0 font-semibold">{role}</dt>

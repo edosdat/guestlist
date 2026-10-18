@@ -7,6 +7,7 @@ import { GrooveTitle } from "@/components/ui/GrooveTitle";
 import { Page } from "@/components/ui/Page";
 import { Vinyl } from "@/components/ui/Vinyl";
 import { home } from "@/content/site";
+import { getSiteContent } from "@/lib/data";
 import { livePhotos, mediaSrc } from "@/lib/media";
 
 const photoFrames = [
@@ -17,10 +18,11 @@ const photoFrames = [
 ];
 
 export default async function Home() {
-  const [video, poster, photos] = await Promise.all([
+  const [video, poster, photos, content] = await Promise.all([
     mediaSrc("hero.mp4"),
     mediaSrc("hero-poster.jpg"),
     livePhotos(),
+    getSiteContent(),
   ]);
   const gallery = photos.length ? photos : [null, null, null, null];
 
@@ -33,7 +35,7 @@ export default async function Home() {
           <GrooveTitle as="h1" className="hero-title text-mega max-w-[11ch] text-cream">
             The Guest List
           </GrooveTitle>
-          <p className="hero-fade mt-6 max-w-md text-lg text-cream md:text-xl">{home.tagline}</p>
+          <p className="hero-fade mt-6 max-w-md text-lg text-cream md:text-xl">{content.hero_tagline}</p>
           <div className="hero-fade mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/booking" size="lg">
               Nous booker
