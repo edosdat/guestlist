@@ -44,9 +44,9 @@ export const band = {
   ],
   // Repli si Supabase est injoignable : les vrais membres sont dans la table `members`
   members: [
-    { name: "Prénom Nom", instrument: "Basse", bio: "Une phrase sur le bassiste." },
-    { name: "Prénom Nom", instrument: "Batterie", bio: "Une phrase sur le batteur." },
-    { name: "Prénom Nom", instrument: "Saxophone", bio: "Une phrase sur le saxophoniste." },
+    { name: "Matthieu", instrument: "Basse", bio: "Une phrase sur le bassiste." },
+    { name: "Pierre", instrument: "Batterie", bio: "Une phrase sur le batteur." },
+    { name: "Eloi", instrument: "Saxophone", bio: "Une phrase sur le saxophoniste." },
   ],
   influences: {
     artists: ["The Souljazz Orchestra", "Events", "Bolivard"],

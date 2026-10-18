@@ -6,12 +6,14 @@
 -- Liste blanche admin
 insert into public.admins (email) values ('edosdat@gmail.com') on conflict do nothing;
 
--- Membres (placeholders)
-delete from public.members where name in ('Membre 1', 'Membre 2', 'Membre 3', 'Prénom Nom');
-insert into public.members (name, instrument, bio, position) values
-  ('Prénom Nom', 'Basse',     'Une phrase sur le bassiste.',      1),
-  ('Prénom Nom', 'Batterie',  'Une phrase sur le batteur.',       2),
-  ('Prénom Nom', 'Saxophone', 'Une phrase sur le saxophoniste.',  3);
+-- Membres (phrases à compléter depuis /admin)
+insert into public.members (name, instrument, bio, position)
+select * from (values
+  ('Matthieu', 'Basse',     'Une phrase sur le bassiste.',     1),
+  ('Pierre',   'Batterie',  'Une phrase sur le batteur.',      2),
+  ('Eloi',     'Saxophone', 'Une phrase sur le saxophoniste.', 3)
+) as m(name, instrument, bio, position)
+where not exists (select 1 from public.members);
 
 -- Textes éditables
 insert into public.site_content (key, value) values
