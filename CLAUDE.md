@@ -27,7 +27,14 @@
 - Supabase : projet `guestlist` (ref `jmcpbasrqmpuibyxswxj`, région Paris), schéma et données de démo déjà appliqués
 
 ## Prochaine étape
-**Étape 1 du brief** : design system (tokens couleurs, typos Fraunces / DM Sans / JetBrains Mono via `next/font`, grain, composants de base) et layout global.
+Étape 1 livrée (design system + layout, aperçu sur `/styleguide`), en attente de validation.
+Ensuite : **étape 2** (accueil et page « Le groupe »).
+
+## Design system (étape 1)
+- Tokens et utilitaires : `src/app/globals.css` (`font-display-black`, `font-display-soft`, `tech`, `container-tgl`, `.grain`, `.warm-photo`)
+- Composants : `src/components/ui/` (Button, GrooveTitle, Badge, Field, Vinyl, Reveal, Page) et `src/components/layout/`
+- Chaque `page.tsx` enveloppe son contenu dans `<Page>` (transitions de page)
+- Skill frontend-design installé dans `.claude/skills/frontend-design/`
 
 ## Commandes
 - `npm run dev` : serveur local
