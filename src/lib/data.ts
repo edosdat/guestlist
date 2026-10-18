@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { demoGigs, demoSongs } from "@/content/demo";
 import { band, home } from "@/content/site";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { Gig, Member, Score, Song, SongSection } from "@/lib/supabase/types";
@@ -77,26 +78,44 @@ export async function getMembers(): Promise<Member[]> {
 
 export type SongDetail = Song & { sections: SongSection[]; scores: Score[] };
 
-export async function getSongs(): Promise<Song[]> {
+/** Morceau du répertoire, avec le nombre de sections et les transpositions disponibles. */
+export type SongCard = Song & { section_count: number; transpositions: string[] };
+
+export async function getSongs(): Promise<SongCard[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(TAGS.songs);
+  const fallback = demoSongs.map(({ sections, scores, ...s }) => ({
+    ...s,
+    section_count: sections.length,
+    transpositions: scores.map((sc) => sc.transposition),
+  }));
   const db = createPublicClient();
-  if (!db) return [];
-  const { data, error } = await db.from("songs").select("*").eq("published", true).order("title");
+  if (!db) return fallback;
+  const { data, error } = await db
+    .from("songs")
+    .select("*, sections:song_sections(id), scores(transposition)")
+    .eq("published", true)
+    .order("title");
   if (error) {
     warn("songs", error);
-    return [];
+    return fallback;
   }
-  return data;
+  type Row = Song & { sections: { id: string }[]; scores: { transposition: string }[] };
+  return (data as unknown as Row[]).map(({ sections, scores, ...s }) => ({
+    ...s,
+    section_count: sections.length,
+    transpositions: scores.map((sc) => sc.transposition),
+  }));
 }
 
 export async function getSong(slug: string): Promise<SongDetail | null> {
   "use cache";
   cacheLife("hours");
   cacheTag(TAGS.songs, `song:${slug}`);
+  const fallback = demoSongs.find((s) => s.slug === slug) ?? null;
   const db = createPublicClient();
-  if (!db) return null;
+  if (!db) return fallback;
   const { data, error } = await db
     .from("songs")
     .select("*, sections:song_sections(*), scores(*)")
@@ -106,9 +125,11 @@ export async function getSong(slug: string): Promise<SongDetail | null> {
     .maybeSingle();
   if (error) {
     warn(`song ${slug}`, error);
-    return null;
+    return fallback;
   }
-  return data as SongDetail | null;
+  const song = data as SongDetail | null;
+  if (song) song.sections.sort((a, b) => a.position - b.position);
+  return song;
 }
 
 // ---------------------------------------------------------------------------
@@ -120,11 +141,11 @@ export async function getGigs(): Promise<Gig[]> {
   cacheLife("hours");
   cacheTag(TAGS.gigs);
   const db = createPublicClient();
-  if (!db) return [];
+  if (!db) return demoGigs();
   const { data, error } = await db.from("gigs").select("*").eq("published", true).order("date");
   if (error) {
     warn("gigs", error);
-    return [];
+    return demoGigs();
   }
   return data;
 }

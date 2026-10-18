@@ -21,3 +21,10 @@ export function scoreUrl(filePath: string): string {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   return `${base}/storage/v1/object/public/scores/${filePath.split("/").map(encodeURIComponent).join("/")}`;
 }
+
+/** Lien de téléchargement (Supabase force le téléchargement avec ?download=nom). */
+export function scoreDownloadUrl(filePath: string, fileName: string): string {
+  const url = scoreUrl(filePath);
+  if (url.startsWith("/")) return url;
+  return `${url}?download=${encodeURIComponent(fileName)}`;
+}

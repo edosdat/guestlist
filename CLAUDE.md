@@ -27,7 +27,13 @@
 - Supabase : projet `guestlist` (ref `jmcpbasrqmpuibyxswxj`, région Paris), schéma et données de démo déjà appliqués
 
 ## Prochaine étape
-Étapes 1 à 3 livrées. Ensuite : **étape 4** (répertoire et page morceau, structure cliquable synchronisée à la vidéo).
+Étapes 1 à 4 livrées. Ensuite : **étape 5** (agenda, dates ouvertes, candidature, booking).
+
+## Espace musiciens (étape 4)
+- `/musiciens` (comment ça marche), `/musiciens/repertoire` (pochettes + filtres), `/musiciens/repertoire/[slug]`
+- Lecteur : `src/components/songs/SongPlayer.tsx` (API IFrame YouTube chargée au clic, sections synchronisées)
+- Partitions : `Scores.tsx` (aperçu, téléchargement, zip maison `src/lib/zip.ts`)
+- Repli hors ligne : `src/content/demo.ts` (copie de seed.sql)
 
 ## Données (étape 3)
 - Migrations : `0001_init.sql` puis `0002_securite_rls.sql` (appliquées sur le projet). `is_admin()` vit dans le schéma `private`.

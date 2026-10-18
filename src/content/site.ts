@@ -54,3 +54,32 @@ export const band = {
     note: "Bolivard, c'est notre côté pince-sans-rire : un texte absurde, dit très sérieusement, sur un groove impeccable.",
   },
 } as const;
+
+export const musicians = {
+  intro:
+    "Vous êtes musicien professionnel et le funk afro-jazz vous parle ? Venez jouer une ou deux dates avec le trio. Tout ce qu'il faut pour préparer est ici, en accès libre.",
+  steps: [
+    {
+      title: "Choisissez vos morceaux",
+      body: "Parcourez le répertoire. Chaque morceau a sa vidéo de travail, sa structure et ses partitions pour votre instrument.",
+    },
+    {
+      title: "Préparez-les chez vous",
+      body: "Jouez sur la vidéo, section par section. Vous arrivez en sachant où sont les thèmes, les solos et les relances.",
+    },
+    {
+      title: "Proposez-vous sur une date",
+      body: "Dans les dates ouvertes, choisissez un concert et envoyez votre candidature. On vous répond pour caler une répétition.",
+    },
+  ],
+  prepare: [
+    "Regardez la vidéo de travail en entier une première fois, sans jouer.",
+    "Touchez les sections sous la vidéo pour reprendre un passage autant de fois que nécessaire.",
+    "Téléchargez la partition de votre transposition : ut, si bémol, mi bémol ou clé de fa.",
+    "Les notes de jeu disent ce qui ne s'écrit pas : qui relance, combien de tours de solo, où on baisse.",
+  ],
+  solidarity: {
+    title: "Les dates solidaires",
+    body: "Sur certaines dates, le trio ne se paie pas : tout le cachet est reversé aux musiciens invités. Elles sont signalées dans les dates ouvertes.",
+  },
+} as const;
