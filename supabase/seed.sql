@@ -17,7 +17,7 @@ where not exists (select 1 from public.members);
 
 -- Textes éditables
 insert into public.site_content (key, value) values
-  ('hero_tagline', 'Funk afro-jazz de Toulouse. Un trio, et toujours une place pour un invité.'),
+  ('hero_tagline', 'Funk de Toulouse. Une répet, un concert.'),
   ('about', 'The Guest List est né d''une idée simple : un trio qui joue ensemble depuis longtemps, et qui garde une place libre sur scène à chaque concert.')
 on conflict (key) do update set value = excluded.value;
 

@@ -3,7 +3,7 @@
 export const site = {
   name: "The Guest List",
   city: "Toulouse",
-  tagline: "Funk afro-jazz de Toulouse. Un trio, et toujours quelqu'un en plus sur scène.",
+  tagline: "Funk de Toulouse. Une répet, un concert.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 } as const;
 
