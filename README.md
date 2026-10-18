@@ -25,7 +25,7 @@ Le cahier des charges complet est dans [`BRIEF.md`](./BRIEF.md).
    |---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | Project URL de Supabase |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | clé anon public |
-   | `NEXT_PUBLIC_SITE_URL` | l'URL du site (ex. `https://guestlist.vercel.app`) |
+   | `NEXT_PUBLIC_SITE_URL` | l'URL du site (`https://guestlist-delta.vercel.app`) |
 3. **Deploy.** Ensuite, chaque push sur `main` redéploie automatiquement, et chaque branche obtient une URL de prévisualisation.
 
 ### 3. Développement

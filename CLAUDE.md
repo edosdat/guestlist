@@ -22,6 +22,10 @@
 - Variables d'environnement : `.env.example`
 - Emplacement des médias : `public/media/` (hero.mp4, logo.svg, photo-*.jpg)
 
+## Environnements
+- Production : https://guestlist-delta.vercel.app (Vercel, équipe culture-connect, déploiement auto sur `main`)
+- Supabase : projet `guestlist` (ref `jmcpbasrqmpuibyxswxj`, région Paris), schéma et données de démo déjà appliqués
+
 ## Prochaine étape
 **Étape 1 du brief** : design system (tokens couleurs, typos Fraunces / DM Sans / JetBrains Mono via `next/font`, grain, composants de base) et layout global.
 
