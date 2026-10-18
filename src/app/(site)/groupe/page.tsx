@@ -14,11 +14,12 @@ export const metadata: Metadata = {
 };
 
 export default async function GroupPage() {
-  const [groupPhoto, members, content] = await Promise.all([
+  const [localGroupPhoto, members, content] = await Promise.all([
     mediaSrc("photo-groupe.jpg"),
     getMembers(),
     getSiteContent(),
   ]);
+  const groupPhoto = content.photo_groupe || localGroupPhoto;
   // Photo : celle de l'admin (Supabase) sinon public/media/photo-membre-N.jpg
   const memberPhotos = await Promise.all(
     members.map((m) => m.photo_url ?? mediaSrc(`photo-membre-${m.position}.jpg`)),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { submitBooking } from "@/app/actions";
+import { submitBooking } from "@/app/(site)/actions";
 import { Input, Textarea } from "@/components/ui/Field";
 import { initialFormState } from "@/lib/forms";
 import { FormAlert, FormSuccess, Honeypot, SubmitButton } from "./FormKit";

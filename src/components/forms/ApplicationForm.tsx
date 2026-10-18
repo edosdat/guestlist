@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { submitApplication } from "@/app/actions";
+import { submitApplication } from "@/app/(site)/actions";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { initialFormState } from "@/lib/forms";
 import { FormAlert, FormSuccess, Honeypot, SubmitButton } from "./FormKit";

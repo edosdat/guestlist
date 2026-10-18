@@ -5,67 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/components/ui/cn";
 import { sectionSpans, timecode } from "@/lib/music";
 import type { SongSection } from "@/lib/supabase/types";
-
-// ---------------------------------------------------------------------------
-// YouTube IFrame Player API (chargée au premier clic seulement)
-// ---------------------------------------------------------------------------
-
-type YTPlayer = {
-  seekTo(seconds: number, allowSeekAhead: boolean): void;
-  playVideo(): void;
-  getCurrentTime(): number;
-  getDuration(): number;
-  destroy(): void;
-};
-
-type YTNamespace = {
-  Player: new (
-    el: HTMLElement,
-    options: {
-      videoId: string;
-      host?: string;
-      width?: string;
-      height?: string;
-      playerVars?: Record<string, string | number>;
-      events?: {
-        onReady?: (e: { target: YTPlayer }) => void;
-        onStateChange?: (e: { data: number }) => void;
-        onError?: (e: { data: number }) => void;
-      };
-    },
-  ) => YTPlayer;
-};
-
-declare global {
-  interface Window {
-    YT?: YTNamespace;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
-let apiPromise: Promise<YTNamespace> | null = null;
-
-function loadYouTubeApi(): Promise<YTNamespace> {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (!apiPromise) {
-    apiPromise = new Promise((resolve, reject) => {
-      const previous = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        previous?.();
-        if (window.YT) resolve(window.YT);
-      };
-      const script = document.createElement("script");
-      script.src = "https://www.youtube.com/iframe_api";
-      script.async = true;
-      script.onerror = () => {
-        apiPromise = null;
-        reject(new Error("YouTube injoignable"));
-      };
-      document.head.appendChild(script);
-    });
-  }
-  return apiPromise;
-}
+import { loadYouTubeApi, type YTPlayer } from "@/lib/youtube";
 
 // ---------------------------------------------------------------------------
 

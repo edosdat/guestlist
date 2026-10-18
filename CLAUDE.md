@@ -27,7 +27,15 @@
 - Supabase : projet `guestlist` (ref `jmcpbasrqmpuibyxswxj`, région Paris), schéma et données de démo déjà appliqués
 
 ## Prochaine étape
-Étapes 1 à 5 livrées. Ensuite : **étape 6** (admin complet).
+Étapes 1 à 6 livrées. Ensuite : **étape 7** (finitions : microcopy Bolivard, 404, easter egg, audit perf et accessibilité, déploiement).
+
+## Admin (étape 6)
+- Routes : `src/app/(site)/` (site public, son layout) et `src/app/admin/` (layout propre) ; connexion `/admin/connexion`, retour `/auth/callback`
+- Auth : lien magique + code à 6 chiffres (Supabase OTP) ; `src/proxy.ts` rafraîchit la session ; `requireAdmin()` / `adminClient()` dans `src/lib/admin/auth.ts`
+- Écritures : Server Actions `src/lib/admin/actions.ts` (vérifient l'admin, puis `updateTag` + `refresh`) ; fichiers envoyés depuis le navigateur vers les buckets `scores` / `media`
+- Pages d'admin : contenu dans `<Suspense>` (cookies) ; `connection()` dans `requireAdmin`
+- Médias admin : clés `hero_video`, `hero_poster`, `photo_groupe`, `photos_live` de `site_content` (prioritaires sur `public/media`)
+- Tester l'admin hors ligne : faux Supabase local (voir l'historique de session) ; le sandbox n'atteint pas Supabase
 
 ## Dates et formulaires (étape 5)
 - `/agenda`, `/musiciens/dates` (dates ouvertes + candidature), `/booking`, `/videos`

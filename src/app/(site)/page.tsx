@@ -18,12 +18,17 @@ const photoFrames = [
 ];
 
 export default async function Home() {
-  const [video, poster, photos, content] = await Promise.all([
+  const [localVideo, localPoster, localPhotos, content] = await Promise.all([
     mediaSrc("hero.mp4"),
     mediaSrc("hero-poster.jpg"),
     livePhotos(),
     getSiteContent(),
   ]);
+  // Les médias envoyés depuis l'admin passent avant les fichiers de public/media
+  const video = content.hero_video || localVideo;
+  const poster = content.hero_poster || localPoster;
+  const adminPhotos = (content.photos_live ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
+  const photos = adminPhotos.length ? adminPhotos : localPhotos;
   const gallery = photos.length ? photos : [null, null, null, null];
 
   return (

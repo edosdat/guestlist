@@ -1,11 +1,27 @@
 // Types de la base Supabase (générés depuis le schéma puis condensés).
 // À regénérer après une migration qui change des colonnes (connecteur Supabase ou `supabase gen types`).
 
-type Table<Row, Required extends keyof Row> = {
+type Relation = {
+  foreignKeyName: string;
+  columns: string[];
+  isOneToOne: boolean;
+  referencedRelation: string;
+  referencedColumns: string[];
+};
+
+type Table<Row, Required extends keyof Row, Rel extends Relation[] = []> = {
   Row: Row;
   Insert: Pick<Row, Required> & Partial<Omit<Row, Required>>;
   Update: Partial<Row>;
-  Relationships: [];
+  Relationships: Rel;
+};
+
+type ToSong<Name extends string> = {
+  foreignKeyName: Name;
+  columns: ["song_id"];
+  isOneToOne: false;
+  referencedRelation: "songs";
+  referencedColumns: ["id"];
 };
 
 export type Status = "nouveau" | "traité";
@@ -98,12 +114,24 @@ export type Database = {
     Tables: {
       admins: Table<Admin, "email">;
       songs: Table<Song, "slug" | "title">;
-      song_sections: Table<SongSection, "song_id" | "label">;
-      scores: Table<Score, "song_id" | "instrument_label" | "transposition" | "file_path">;
+      song_sections: Table<SongSection, "song_id" | "label", [ToSong<"song_sections_song_id_fkey">]>;
+      scores: Table<Score, "song_id" | "instrument_label" | "transposition" | "file_path", [ToSong<"scores_song_id_fkey">]>;
       gigs: Table<Gig, "date" | "venue">;
       members: Table<Member, "name" | "instrument">;
       site_content: Table<SiteContent, "key" | "value">;
-      guest_applications: Table<GuestApplication, "name" | "instrument" | "email">;
+      guest_applications: Table<
+        GuestApplication,
+        "name" | "instrument" | "email",
+        [
+          {
+            foreignKeyName: "guest_applications_gig_id_fkey";
+            columns: ["gig_id"];
+            isOneToOne: false;
+            referencedRelation: "gigs";
+            referencedColumns: ["id"];
+          },
+        ]
+      >;
       booking_requests: Table<BookingRequest, "name" | "email">;
     };
     Views: { [_ in never]: never };

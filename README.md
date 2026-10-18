@@ -34,6 +34,27 @@ En local : `cp .env.example .env.local`, remplis les valeurs, puis `npm install 
 
 ---
 
+## Admin (`/admin`)
+
+Connexion sans mot de passe : on saisit son email, on reçoit un lien et un code à 6 chiffres. Seuls les emails de la table `admins` entrent.
+
+### Réglages Supabase (une fois)
+1. **Authentication → URL Configuration**
+   - *Site URL* : `https://guestlist-delta.vercel.app`
+   - *Redirect URLs* : ajouter `https://guestlist-delta.vercel.app/**`, `https://guestlist-*-culture-connect.vercel.app/**` (prévisualisations) et `http://localhost:3000/**`
+2. **Authentication → Emails → Magic Link** : remplacer le modèle par celui de [`supabase/templates/magic-link.html`](./supabase/templates/magic-link.html) (sujet conseillé : « Connexion à l'admin The Guest List »). Il ajoute le code à 6 chiffres et un lien qui marche depuis n'importe quelle appli mail. Sans ce changement, le lien par défaut ne fonctionne que s'il est ouvert dans le navigateur qui l'a demandé.
+3. **Ajouter un admin** : Table Editor → `admins` → ajouter une ligne avec son email.
+
+> L'envoi d'emails par défaut de Supabase est limité (quelques emails par heure, réservé aux membres de l'organisation Supabase). Pour d'autres admins, brancher un SMTP (Resend) dans *Authentication → SMTP Settings*.
+
+### Ce qu'on y gère
+- **Morceaux** : infos, lien YouTube (identifiant extrait automatiquement), structure (bouton « Marquer ici » pendant la lecture), partitions PDF par glisser-déposer
+- **Dates** : agenda, « on cherche des invités », « date solidaire », visibilité
+- **Candidatures** et **Booking** : statut nouveau / traité, réponse par email
+- **Contenus** : textes, vidéo d'accueil, photos, membres
+
+Chaque enregistrement met à jour le site public immédiatement.
+
 ## Arborescence
 ```
 BRIEF.md                    cahier des charges (source de vérité)
