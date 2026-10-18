@@ -117,13 +117,12 @@
   font-weight: 900;
   font-variation-settings:
     "SOFT" 100,
-    "WONK" 1,
     "opsz" 144;
   letter-spacing: -0.035em;
 }
 
 @utility font-display-soft {
-  font-family: var(--font-display);
+  font-family: var(--font-fraunces-italic), var(--font-display);
   font-weight: 600;
   font-style: italic;
   font-variation-settings:
@@ -158,11 +157,11 @@
   inset: -50%;
   z-index: 60;
   pointer-events: none;
-  opacity: 0.11;
-  mix-blend-mode: overlay;
+  opacity: 0.07;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain-shift 0.9s steps(6) infinite;
+  animation: grain-shift 1.2s steps(6) infinite;
   will-change: transform;
+  contain: strict;
 }
 
 /* Vignette chaude, façon tirage photo */
@@ -189,8 +188,8 @@
 }
 
 /* Traitement photo chaud, à poser sur un conteneur d'image */
+/* Pas de `position` ici : c'est l'élément qui la fixe (relative, absolute…) */
 .warm-photo {
-  position: relative;
   isolation: isolate;
   overflow: hidden;
 }
@@ -220,8 +219,8 @@
 
 .groove:hover .groove-letter,
 .groove:focus-visible .groove-letter,
-a:hover > .groove .groove-letter,
-a:focus-visible > .groove .groove-letter {
+a:hover .groove .groove-letter,
+a:focus-visible .groove .groove-letter {
   animation: groove-bob 0.7s var(--ease-groove) both;
   animation-delay: calc(var(--i) * 28ms);
 }
@@ -300,7 +299,10 @@ a:focus-visible > .groove .groove-letter {
   .grain {
     animation: none;
   }
-  .marquee-track {
+  .marquee-track,
+  .hero-light,
+  .sound-ring,
+  .seat-spin {
     animation: none;
   }
   ::view-transition-old(*),
@@ -321,4 +323,63 @@ a:focus-visible > .groove .groove-letter {
     opacity: 0;
     transform: translateY(-0.4em) rotate(-4deg);
   }
+}
+
+/* --------------------------------------------------------------------------
+   Placeholders médias : trame d'impression (halftone)
+   -------------------------------------------------------------------------- */
+
+.halftone {
+  background-image: radial-gradient(circle at center, rgb(20 17 16 / 0.55) 1.1px, transparent 1.6px);
+  background-size: 7px 7px;
+  mix-blend-mode: multiply;
+}
+
+.hero-light {
+  background:
+    radial-gradient(38% 40% at 55% 28%, rgb(227 166 47 / 0.9), transparent 70%),
+    radial-gradient(55% 45% at 30% 55%, rgb(217 83 30 / 0.8), transparent 70%),
+    radial-gradient(45% 45% at 78% 60%, rgb(31 77 58 / 0.9), transparent 70%);
+  filter: blur(10px);
+  will-change: transform;
+  animation: stage-breathe 9s ease-in-out infinite alternate;
+}
+@keyframes stage-breathe {
+  from { transform: translateX(-50%) scale(1) rotate(0deg); }
+  to { transform: translateX(-48%) scale(1.08) rotate(4deg); }
+}
+
+/* Macaron « mettre le son » */
+.sound-ring {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: spin 14s linear infinite;
+}
+.group\/sound:hover .sound-ring {
+  animation-duration: 5s;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.seat-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 18s linear infinite;
+}
+
+/* Entrée du titre du hero : seul moment orchestré de la page */
+.hero-title .groove-letter {
+  animation: letter-rise 0.9s var(--ease-groove) both;
+  animation-delay: calc(var(--i) * 40ms + 150ms);
+}
+/* Lettres visibles dès la première image (bon pour le LCP), elles « tombent en place » */
+@keyframes letter-rise {
+  from { transform: translateY(0.18em) rotate(5deg) scale(0.96); }
+}
+.hero-fade {
+  animation: hero-fade 0.8s var(--ease-out-soft) 0.75s both;
+}
+@keyframes hero-fade {
+  from { opacity: 0; transform: translateY(12px); }
 }

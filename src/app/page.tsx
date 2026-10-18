@@ -1,26 +1,102 @@
+import { Doors } from "@/components/home/Doors";
+import { HeroVideo } from "@/components/home/HeroVideo";
+import { Seats } from "@/components/home/Seats";
+import { Photo } from "@/components/media/Photo";
 import { ButtonLink } from "@/components/ui/Button";
 import { GrooveTitle } from "@/components/ui/GrooveTitle";
 import { Page } from "@/components/ui/Page";
-import { site } from "@/lib/site";
+import { Vinyl } from "@/components/ui/Vinyl";
+import { home } from "@/content/site";
+import { livePhotos, mediaSrc } from "@/lib/media";
 
-// Accueil provisoire : la vraie page arrive à l'étape 2 (hero vidéo, CTA, etc.)
-export default function Home() {
+const photoFrames = [
+  "aspect-[4/5] w-[68vw] sm:w-[19rem] -rotate-2",
+  "aspect-[3/4] w-[60vw] sm:w-[16rem] rotate-1 sm:mt-14",
+  "aspect-[4/5] w-[68vw] sm:w-[20rem] -rotate-1",
+  "aspect-[1/1] w-[64vw] sm:w-[17rem] rotate-2 sm:mt-8",
+];
+
+export default async function Home() {
+  const [video, poster, photos] = await Promise.all([
+    mediaSrc("hero.mp4"),
+    mediaSrc("hero-poster.jpg"),
+    livePhotos(),
+  ]);
+  const gallery = photos.length ? photos : [null, null, null, null];
+
   return (
-    <Page className="flex min-h-svh flex-col justify-end pt-28 pb-16">
-      <div className="container-tgl">
-        <GrooveTitle as="h1" className="text-mega text-cream">
-          The Guest List
-        </GrooveTitle>
-        <p className="mt-6 max-w-xl text-lg text-cream-dim md:text-xl">{site.tagline}</p>
-        <div className="mt-10 flex flex-wrap gap-3">
-          <ButtonLink href="/booking" size="lg">
-            Nous booker
-          </ButtonLink>
-          <ButtonLink href="/musiciens" size="lg" variant="secondary">
-            Jouer avec nous
-          </ButtonLink>
+    <Page>
+      {/* Hero */}
+      <section className="relative flex min-h-svh flex-col justify-end overflow-hidden pb-12 md:pb-16">
+        <HeroVideo src={video} poster={poster} />
+        <div className="container-tgl relative">
+          <GrooveTitle as="h1" className="hero-title text-mega max-w-[11ch] text-cream">
+            The Guest List
+          </GrooveTitle>
+          <p className="hero-fade mt-6 max-w-md text-lg text-cream md:text-xl">{home.tagline}</p>
+          <div className="hero-fade mt-8 flex flex-wrap gap-3">
+            <ButtonLink href="/booking" size="lg">
+              Nous booker
+            </ButtonLink>
+            <ButtonLink href="/musiciens" size="lg" variant="secondary">
+              Jouer avec nous
+            </ButtonLink>
+          </div>
         </div>
-      </div>
+      </section>
+
+      {/* Le principe */}
+      <section className="relative overflow-hidden py-24 md:py-36">
+        <Vinyl className="pointer-events-none absolute top-auto -right-[38vw] bottom-6 w-[75vw] max-w-none opacity-80 md:top-1/2 md:-right-48 md:w-[38rem] md:-translate-y-1/2" />
+        <div className="container-tgl relative">
+          <h2 className="font-display-soft max-w-[18ch] text-title md:max-w-[20ch]">{home.principle.title}</h2>
+          <div className="mt-10 grid gap-12 md:mt-14 md:grid-cols-[minmax(0,34rem)_1fr]">
+            <div className="space-y-5 text-lg text-cream-dim">
+              {home.principle.body.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+              <ButtonLink href="/groupe" variant="ghost" className="mt-2 text-lg">
+                Découvrir le groupe
+              </ButtonLink>
+            </div>
+            <Seats className="self-end" />
+          </div>
+        </div>
+      </section>
+
+      {/* Photos : posées comme des tirages */}
+      <section aria-label="Photos de concert" className="pb-24 md:pb-36">
+        <ul className="flex snap-x snap-mandatory gap-5 overflow-x-auto px-[var(--gutter)] pt-4 pb-8 [scrollbar-width:none] sm:justify-center sm:overflow-visible">
+          {gallery.slice(0, 4).map((src, i) => (
+            <li key={src ?? i} className="shrink-0 snap-center">
+              <Photo
+                src={src}
+                alt={`The Guest List en concert, photo ${i + 1}`}
+                tone={i}
+                sizes="(min-width: 640px) 20rem, 68vw"
+                className={`${photoFrames[i % photoFrames.length]} rounded-[1.25rem] shadow-[0_20px_40px_-12px_rgb(0_0_0/0.6)]`}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Pour les programmateurs */}
+      <section className="pb-24 md:pb-36">
+        <div className="container-tgl grid gap-10 md:grid-cols-[1fr_1.4fr] md:gap-16">
+          <h2 className="font-display-black text-title max-w-[14ch]">{home.forVenues.title}</h2>
+          <dl className="divide-y divide-ink-3 border-y border-ink-3">
+            {home.forVenues.items.map((item) => (
+              <div key={item.term} className="grid gap-1 py-5 sm:grid-cols-[9rem_1fr] sm:gap-6">
+                <dt className="font-semibold text-mustard">{item.term}</dt>
+                <dd className="text-cream">{item.detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <Doors />
     </Page>
   );
 }

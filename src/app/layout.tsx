@@ -3,7 +3,7 @@ import { Grain } from "@/components/layout/Grain";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
-import { dmSans, fraunces, jetbrains } from "@/lib/fonts";
+import { dmSans, fraunces, frauncesItalic, jetbrains } from "@/lib/fonts";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${fraunces.variable} ${dmSans.variable} ${jetbrains.variable} h-full antialiased`}>
+    <html lang="fr" className={`${fraunces.variable} ${frauncesItalic.variable} ${dmSans.variable} ${jetbrains.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <SmoothScroll>
           <SiteHeader />

@@ -18,7 +18,7 @@ export function GrooveTitle({ children, as: Tag = "h2", className }: Props) {
     <Tag className={cn("groove font-display-black", className)} aria-label={children}>
       {words.map((word, w) => (
         <Fragment key={w}>
-          <span aria-hidden="true" className="inline-block whitespace-nowrap">
+          <span aria-hidden="true" className="word inline-block whitespace-nowrap">
             {Array.from(word).map((char, c) => (
               <span key={c} className="groove-letter" style={{ "--i": i++ } as CSSProperties}>
                 {char}
