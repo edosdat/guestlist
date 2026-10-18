@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/components/ui/cn";
 import { createZip } from "@/lib/zip";
+import { PdfPreview } from "./PdfPreview";
 
 export type ScoreFile = {
   id: string;
@@ -20,6 +21,14 @@ export function Scores({ scores, archiveName }: { scores: ScoreFile[]; archiveNa
   const [preview, setPreview] = useState<string | null>(null);
   const [zip, setZip] = useState<ZipState>({ kind: "idle" });
   const current = scores.find((s) => s.id === preview);
+  const previewRef = useRef<HTMLDivElement>(null);
+
+  // À l'ouverture, on amène l'aperçu sous les yeux (sur mobile il est sous la liste)
+  useEffect(() => {
+    if (!preview) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    previewRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [preview]);
 
   async function downloadAll() {
     setZip({ kind: "working", done: 0 });
@@ -78,7 +87,7 @@ export function Scores({ scores, archiveName }: { scores: ScoreFile[]; archiveNa
                   onClick={() => setPreview(open ? null : s.id)}
                   className="underline decoration-2 underline-offset-4 hover:decoration-orange"
                 >
-                  {open ? "Fermer l'aperçu" : "Aperçu"}
+                  {open ? "Fermer" : "Voir la partition"}
                 </button>
                 <a
                   href={s.downloadUrl}
@@ -103,19 +112,14 @@ export function Scores({ scores, archiveName }: { scores: ScoreFile[]; archiveNa
       </div>
 
       {current ? (
-        <div id="apercu-partition" className="mt-8 overflow-hidden rounded-3xl bg-cream">
+        <div id="apercu-partition" ref={previewRef} className="mt-8 scroll-mt-20 overflow-hidden rounded-3xl bg-cream">
           <div className="flex items-center justify-between gap-4 px-5 py-3 text-ink">
-            <p className="font-semibold">Aperçu : {current.long}</p>
+            <p className="font-semibold">{current.long}</p>
             <a href={current.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline underline-offset-4">
-              Ouvrir en plein écran
+              Plein écran
             </a>
           </div>
-          <iframe
-            key={current.id}
-            src={`${current.url}#view=FitH`}
-            title={`Partition ${current.long}`}
-            className="h-[75vh] w-full border-0 bg-white"
-          />
+          <PdfPreview key={current.id} url={current.url} title={`Partition ${current.long}`} />
         </div>
       ) : null}
     </div>
