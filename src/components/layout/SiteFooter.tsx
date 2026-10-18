@@ -77,6 +77,9 @@ export function SiteFooter() {
             © <CurrentYear /> {site.name}, {site.city}
           </p>
           <p>Aucun musicien n&apos;a été maltraité pendant le soundcheck.</p>
+          <Link href="/admin" className="underline-offset-4 hover:text-cream hover:underline">
+            Admin du groupe
+          </Link>
         </div>
       </div>
     </footer>

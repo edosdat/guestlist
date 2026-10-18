@@ -101,6 +101,17 @@ export function SiteHeader() {
           >
             Espace musiciens
           </Link>
+          <Link
+            href="/admin"
+            aria-label="Admin du groupe"
+            title="Admin du groupe"
+            className="ml-1 flex size-10 items-center justify-center rounded-full text-cream-dim transition-colors hover:bg-ink-2 hover:text-cream"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true" className="size-[1.1rem]">
+              <rect x="4" y="9" width="12" height="8" rx="2" fill="currentColor" />
+              <path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </Link>
         </nav>
 
         <button
@@ -161,6 +172,17 @@ export function SiteHeader() {
               className="inline-flex min-h-14 items-center justify-center rounded-full bg-ink px-6 text-lg font-semibold text-mustard"
             >
               Espace musiciens
+            </Link>
+            <Link
+              href="/admin"
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 font-semibold text-ink ring-2 ring-inset ring-ink/70"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4">
+                <rect x="4" y="9" width="12" height="8" rx="2" fill="currentColor" />
+                <path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" strokeWidth="2" />
+              </svg>
+              Admin du groupe
             </Link>
             <p className="text-sm font-medium text-ink/80">{site.city}, et partout où on nous invite.</p>
           </div>
