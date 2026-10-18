@@ -28,12 +28,16 @@ export function SiteHeader() {
     if (!open) return;
     lenis?.stop();
     document.documentElement.style.overflow = "hidden";
+    // Le reste de la page devient inerte : la touche Tab reste dans le menu
+    const behind = document.querySelectorAll<HTMLElement>("main, footer");
+    behind.forEach((el) => (el.inert = true));
     firstLinkRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey);
     return () => {
       lenis?.start();
       document.documentElement.style.overflow = "";
+      behind.forEach((el) => (el.inert = false));
       window.removeEventListener("keydown", onKey);
     };
   }, [open, lenis]);

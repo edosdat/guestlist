@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KnockTarget } from "@/components/fun/EasterEgg";
 import { mainNav, musiciansNav, site, socials } from "@/lib/site";
 
 // Année figée au build (cacheComponents interdit new Date() non mis en cache)
@@ -12,7 +13,7 @@ export function SiteFooter() {
     <footer className="relative mt-auto overflow-hidden bg-mustard text-ink">
       <div className="container-tgl grid gap-12 pt-16 pb-8 md:grid-cols-12 md:pt-24">
         <div className="md:col-span-5">
-          <p className="font-display-soft max-w-sm text-3xl leading-tight md:text-4xl">
+          <p className="max-w-sm font-display text-3xl leading-tight font-semibold tracking-tight [font-variation-settings:'SOFT'_100] md:text-4xl">
             Un trio. Des invités. Une piste de danse qui ne demande rien à personne.
           </p>
           <Link
@@ -64,11 +65,11 @@ export function SiteFooter() {
       </div>
 
       {/* Le nom en énorme, coupé en bas comme la tranche d'une pochette */}
-      <div aria-hidden="true" className="pointer-events-none select-none">
-        <p className="font-display-black -mb-[0.2em] text-center text-[15vw] leading-[0.8] whitespace-nowrap text-ink">
+      <KnockTarget>
+        <p aria-hidden="true" className="font-display-black -mb-[0.2em] text-center text-[15vw] leading-[0.8] whitespace-nowrap text-ink">
           The Guest List
         </p>
-      </div>
+      </KnockTarget>
 
       <div className="relative bg-ink text-cream-dim">
         <div className="container-tgl flex flex-col gap-2 py-5 text-sm md:flex-row md:items-center md:justify-between">

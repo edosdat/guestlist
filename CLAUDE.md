@@ -26,8 +26,14 @@
 - Production : https://guestlist-delta.vercel.app (Vercel, équipe culture-connect, déploiement auto sur `main`)
 - Supabase : projet `guestlist` (ref `jmcpbasrqmpuibyxswxj`, région Paris), schéma et données de démo déjà appliqués
 
-## Prochaine étape
-Étapes 1 à 6 livrées. Ensuite : **étape 7** (finitions : microcopy Bolivard, 404, easter egg, audit perf et accessibilité, déploiement).
+## Où en est le projet
+Étapes 1 à 7 livrées (BRIEF.md §8). Suite possible : nom de domaine, notifications email (Resend), vrais contenus via /admin.
+
+## Finitions (étape 7)
+- Microcopy à la Bolivard : messages de formulaires, états vides, 404 (`src/components/fun/NotFoundContent.tsx`)
+- Œuf de Pâques : taper « invité » sur le site, ou toquer 5 fois sur le grand nom du pied de page (`src/components/fun/EasterEgg.tsx`)
+- SEO : `src/app/opengraph-image.png` (+ twitter), `icon.svg`, `apple-icon.png`, `sitemap.ts`, `robots.ts`
+- Perf : Fraunces chargée avec le seul axe SOFT (opsz/WONK retirés, moitié moins lourd), italique réservée aux pages qui en ont besoin, vinyle sans Motion. Garder ce cap : pas d'italique ni de mono dans le layout commun.
 
 ## Admin (étape 6)
 - Routes : `src/app/(site)/` (site public, son layout) et `src/app/admin/` (layout propre) ; connexion `/admin/connexion`, retour `/auth/callback`

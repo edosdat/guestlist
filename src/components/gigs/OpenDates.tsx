@@ -21,6 +21,7 @@ export function OpenDates({ gigs, options }: { gigs: Gig[]; options: GigOption[]
 
   return (
     <>
+      <h2 className="sr-only">Dates qui cherchent des invités</h2>
       {gigs.length ? (
         <div className="border-b border-ink-3">
           {gigs.map((g, i) => (

@@ -15,7 +15,7 @@ function Form({ onDone }: { onDone: () => void }) {
     return (
       <FormSuccess
         title="Demande envoyée"
-        body="On l'a bien reçue. On revient vers vous par email pour parler de la date, du lieu et des conditions."
+        body="On l'a bien reçue. On revient vers vous par email pour parler de la date, du lieu et des conditions, avant que votre café refroidisse. Un café qui refroidit lentement, soyons honnêtes."
         again="Envoyer une autre demande"
         onAgain={onDone}
       />
@@ -46,6 +46,7 @@ function Form({ onDone }: { onDone: () => void }) {
         <SubmitButton pending={pending} pendingLabel="Envoi…">
           Envoyer la demande
         </SubmitButton>
+        <p className="mt-3 text-sm text-cream-dim">Réponse rédigée par un humain, sans répondeur ni saxophone automatique.</p>
       </div>
     </form>
   );

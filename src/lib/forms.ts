@@ -30,7 +30,7 @@ export function validate(values: Record<string, string>, rules: Record<string, R
       continue;
     }
     if (v.length > rule.max) errors[name] = `${rule.max} caractères maximum.`;
-    else if (rule.email && (!EMAIL.test(v) || v.length > 254)) errors[name] = "Cette adresse email n'est pas valide.";
+    else if (rule.email && (!EMAIL.test(v) || v.length > 254)) errors[name] = "Il manque quelque chose à cette adresse email. Souvent, c'est l'arobase.";
     else if (rule.url && !/^https?:\/\/\S+\.\S+/.test(v)) errors[name] = "Collez un lien complet, qui commence par https://";
     else if (rule.date && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v)))) errors[name] = "Cette date n'est pas valide.";
   }

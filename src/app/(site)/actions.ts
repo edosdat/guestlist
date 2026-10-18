@@ -4,7 +4,7 @@ import { HONEYPOT, readForm, validate, type FormState } from "@/lib/forms";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const UNAVAILABLE =
-  "L'envoi n'a pas abouti, le serveur ne répond pas. Réessayez dans un instant ; vos réponses sont conservées.";
+  "L'envoi n'a pas abouti : le serveur fait une pause entre deux morceaux. Réessayez dans un instant, vos réponses sont gardées au chaud.";
 
 /** Demande de booking (salles, programmateurs). */
 export async function submitBooking(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -21,7 +21,7 @@ export async function submitBooking(_prev: FormState, formData: FormData): Promi
     message: { max: 4000, label: "un message" },
   });
   if (Object.keys(errors).length) {
-    return { status: "error", message: "Certains champs sont à corriger.", errors, values };
+    return { status: "error", message: "Presque. Certains champs sont à corriger, ils sont signalés en orange.", errors, values };
   }
 
   const db = createPublicClient();
@@ -56,7 +56,7 @@ export async function submitApplication(_prev: FormState, formData: FormData): P
   });
   const gigId = /^[0-9a-f-]{36}$/i.test(values.gig_id) ? values.gig_id : null;
   if (Object.keys(errors).length) {
-    return { status: "error", message: "Certains champs sont à corriger.", errors, values };
+    return { status: "error", message: "Presque. Certains champs sont à corriger, ils sont signalés en orange.", errors, values };
   }
 
   const db = createPublicClient();

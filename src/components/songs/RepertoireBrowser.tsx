@@ -150,7 +150,7 @@ export function RepertoireBrowser({ songs }: { songs: RepertoireSong[] }) {
         </ul>
       ) : (
         <div className="mt-10 rounded-3xl bg-ink-2 p-8 text-center">
-          <p className="text-lg">Aucun morceau ne correspond à ces filtres.</p>
+          <p className="text-lg">Aucun morceau ne correspond à ces filtres. On a pourtant regardé derrière l&apos;ampli.</p>
           <button type="button" onClick={reset} className="mt-4 font-semibold underline decoration-mustard decoration-2 underline-offset-4">
             Retirer les filtres
           </button>

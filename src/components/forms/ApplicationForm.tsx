@@ -27,7 +27,7 @@ export function ApplicationForm({
     return (
       <FormSuccess
         title="Candidature envoyée"
-        body="Merci ! On regarde votre vidéo et on vous répond par email pour caler une répétition."
+        body="Merci ! On regarde votre vidéo en entier, y compris le moment où vous accordez, et on vous répond par email pour caler une répétition."
         again="Proposer une autre date"
         onAgain={onDone}
       />
@@ -76,7 +76,7 @@ export function ApplicationForm({
         hint="Votre parcours en deux phrases, les morceaux du répertoire qui vous tentent."
       />
       <div className="md:col-span-2">
-        <SubmitButton pending={pending} pendingLabel="Envoi…">
+        <SubmitButton pending={pending} pendingLabel="Accordage…">
           Envoyer ma candidature
         </SubmitButton>
       </div>

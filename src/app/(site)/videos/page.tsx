@@ -51,7 +51,7 @@ export default async function VideosPage() {
         ) : (
           <div className="rounded-3xl bg-ink-2 p-8 md:p-10">
             <p className="text-lg">Les premières vidéos de concert arrivent bientôt.</p>
-            <p className="mt-2 text-cream-dim">En attendant, le mieux reste de nous voir en vrai.</p>
+            <p className="mt-2 text-cream-dim">En attendant, le mieux reste de nous voir en vrai. Le son est meilleur et la caméra ne tremble pas.</p>
             <ButtonLink href="/agenda" className="mt-6">
               Voir l&apos;agenda
             </ButtonLink>

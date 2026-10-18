@@ -1,3 +1,4 @@
+import { EasterEgg } from "@/components/fun/EasterEgg";
 import { Grain } from "@/components/layout/Grain";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -11,6 +12,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       {children}
       <SiteFooter />
       <Grain />
+      <EasterEgg />
     </SmoothScroll>
   );
 }

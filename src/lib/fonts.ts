@@ -1,10 +1,10 @@
 import { DM_Sans, Fraunces, JetBrains_Mono } from "next/font/google";
 
 // Fraunces droit, pour les titres : seule police display préchargée.
-// Axe SOFT = rondeur 70s, opsz = dessin optimisé pour les grandes tailles.
+// Axe SOFT = rondeur 70s. (opsz et WONK retirés : moitié moins lourd à charger.)
 export const fraunces = Fraunces({
   subsets: ["latin"],
-  axes: ["SOFT", "opsz"],
+  axes: ["SOFT"],
   variable: "--font-fraunces",
   display: "swap",
 });
@@ -13,7 +13,7 @@ export const fraunces = Fraunces({
 export const frauncesItalic = Fraunces({
   subsets: ["latin"],
   style: "italic",
-  axes: ["SOFT", "WONK", "opsz"],
+  axes: ["SOFT"],
   variable: "--font-fraunces-italic",
   display: "swap",
   preload: false,

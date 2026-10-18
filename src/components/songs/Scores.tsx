@@ -50,7 +50,7 @@ export function Scores({ scores, archiveName }: { scores: ScoreFile[]; archiveNa
   }
 
   if (!scores.length) {
-    return <p className="text-cream-dim">Les partitions de ce morceau ne sont pas encore en ligne.</p>;
+    return <p className="text-cream-dim">Les partitions de ce morceau ne sont pas encore en ligne. Le copiste y travaille, à la plume.</p>;
   }
 
   return (
@@ -95,7 +95,7 @@ export function Scores({ scores, archiveName }: { scores: ScoreFile[]; archiveNa
 
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <Button variant="secondary" onClick={downloadAll} disabled={zip.kind === "working"}>
-          {zip.kind === "working" ? `Préparation… ${zip.done}/${scores.length}` : "Tout télécharger (.zip)"}
+          {zip.kind === "working" ? `On range les pupitres… ${zip.done}/${scores.length}` : "Tout télécharger (.zip)"}
         </Button>
         <p role="status" className="text-sm text-orange-hot">
           {zip.kind === "error" ? zip.message : null}

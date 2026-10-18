@@ -1,27 +1,49 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
+import { useEffect, useRef } from "react";
 import { cn } from "./cn";
 
 /**
- * Disque vinyle qui tourne avec le scroll (et s'arrête quand on s'arrête).
+ * Disque vinyle qui tourne avec le scroll (et ralentit en douceur quand on s'arrête).
+ * Sans bibliothèque : une boucle légère, active seulement quand le disque est visible.
  * Décoratif : masqué aux lecteurs d'écran.
  */
 export function Vinyl({ className, label = "TGL" }: { className?: string; label?: string }) {
-  const reduce = useReducedMotion();
-  const { scrollY } = useScroll();
-  const raw = useTransform(scrollY, (y) => y * 0.35);
-  const rotate = useSpring(raw, { stiffness: 120, damping: 30, mass: 0.6 });
+  const ref = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let current = window.scrollY * 0.35;
+    let frame = 0;
+    let visible = false;
+    const tick = () => {
+      const target = window.scrollY * 0.35;
+      current += (target - current) * 0.12;
+      el.style.transform = `rotate(${current.toFixed(2)}deg)`;
+      frame = Math.abs(target - current) > 0.05 ? requestAnimationFrame(tick) : 0;
+    };
+    const onScroll = () => {
+      if (visible && !frame) frame = requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) onScroll();
+    });
+    io.observe(el);
+    el.style.transform = `rotate(${current.toFixed(2)}deg)`;
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
   const grooves = Array.from({ length: 14 }, (_, i) => 47 - i * 1.6);
 
   return (
-    <motion.svg
-      viewBox="0 0 100 100"
-      aria-hidden="true"
-      className={cn("block", className)}
-      style={reduce ? undefined : { rotate }}
-    >
+    <svg ref={ref} viewBox="0 0 100 100" aria-hidden="true" className={cn("block will-change-transform", className)}>
       <defs>
         <radialGradient id="vinyl-sheen" cx="30%" cy="25%" r="80%">
           <stop offset="0%" stopColor="#3a302a" />
@@ -48,10 +70,10 @@ export function Vinyl({ className, label = "TGL" }: { className?: string; label?
       >
         {label}
       </text>
-      <text x="50" y="60" textAnchor="middle" fontFamily="var(--font-jetbrains)" fontSize="2.6" fill="var(--tgl-ink)">
+      <text x="50" y="60" textAnchor="middle" fontFamily="var(--font-dm-sans)" fontSize="2.6" fill="var(--tgl-ink)">
         face A, 33 tours
       </text>
       <circle cx="50" cy="50" r="1.6" fill="var(--tgl-ink)" />
-    </motion.svg>
+    </svg>
   );
 }
