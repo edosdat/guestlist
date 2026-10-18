@@ -27,7 +27,7 @@
 - Supabase : projet `guestlist` (ref `jmcpbasrqmpuibyxswxj`, région Paris), schéma et données de démo déjà appliqués
 
 ## Où en est le projet
-Étapes 1 à 7 livrées (BRIEF.md §8). Suite possible : nom de domaine, notifications email (Resend), vrais contenus via /admin.
+Étapes 1 à 7 livrées (BRIEF.md §8). Notifications email Resend en place (`src/lib/notify.ts`, envoyées avec `after()` depuis `src/app/(site)/actions.ts`). Suite possible : nom de domaine, vrais contenus via /admin.
 
 ## Finitions (étape 7)
 - Microcopy à la Bolivard : messages de formulaires, états vides, 404 (`src/components/fun/NotFoundContent.tsx`)
