@@ -1,0 +1,10 @@
+<h2>Connexion à l'admin The Guest List</h2>
+<p>Pour vous connecter, touchez ce bouton :</p>
+<p>
+  <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email"
+     style="display:inline-block;padding:12px 22px;border-radius:999px;background:#D9531E;color:#141110;font-weight:bold;text-decoration:none">
+    Ouvrir l'admin
+  </a>
+</p>
+<p>Ou tapez ce code sur la page de connexion : <strong style="font-size:20px;letter-spacing:3px">{{ .Token }}</strong></p>
+<p style="color:#666">Le lien et le code sont valables une heure. Si vous n'avez rien demandé, ignorez cet email.</p>

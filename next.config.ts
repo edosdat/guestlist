@@ -1,9 +1,20 @@
 import type { NextConfig } from "next";
 
+const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname : null;
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    remotePatterns: [
+      // Miniatures des vidéos YouTube
+      { protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" },
+      // Images envoyées depuis l'admin (bucket « media »)
+      ...(supabaseHost
+        ? [{ protocol: "https" as const, hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }]
+        : []),
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {
