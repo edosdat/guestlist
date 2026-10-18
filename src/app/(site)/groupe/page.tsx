@@ -8,10 +8,10 @@ import { band } from "@/content/site";
 import { getMembers, getSiteContent } from "@/lib/data";
 import { mediaSrc } from "@/lib/media";
 
-export const metadata: Metadata = {
-  title: "Le groupe",
-  description: band.intro,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { about } = await getSiteContent();
+  return { title: "Le groupe", description: about || band.intro };
+}
 
 export default async function GroupPage() {
   const [localGroupPhoto, members, content] = await Promise.all([

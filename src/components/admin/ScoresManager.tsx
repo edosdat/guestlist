@@ -30,17 +30,26 @@ export function ScoresManager({ songId, slug, scores }: { songId: string; slug: 
   const [message, setMessage] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  function addFiles(list: FileList | null) {
+  async function addFiles(list: FileList | null) {
     if (!list) return;
     const next: Pending[] = [];
     const refused: string[] = [];
-    for (const file of Array.from(list)) {
-      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-        refused.push(`${file.name} n'est pas un PDF`);
+    for (const picked of Array.from(list)) {
+      if (picked.type !== "application/pdf" && !picked.name.toLowerCase().endsWith(".pdf")) {
+        refused.push(`${picked.name} n'est pas un PDF`);
         continue;
       }
-      if (file.size > MAX) {
-        refused.push(`${file.name} dépasse 20 Mo`);
+      if (picked.size > MAX) {
+        refused.push(`${picked.name} dépasse 20 Mo`);
+        continue;
+      }
+      // Copie en mémoire tout de suite : sur Android, le fichier choisi (Drive, Téléchargements…)
+      // peut devenir illisible avant l'envoi, et le navigateur échoue alors sur « Failed to fetch ».
+      let file: File;
+      try {
+        file = new File([await picked.arrayBuffer()], picked.name, { type: "application/pdf" });
+      } catch {
+        refused.push(`${picked.name} n'a pas pu être lu`);
         continue;
       }
       const t = guess(file.name);
@@ -64,9 +73,16 @@ export function ScoresManager({ songId, slug, scores }: { songId: string; slug: 
       }
       patch(item.id, { state: "sending", error: undefined });
       const path = storagePath(slug, `${TRANSPOSITIONS[item.transposition].file}.pdf`);
-      const { error } = await supabase.storage.from("scores").upload(path, item.file, { contentType: "application/pdf", upsert: false });
+      const send = () => supabase.storage.from("scores").upload(path, item.file, { contentType: "application/pdf", upsert: false });
+      let { error } = await send();
+      // Coupure réseau (mobile) : une seconde tentative
+      if (error && /fetch|network/i.test(error.message)) ({ error } = await send());
       if (error) {
-        patch(item.id, { state: "error", error: `Envoi impossible : ${error.message}` });
+        const network = /fetch|network/i.test(error.message);
+        patch(item.id, {
+          state: "error",
+          error: network ? "Envoi coupé par le réseau. Vérifiez la connexion et réessayez." : `Envoi impossible : ${error.message}`,
+        });
         continue;
       }
       const r = await addScore(songId, item.transposition, item.label || TRANSPOSITIONS[item.transposition].long, path);

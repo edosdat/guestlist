@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { submitApplication } from "@/app/(site)/actions";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { initialFormState } from "@/lib/forms";
@@ -22,6 +22,12 @@ export function ApplicationForm({
   const [state, action, pending] = useActionState(submitApplication, initialFormState);
   const v = state.values ?? {};
   const e = state.errors ?? {};
+  const selectRef = useRef<HTMLSelectElement>(null);
+
+  // Après chaque envoi, React réinitialise le formulaire : on remet la date choisie à l'écran
+  useEffect(() => {
+    if (selectRef.current) selectRef.current.value = gigId;
+  }, [state, gigId]);
 
   if (state.status === "success") {
     return (
@@ -40,9 +46,11 @@ export function ApplicationForm({
       <div className="md:col-span-2">
         <FormAlert state={state} />
       </div>
+      {/* La valeur envoyée vient de ce champ caché, que la réinitialisation ne touche pas */}
+      <input type="hidden" name="gig_id" value={gigId} />
       <Select
+        ref={selectRef}
         label="Date du concert"
-        name="gig_id"
         className="md:col-span-2"
         value={gigId}
         onChange={(ev) => onGigChange(ev.target.value)}

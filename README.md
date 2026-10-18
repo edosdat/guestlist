@@ -39,6 +39,9 @@ En local : `cp .env.example .env.local`, remplis les valeurs, puis `npm install 
 | `NEXT_PUBLIC_SUPABASE_URL` | oui | Supabase → Project Settings → API → *Project URL* | lire et écrire les données, envoyer les fichiers |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | oui | Supabase → Project Settings → API → clé *anon public* | même usage ; clé publique, protégée par les règles RLS |
 | `NEXT_PUBLIC_SITE_URL` | oui en production | l'adresse du site, sans `/` final (`https://guestlist-delta.vercel.app`) | liens de partage (Open Graph), plan du site, robots.txt |
+| `RESEND_API_KEY` | non | Resend → *API Keys* | email à chaque demande de booking et candidature ; sans clé, rien n'est envoyé (les demandes restent dans l'admin) |
+| `NOTIFY_EMAIL` | non | adresse(s) qui reçoivent les notifications, séparées par des virgules | par défaut `edosdat@gmail.com` |
+| `RESEND_FROM` | non | expéditeur, ex. `The Guest List <contact@mondomaine.fr>` | par défaut `onboarding@resend.dev`, qui ne peut écrire qu'à l'adresse du compte Resend tant qu'aucun domaine n'est vérifié |
 
 - En local : copier `.env.example` en `.env.local`.
 - Sur Vercel : *Settings → Environment Variables*, pour **Production** et **Preview**.
@@ -90,6 +93,13 @@ Le plus simple : **Admin → Contenus** (vidéo d'accueil, image de la vidéo, p
 
 Sinon, déposer des fichiers dans `public/media/` avec les noms listés dans [`public/media/README.md`](./public/media/README.md) (pris en compte au prochain déploiement). Les médias de l'admin passent avant ceux de `public/media/`.
 
+## Notifications email
+Chaque demande de booking et chaque candidature envoie un email (via [Resend](https://resend.com)) avec toutes les infos et un bouton vers l'admin. Répondre à l'email écrit directement à la personne.
+
+1. Créer un compte Resend **avec l'adresse qui doit recevoir les notifications**.
+2. *API Keys → Create API Key*, puis ajouter `RESEND_API_KEY` dans Vercel (Production et Preview) et redéployer.
+3. Pour notifier d'autres adresses : vérifier un domaine dans Resend, puis renseigner `RESEND_FROM` et `NOTIFY_EMAIL`.
+
 ## Qualité
 - Lighthouse mobile (mesuré en local, octobre 2026) : performance 91 à 96, accessibilité 100, bonnes pratiques 96 à 100, SEO 100 sur toutes les pages publiques.
 - Navigation au clavier (lien d'évitement, menu mobile, Échap), `prefers-reduced-motion` respecté.
@@ -97,4 +107,3 @@ Sinon, déposer des fichiers dans `public/media/` avec les noms listés dans [`p
 
 ## Plus tard
 - Nom de domaine (puis mettre à jour `NEXT_PUBLIC_SITE_URL` et les URL de retour Supabase)
-- Notifications par email des demandes de booking et candidatures (Resend)

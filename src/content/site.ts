@@ -2,7 +2,7 @@
 // Tout ce qui est marqué « À VALIDER » est une proposition à relire.
 
 export const home = {
-  tagline: "Funk afro-jazz de Toulouse. Un trio, et toujours une place pour un invité.",
+  tagline: "Funk de Toulouse. Une répet, un concert.",
   principle: {
     title: "Trois musiciens à demeure, une chaise de plus à chaque concert.",
     body: [
@@ -57,7 +57,7 @@ export const band = {
 
 export const musicians = {
   intro:
-    "Vous êtes musicien professionnel et le funk afro-jazz vous parle ? Venez jouer une ou deux dates avec le trio. Tout ce qu'il faut pour préparer est ici, en accès libre.",
+    "Vous êtes musicien professionnel et le funk vous parle ? Venez jouer une ou deux dates avec le trio. Tout ce qu'il faut pour préparer est ici, en accès libre.",
   steps: [
     {
       title: "Choisissez vos morceaux",
