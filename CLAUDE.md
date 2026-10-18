@@ -27,7 +27,13 @@
 - Supabase : projet `guestlist` (ref `jmcpbasrqmpuibyxswxj`, région Paris), schéma et données de démo déjà appliqués
 
 ## Prochaine étape
-Étapes 1 à 4 livrées. Ensuite : **étape 5** (agenda, dates ouvertes, candidature, booking).
+Étapes 1 à 5 livrées. Ensuite : **étape 6** (admin complet).
+
+## Dates et formulaires (étape 5)
+- `/agenda`, `/musiciens/dates` (dates ouvertes + candidature), `/booking`, `/videos`
+- Formulaires : Server Actions dans `src/app/actions.ts` (validation `src/lib/forms.ts`, champ piège anti-robots), insertion avec la clé anon (RLS)
+- Vidéos de concert : clé `videos` de `site_content`, une ligne par vidéo « lien YouTube | titre | légende »
+- Dates à l'heure de Paris : `src/lib/dates.ts`
 
 ## Espace musiciens (étape 4)
 - `/musiciens` (comment ça marche), `/musiciens/repertoire` (pochettes + filtres), `/musiciens/repertoire/[slug]`

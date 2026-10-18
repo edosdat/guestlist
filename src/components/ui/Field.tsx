@@ -74,3 +74,29 @@ export function Textarea({ label, hint, error, className, id, ...props }: FieldP
     </FieldShell>
   );
 }
+
+export function Select({
+  label,
+  hint,
+  error,
+  className,
+  id,
+  children,
+  ...props
+}: FieldProps & ComponentProps<"select">) {
+  const auto = useId();
+  const fid = id ?? auto;
+  return (
+    <FieldShell id={fid} label={label} hint={hint} error={error} required={props.required} className={className}>
+      <select
+        id={fid}
+        className={cn(control, "appearance-none bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%3E%3Cpath%20d=%22M4%206l4%204%204-4%22%20fill=%22none%22%20stroke=%22%23e3a62f%22%20stroke-width=%222%22/%3E%3C/svg%3E')] bg-[length:1.1rem] bg-[right_1rem_center] bg-no-repeat pr-11")}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${fid}-error` : hint ? `${fid}-hint` : undefined}
+        {...props}
+      >
+        {children}
+      </select>
+    </FieldShell>
+  );
+}

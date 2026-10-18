@@ -149,3 +149,41 @@ export async function getGigs(): Promise<Gig[]> {
   }
   return data;
 }
+
+/** Dates publiées, séparées en « à venir » (croissant) et « passées » (décroissant). Recalculé toutes les heures. */
+export async function getAgenda(): Promise<{ upcoming: Gig[]; past: Gig[] }> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TAGS.gigs);
+  const gigs = await getGigs();
+  // Une date reste « à venir » jusqu'au lendemain matin
+  const cutoff = Date.now() - 12 * 3600 * 1000;
+  return {
+    upcoming: gigs.filter((g) => new Date(g.date).getTime() >= cutoff),
+    past: gigs.filter((g) => new Date(g.date).getTime() < cutoff).reverse(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Vidéos de concert : clé `videos` de site_content, une vidéo par ligne
+// « lien ou identifiant YouTube | titre | lieu, date »
+// ---------------------------------------------------------------------------
+
+export type LiveVideo = { youtubeId: string; title: string; caption: string | null };
+
+export function parseVideos(raw: string | undefined): LiveVideo[] {
+  if (!raw) return [];
+  return raw
+    .split("\n")
+    .map((line) => line.split("|").map((p) => p.trim()))
+    .map(([link, title, caption]) => {
+      const id = link?.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)?.[1] ?? (/^[\w-]{11}$/.test(link ?? "") ? link : null);
+      return id ? { youtubeId: id, title: title || "Live", caption: caption || null } : null;
+    })
+    .filter((v): v is LiveVideo => v !== null);
+}
+
+export async function getVideos(): Promise<LiveVideo[]> {
+  const content = await getSiteContent();
+  return parseVideos(content.videos);
+}
