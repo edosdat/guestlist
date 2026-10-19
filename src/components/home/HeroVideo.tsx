@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/components/ui/cn";
 
-type Props = { src: string | null; poster: string | null };
+/** focus : cadrage vertical sur ordinateur, en % (0 = haut, 100 = bas) */
+type Props = { src: string | null; poster: string | null; focus?: number };
 
 /**
  * Vidéo de fond du hero : en boucle, muette, lancée seulement si l'utilisateur
  * n'a pas demandé moins de mouvement. Le macaron permet de mettre le son.
  */
-export function HeroVideo({ src, poster }: Props) {
+export function HeroVideo({ src, poster, focus = 50 }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
@@ -42,7 +43,8 @@ export function HeroVideo({ src, poster }: Props) {
           <div className="warm-photo absolute inset-0">
             <video
               ref={ref}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover md:object-[50%_var(--hero-focus)]"
+              style={{ "--hero-focus": `${focus}%` } as React.CSSProperties}
               src={src}
               poster={poster ?? undefined}
               muted

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ContentForm, type ContentField } from "@/components/admin/ContentForm";
+import { HeroFraming } from "@/components/admin/HeroFraming";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { MemberForm } from "@/components/admin/MemberForm";
 import { NewMember } from "@/components/admin/NewItem";
@@ -59,6 +60,7 @@ async function Content() {
         </h2>
         <div className="grid gap-4 lg:grid-cols-2">
           <MediaUploader contentKey="hero_video" label="Vidéo d'accueil" hint="MP4 léger, 15 à 30 s, sans le son au départ." accept="video/mp4" maxMb={50} value={values.hero_video ?? ""} kind="video" />
+          <HeroFraming video={values.hero_video ?? ""} poster={values.hero_poster ?? ""} value={values.hero_video_focus ?? ""} />
           <MediaUploader contentKey="hero_poster" label="Image de la vidéo d'accueil" hint="Affichée avant le chargement de la vidéo (paysage)." accept="image/jpeg,image/png,image/webp,image/avif" maxMb={10} value={values.hero_poster ?? ""} />
           <MediaUploader contentKey="photo_groupe" label="Photo du groupe" hint="Grande photo de la page « Le groupe » (paysage)." accept="image/jpeg,image/png,image/webp,image/avif" maxMb={10} value={values.photo_groupe ?? ""} />
           <MediaUploader contentKey="photos_live" label="Photos de concert" hint="Les 4 premières s'affichent sur l'accueil." accept="image/jpeg,image/png,image/webp,image/avif" maxMb={10} value={values.photos_live ?? ""} multiple />
