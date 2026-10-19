@@ -9,6 +9,7 @@ import { Vinyl } from "@/components/ui/Vinyl";
 import { home } from "@/content/site";
 import { getSiteContent } from "@/lib/data";
 import { livePhotos, mediaSrc } from "@/lib/media";
+import { heroFocus } from "@/lib/media-focus";
 
 const photoFrames = [
   "aspect-[4/5] w-[68vw] sm:w-[19rem] -rotate-2",
@@ -35,7 +36,7 @@ export default async function Home() {
     <Page>
       {/* Hero */}
       <section className="relative flex min-h-svh flex-col justify-end overflow-hidden pb-12 md:pb-16">
-        <HeroVideo src={video} poster={poster} />
+        <HeroVideo src={video} poster={poster} focus={heroFocus(content.hero_video_focus)} />
         <div className="container-tgl relative">
           <GrooveTitle as="h1" className="hero-title text-mega max-w-[11ch] text-cream">
             The Guest List
