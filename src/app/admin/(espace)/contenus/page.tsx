@@ -6,7 +6,7 @@ import { MediaUploader } from "@/components/admin/MediaUploader";
 import { MemberForm } from "@/components/admin/MemberForm";
 import { NewMember } from "@/components/admin/NewItem";
 import { AdminHeader, AdminLoading } from "@/components/admin/ui";
-import { home, band } from "@/content/site";
+import { band, guestsWall, home } from "@/content/site";
 import { requireAdmin } from "@/lib/admin/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,6 +15,8 @@ export const metadata: Metadata = { title: "Contenus" };
 const TEXTS: ContentField[] = [
   { key: "hero_tagline", label: "Accroche de l'accueil", hint: "Une phrase, sous le nom du groupe.", placeholder: home.tagline },
   { key: "about", label: "Présentation (page « Le groupe »)", multiline: true, rows: 3, placeholder: band.intro },
+  { key: "guests_intro", label: "Texte du mur des invités", multiline: true, rows: 2, hint: "Sous le titre de la page « Le mur des invités ».", placeholder: guestsWall.intro },
+  { key: "guests_home_title", label: "Titre des invités sur l'accueil", placeholder: guestsWall.homeTitle },
   {
     key: "videos",
     label: "Vidéos de concert (page « Vidéos »)",

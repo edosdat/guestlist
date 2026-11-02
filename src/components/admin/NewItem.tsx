@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { GigForm } from "./GigForm";
+import { GuestForm } from "./GuestForm";
 import { MemberForm } from "./MemberForm";
 
 /** Bouton « Ajouter » qui déplie un formulaire, et le replie après enregistrement. */
@@ -36,4 +37,8 @@ export function NewGig() {
 
 export function NewMember() {
   return <NewItem label="Ajouter un membre">{(close) => <MemberForm onSaved={close} />}</NewItem>;
+}
+
+export function NewGuest() {
+  return <NewItem label="Ajouter un invité">{(close) => <GuestForm onSaved={close} />}</NewItem>;
 }

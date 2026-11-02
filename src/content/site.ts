@@ -1,6 +1,12 @@
 // Textes du site. Ils passeront dans la table `site_content` (éditable depuis /admin) à l'étape 6.
 // Tout ce qui est marqué « À VALIDER » est une proposition à relire.
 
+export const guestsWall = {
+  intro: "Celles et ceux qui ont pris la chaise libre. Une photo de plus à chaque concert.",
+  empty: "Le mur est encore vide. Le premier invité arrive bientôt.",
+  homeTitle: "Ils ont pris la chaise libre",
+};
+
 export const home = {
   tagline: "Funk de Toulouse. Une répet, un concert.",
   principle: {

@@ -15,3 +15,8 @@ export function gigDate(iso: string) {
     full: parts(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
   };
 }
+
+/** « 2026-03-14 » → « mars 2026 » (date de passage d'un invité, sans heure) */
+export function monthYear(day: string): string {
+  return new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${day}T12:00:00Z`));
+}

@@ -9,6 +9,7 @@ export const site = {
 
 export const mainNav = [
   { href: "/groupe", label: "Le groupe" },
+  { href: "/invites", label: "Les invités" },
   { href: "/videos", label: "Vidéos" },
   { href: "/agenda", label: "Agenda" },
   { href: "/booking", label: "Booking" },

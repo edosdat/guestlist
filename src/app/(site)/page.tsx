@@ -1,3 +1,4 @@
+import { EmptyFrame, Polaroid } from "@/components/guests/Polaroid";
 import { Doors } from "@/components/home/Doors";
 import { HeroVideo } from "@/components/home/HeroVideo";
 import { Seats } from "@/components/home/Seats";
@@ -6,8 +7,8 @@ import { ButtonLink } from "@/components/ui/Button";
 import { GrooveTitle } from "@/components/ui/GrooveTitle";
 import { Page } from "@/components/ui/Page";
 import { Vinyl } from "@/components/ui/Vinyl";
-import { home } from "@/content/site";
-import { getSiteContent } from "@/lib/data";
+import { guestsWall, home } from "@/content/site";
+import { getGuests, getSiteContent } from "@/lib/data";
 import { livePhotos, mediaSrc } from "@/lib/media";
 import { heroFocus } from "@/lib/media-focus";
 
@@ -19,11 +20,12 @@ const photoFrames = [
 ];
 
 export default async function Home() {
-  const [localVideo, localPoster, localPhotos, content] = await Promise.all([
+  const [localVideo, localPoster, localPhotos, content, guests] = await Promise.all([
     mediaSrc("hero.mp4"),
     mediaSrc("hero-poster.jpg"),
     livePhotos(),
     getSiteContent(),
+    getGuests(),
   ]);
   // Les médias envoyés depuis l'admin passent avant les fichiers de public/media
   const video = content.hero_video || localVideo;
@@ -88,6 +90,32 @@ export default async function Home() {
           ))}
         </ul>
       </section>
+
+      {/* Les derniers invités (dès qu'il y en a) */}
+      {guests.length ? (
+        <section aria-labelledby="derniers-invites" className="pb-24 md:pb-36">
+          <div className="container-tgl flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            <h2 id="derniers-invites" className="font-display-black text-title max-w-[16ch]">
+              {content.guests_home_title || guestsWall.homeTitle}
+            </h2>
+            <ButtonLink href="/invites" variant="ghost" className="text-lg">
+              Voir le mur des invités
+            </ButtonLink>
+          </div>
+          <ul className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-[var(--gutter)] pt-4 pb-8 [scrollbar-width:none] md:justify-center md:gap-8 md:overflow-visible">
+            {guests.slice(0, 4).map((g, i) => (
+              <li key={g.id} className="w-[46vw] shrink-0 snap-center md:w-60 lg:w-64">
+                <Polaroid guest={g} index={i} compact />
+              </li>
+            ))}
+            {guests.length < 4 ? (
+              <li className="w-[46vw] shrink-0 snap-center md:w-60 lg:w-64">
+                <EmptyFrame index={guests.length} />
+              </li>
+            ) : null}
+          </ul>
+        </section>
+      ) : null}
 
       {/* Pour les programmateurs */}
       <section className="pb-24 md:pb-36">

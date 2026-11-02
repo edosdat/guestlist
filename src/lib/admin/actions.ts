@@ -7,7 +7,13 @@ import type { Transposition } from "@/lib/supabase/types";
 import { adminClient } from "./auth";
 import { parisLocalToIso, slugify, youtubeIdFrom } from "./utils";
 
-export type ActionResult = { ok: boolean; message?: string; errors?: Record<string, string> };
+export type ActionResult = {
+  ok: boolean;
+  message?: string;
+  errors?: Record<string, string>;
+  /** Valeurs saisies, renvoyées en cas d'erreur pour remplir à nouveau le formulaire */
+  values?: Record<string, string>;
+};
 
 function fail(e: unknown): ActionResult {
   const message = e instanceof Error ? e.message : "L'enregistrement a échoué.";
@@ -315,6 +321,58 @@ export async function moveMember(id: string, direction: -1 | 1): Promise<ActionR
       if (error) throw new Error(error.message);
     }
     return done([TAGS.members], "Ordre enregistré.");
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Mur des invités
+// ---------------------------------------------------------------------------
+
+export async function saveGuest(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  try {
+    const db = await adminClient();
+    const id = str(fd, "id");
+    const name = str(fd, "name");
+    const instrument = str(fd, "instrument");
+    const playedOn = str(fd, "played_on");
+    const link = str(fd, "link");
+    const note = str(fd, "note");
+    const errors: Record<string, string> = {};
+    if (!name) errors.name = "Indiquez le nom.";
+    if (!instrument) errors.instrument = "Indiquez l'instrument.";
+    if (playedOn && !/^\d{4}-\d{2}-\d{2}$/.test(playedOn)) errors.played_on = "Date invalide.";
+    if (link && !/^https?:\/\/\S+$/i.test(link)) errors.link = "Le lien doit commencer par https://";
+    if (note.length > 280) errors.note = "280 caractères maximum.";
+    if (Object.keys(errors).length) {
+      const values = Object.fromEntries([...fd.entries()].filter(([, v]) => typeof v === "string").map(([k, v]) => [k, String(v)]));
+      return { ok: false, message: "Certains champs sont à corriger.", errors, values };
+    }
+    const row = {
+      name,
+      instrument,
+      played_on: playedOn || null,
+      venue: str(fd, "venue") || null,
+      note: note || null,
+      link: link || null,
+      photo_url: str(fd, "photo_url") || null,
+      published: fd.get("published") === "on",
+    };
+    const { error } = id ? await db.from("guests").update(row).eq("id", id) : await db.from("guests").insert(row);
+    if (error) throw new Error(error.message);
+    return done([TAGS.guests], id ? "Invité enregistré." : `${name} est sur le mur.`);
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteGuest(id: string): Promise<ActionResult> {
+  try {
+    const db = await adminClient();
+    const { error } = await db.from("guests").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+    return done([TAGS.guests], "Invité retiré du mur.");
   } catch (e) {
     return fail(e);
   }
