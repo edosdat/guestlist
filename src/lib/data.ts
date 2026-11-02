@@ -1,8 +1,8 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { demoGigs, demoSongs } from "@/content/demo";
-import { band, home } from "@/content/site";
+import { band, guestsWall, home } from "@/content/site";
 import { createPublicClient } from "@/lib/supabase/public";
-import type { Gig, Member, Score, Song, SongSection } from "@/lib/supabase/types";
+import type { Gig, Guest, Member, Score, Song, SongSection } from "@/lib/supabase/types";
 
 /**
  * Lectures publiques, mises en cache et étiquetées.
@@ -15,6 +15,7 @@ export const TAGS = {
   members: "members",
   songs: "songs",
   gigs: "gigs",
+  guests: "guests",
 } as const;
 
 function warn(scope: string, error: unknown) {
@@ -29,6 +30,8 @@ function warn(scope: string, error: unknown) {
 const contentFallback: Record<string, string> = {
   hero_tagline: home.tagline,
   about: band.intro,
+  guests_intro: guestsWall.intro,
+  guests_home_title: guestsWall.homeTitle,
 };
 
 export async function getSiteContent(): Promise<Record<string, string>> {
@@ -68,6 +71,29 @@ export async function getMembers(): Promise<Member[]> {
   if (error || !data.length) {
     if (error) warn("members", error);
     return membersFallback;
+  }
+  return data;
+}
+
+// ---------------------------------------------------------------------------
+// Mur des invités (les plus récents d'abord)
+// ---------------------------------------------------------------------------
+
+export async function getGuests(): Promise<Guest[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TAGS.guests);
+  const db = createPublicClient();
+  if (!db) return [];
+  const { data, error } = await db
+    .from("guests")
+    .select("*")
+    .eq("published", true)
+    .order("played_on", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false });
+  if (error) {
+    warn("guests", error);
+    return [];
   }
   return data;
 }

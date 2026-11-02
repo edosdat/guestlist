@@ -7,6 +7,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: Array<[string, number]> = [
     ["", 1],
     ["/groupe", 0.8],
+    ["/invites", 0.7],
     ["/agenda", 0.9],
     ["/booking", 0.8],
     ["/videos", 0.7],

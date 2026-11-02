@@ -29,6 +29,11 @@
 ## Où en est le projet
 Étapes 1 à 7 livrées (BRIEF.md §8). Notifications email Resend en place (`src/lib/notify.ts`, envoyées avec `after()` depuis `src/app/(site)/actions.ts`). Suite possible : nom de domaine, vrais contenus via /admin.
 
+## Mur des invités
+- Table `guests` (`supabase/migrations/0003_invites.sql`, appliquée), lecture `getGuests()` (tag `guests`)
+- Page `/invites` + rangée des 4 derniers sur l'accueil (`src/components/guests/Polaroid.tsx`), admin `/admin/invites`
+- Textes éditables : clés `guests_intro` et `guests_home_title` de `site_content`
+
 ## Finitions (étape 7)
 - Microcopy à la Bolivard : messages de formulaires, états vides, 404 (`src/components/fun/NotFoundContent.tsx`)
 - Œuf de Pâques : taper « invité » sur le site, ou toquer 5 fois sur le grand nom du pied de page (`src/components/fun/EasterEgg.tsx`)

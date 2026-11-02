@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/admin", label: "Tableau de bord" },
   { href: "/admin/morceaux", label: "Morceaux" },
   { href: "/admin/dates", label: "Dates" },
+  { href: "/admin/invites", label: "Invités" },
   { href: "/admin/candidatures", label: "Candidatures" },
   { href: "/admin/booking", label: "Booking" },
   { href: "/admin/contenus", label: "Contenus" },

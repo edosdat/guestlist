@@ -84,6 +84,20 @@ export type Member = {
 
 export type SiteContent = { key: string; value: string };
 
+/** Mur des invités */
+export type Guest = {
+  id: string;
+  name: string;
+  instrument: string;
+  photo_url: string | null;
+  played_on: string | null; // « 2026-03-14 »
+  venue: string | null;
+  note: string | null;
+  link: string | null;
+  published: boolean;
+  created_at: string;
+};
+
 export type GuestApplication = {
   id: string;
   gig_id: string | null;
@@ -119,6 +133,7 @@ export type Database = {
       gigs: Table<Gig, "date" | "venue">;
       members: Table<Member, "name" | "instrument">;
       site_content: Table<SiteContent, "key" | "value">;
+      guests: Table<Guest, "name" | "instrument">;
       guest_applications: Table<
         GuestApplication,
         "name" | "instrument" | "email",
