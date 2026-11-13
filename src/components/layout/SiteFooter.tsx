@@ -67,7 +67,7 @@ export function SiteFooter() {
       {/* Le nom en énorme, coupé en bas comme la tranche d'une pochette */}
       <KnockTarget>
         <p aria-hidden="true" className="font-display-black -mb-[0.2em] text-center text-[15vw] leading-[0.8] whitespace-nowrap text-ink">
-          The Guest List
+          Les Sidemen
         </p>
       </KnockTarget>
 

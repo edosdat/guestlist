@@ -33,7 +33,7 @@ async function send(subject: string, replyTo: string, body: { html: string; text
   const key = process.env.RESEND_API_KEY;
   if (!key) return;
   const to = (process.env.NOTIFY_EMAIL || "edosdat@gmail.com").split(",").map((s) => s.trim()).filter(Boolean);
-  const from = process.env.RESEND_FROM || "The Guest List <onboarding@resend.dev>";
+  const from = process.env.RESEND_FROM || "Les Sidemen <onboarding@resend.dev>";
   try {
     const res = await fetch(`${process.env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
       method: "POST",

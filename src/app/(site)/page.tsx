@@ -41,7 +41,7 @@ export default async function Home() {
         <HeroVideo src={video} poster={poster} focus={heroFocus(content.hero_video_focus)} />
         <div className="container-tgl relative">
           <GrooveTitle as="h1" className="hero-title text-mega max-w-[11ch] text-cream">
-            The Guest List
+            Les Sidemen
           </GrooveTitle>
           <p className="hero-fade mt-6 max-w-md text-lg text-cream md:text-xl">{content.hero_tagline}</p>
           <div className="hero-fade mt-8 flex flex-wrap gap-3">
@@ -81,7 +81,7 @@ export default async function Home() {
             <li key={src ?? i} className="shrink-0 snap-center">
               <Photo
                 src={src}
-                alt={`The Guest List en concert, photo ${i + 1}`}
+                alt={`Les Sidemen en concert, photo ${i + 1}`}
                 tone={i}
                 sizes="(min-width: 640px) 20rem, 68vw"
                 className={`${photoFrames[i % photoFrames.length]} rounded-[1.25rem] shadow-[0_20px_40px_-12px_rgb(0_0_0/0.6)]`}

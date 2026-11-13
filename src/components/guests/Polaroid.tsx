@@ -36,7 +36,7 @@ export function Polaroid({ guest, index, compact = false }: { guest: Guest; inde
       />
       <div className="warm-photo relative aspect-square bg-ink">
         {guest.photo_url ? (
-          <Image src={guest.photo_url} alt={`${guest.name}, invité de The Guest List`} fill sizes={compact ? "(min-width: 768px) 14rem, 45vw" : "(min-width: 1024px) 18rem, (min-width: 640px) 30vw, 45vw"} className="object-cover" />
+          <Image src={guest.photo_url} alt={`${guest.name}, invité des Sidemen`} fill sizes={compact ? "(min-width: 768px) 14rem, 45vw" : "(min-width: 1024px) 18rem, (min-width: 640px) 30vw, 45vw"} className="object-cover" />
         ) : (
           <div role="img" aria-label={`${guest.name} (photo à venir)`} className={cn("absolute inset-0 flex items-center justify-center", FILLS[index % FILLS.length])}>
             <div className="halftone absolute inset-0 opacity-60" />

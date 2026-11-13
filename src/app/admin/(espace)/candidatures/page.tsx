@@ -47,7 +47,7 @@ async function List() {
       linkLabel: "Voir la vidéo",
       details: [{ label: "Date", value: a.gig && g ? `${g.day} ${g.month}, ${a.gig.venue}${a.gig.is_solidarity ? " (solidaire)" : ""}` : "Peu importe" }],
       message: a.message,
-      replySubject: "The Guest List : votre candidature",
+      replySubject: "Les Sidemen : votre candidature",
     };
   });
   return <Inbox table="guest_applications" items={items} empty="Aucune candidature pour l'instant." />;

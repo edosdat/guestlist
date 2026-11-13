@@ -7,7 +7,7 @@ import { getVideos } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Vidéos",
-  description: "The Guest List en concert : une sélection de lives.",
+  description: "Les Sidemen en concert : une sélection de lives.",
 };
 
 export default async function VideosPage() {

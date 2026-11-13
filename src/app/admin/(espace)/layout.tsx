@@ -9,7 +9,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <header className="sticky top-0 z-40 border-b border-ink-3 bg-ink/95 backdrop-blur">
         <div className="flex h-14 items-center justify-between gap-4 px-[var(--gutter)]">
           <Link href="/admin" className="font-display-black text-lg">
-            The Guest List <span className="font-sans text-sm font-semibold text-mustard">admin</span>
+            Les Sidemen <span className="font-sans text-sm font-semibold text-mustard">admin</span>
           </Link>
           <div className="flex items-center gap-4 text-sm font-semibold">
             <Link href="/" className="text-cream-dim hover:text-cream" target="_blank">

@@ -9,7 +9,7 @@ import { gigDate } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Agenda",
-  description: "Les prochains concerts de The Guest List, à Toulouse et ailleurs.",
+  description: "Les prochains concerts des Sidemen, à Toulouse et ailleurs.",
 };
 
 export default async function AgendaPage() {

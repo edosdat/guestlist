@@ -37,7 +37,7 @@ export default async function GroupPage() {
       <div className="container-tgl mt-14 md:mt-20">
         <Photo
           src={groupPhoto}
-          alt="Les trois membres de The Guest List"
+          alt="Les trois Sidemen"
           priority
           tone={0}
           sizes="(min-width: 1408px) 1312px, 100vw"

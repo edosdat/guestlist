@@ -74,7 +74,7 @@ export function SiteHeader() {
           )}
           aria-label={`${site.name}, accueil`}
         >
-          The Guest List
+          Les Sidemen
         </Link>
 
         <nav aria-label="Navigation principale" className="hidden items-center gap-1 md:flex">

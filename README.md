@@ -1,6 +1,6 @@
-# The Guest List — site web
+# Les Sidemen — site web
 
-Site du groupe funk **The Guest List** (Toulouse) : vitrine pour les salles et espace musiciens (répertoire, vidéos, partitions, dates ouvertes).
+Site du groupe funk **Les Sidemen** (Toulouse) : vitrine pour les salles et espace musiciens (répertoire, vidéos, partitions, dates ouvertes).
 Le cahier des charges complet est dans [`BRIEF.md`](./BRIEF.md).
 
 **Stack :** Next.js 16 · TypeScript · Tailwind 4 · Motion · Lenis · Supabase · Vercel
@@ -41,7 +41,7 @@ En local : `cp .env.example .env.local`, remplis les valeurs, puis `npm install 
 | `NEXT_PUBLIC_SITE_URL` | oui en production | l'adresse du site, sans `/` final (`https://guestlist-delta.vercel.app`) | liens de partage (Open Graph), plan du site, robots.txt |
 | `RESEND_API_KEY` | non | Resend → *API Keys* | email à chaque demande de booking et candidature ; sans clé, rien n'est envoyé (les demandes restent dans l'admin) |
 | `NOTIFY_EMAIL` | non | adresse(s) qui reçoivent les notifications, séparées par des virgules | par défaut `edosdat@gmail.com` |
-| `RESEND_FROM` | non | expéditeur, ex. `The Guest List <contact@mondomaine.fr>` | par défaut `onboarding@resend.dev`, qui ne peut écrire qu'à l'adresse du compte Resend tant qu'aucun domaine n'est vérifié |
+| `RESEND_FROM` | non | expéditeur, ex. `Les Sidemen <contact@mondomaine.fr>` | par défaut `onboarding@resend.dev`, qui ne peut écrire qu'à l'adresse du compte Resend tant qu'aucun domaine n'est vérifié |
 
 - En local : copier `.env.example` en `.env.local`.
 - Sur Vercel : *Settings → Environment Variables*, pour **Production** et **Preview**.
@@ -58,7 +58,7 @@ Connexion sans mot de passe : on saisit son email, on reçoit un lien et un code
 1. **Authentication → URL Configuration**
    - *Site URL* : `https://guestlist-delta.vercel.app`
    - *Redirect URLs* : ajouter `https://guestlist-delta.vercel.app/**`, `https://guestlist-*-culture-connect.vercel.app/**` (prévisualisations) et `http://localhost:3000/**`
-2. **Authentication → Emails → Magic Link** : remplacer le modèle par celui de [`supabase/templates/magic-link.html`](./supabase/templates/magic-link.html) (sujet conseillé : « Connexion à l'admin The Guest List »). Il ajoute le code à 6 chiffres et un lien qui marche depuis n'importe quelle appli mail. Sans ce changement, le lien par défaut ne fonctionne que s'il est ouvert dans le navigateur qui l'a demandé.
+2. **Authentication → Emails → Magic Link** : remplacer le modèle par celui de [`supabase/templates/magic-link.html`](./supabase/templates/magic-link.html) (sujet conseillé : « Connexion à l'admin des Sidemen »). Il ajoute le code à 6 chiffres et un lien qui marche depuis n'importe quelle appli mail. Sans ce changement, le lien par défaut ne fonctionne que s'il est ouvert dans le navigateur qui l'a demandé.
 3. **Ajouter un admin** : Table Editor → `admins` → ajouter une ligne avec son email.
 
 > L'envoi d'emails par défaut de Supabase est limité (quelques emails par heure, réservé aux membres de l'organisation Supabase). Pour d'autres admins, brancher un SMTP (Resend) dans *Authentication → SMTP Settings*.
