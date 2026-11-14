@@ -42,7 +42,7 @@ export const home = {
 
 export const band = {
   intro:
-    "The Guest List est né d'une idée simple : un trio qui joue ensemble depuis longtemps, et qui garde une place libre sur scène à chaque concert.",
+    "Les Sidemen sont nés d'une idée simple : un trio qui joue ensemble depuis longtemps, et qui garde une place libre sur scène à chaque concert.",
   concept: [
     "Le noyau, c'est une basse, une batterie et un sax. Il tient les morceaux, les arrangements et le groove. Autour, des musiciens professionnels viennent le temps d'une ou deux dates.",
     "Les invités trouvent tout en ligne avant de venir : la vidéo de travail de chaque morceau, sa structure et les partitions pour leur instrument. Ils arrivent prêts, on joue.",

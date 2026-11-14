@@ -72,7 +72,7 @@ export default function StyleGuide() {
               <div>
                 <p className="mb-2 text-sm text-cream-dim">DM Sans, texte courant</p>
                 <p className="max-w-prose">
-                  The Guest List est un trio basse, batterie et sax. Sur chaque date, des musiciens invités nous
+                  Les Sidemen, c'est un trio basse, batterie et sax. Sur chaque date, des musiciens invités nous
                   rejoignent : une voix, des cuivres, des percussions. Le répertoire, les partitions et la structure des
                   morceaux sont en ligne pour qu&apos;ils arrivent prêts.
                 </p>

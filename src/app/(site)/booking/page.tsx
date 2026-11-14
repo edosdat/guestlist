@@ -6,7 +6,7 @@ import { home } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Booking",
-  description: "Programmer The Guest List : formules, durées, et demande de date.",
+  description: "Programmer les Sidemen : formules, durées, et demande de date.",
 };
 
 export default function BookingPage() {

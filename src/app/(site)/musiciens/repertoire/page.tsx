@@ -6,7 +6,7 @@ import { getSongs } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Répertoire",
-  description: "Les morceaux de The Guest List : vidéos de travail, structures et partitions par instrument.",
+  description: "Les morceaux des Sidemen : vidéos de travail, structures et partitions par instrument.",
 };
 
 export default async function RepertoirePage() {

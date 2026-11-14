@@ -1,7 +1,7 @@
 // Réglages globaux du site. Les textes éditables viendront de `site_content` (Supabase).
 
 export const site = {
-  name: "The Guest List",
+  name: "Les Sidemen",
   city: "Toulouse",
   tagline: "Funk de Toulouse. Une répet, un concert.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",

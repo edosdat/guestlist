@@ -1,5 +1,7 @@
 # Brief — Site web de The Guest List
 
+> **Nouveau nom (novembre 2026) : le groupe s'appelle désormais Les Sidemen.** Le site affiche « Les Sidemen » partout ; le reste du brief s'applique tel quel (dépôt, projet Supabase et adresse Vercel gardent le nom technique `guestlist`).
+
 ## 1. Le projet
 **The Guest List** est un groupe de funk de Toulouse. Le noyau dur est un trio basse, batterie et sax. Autour de lui gravitent des musiciens invités : le nom du groupe est le concept.
 

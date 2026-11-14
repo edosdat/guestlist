@@ -8,7 +8,7 @@ import { cn } from "./cn";
  * Sans bibliothèque : une boucle légère, active seulement quand le disque est visible.
  * Décoratif : masqué aux lecteurs d'écran.
  */
-export function Vinyl({ className, label = "TGL" }: { className?: string; label?: string }) {
+export function Vinyl({ className, label = "LS" }: { className?: string; label?: string }) {
   const ref = useRef<SVGSVGElement>(null);
 
   useEffect(() => {

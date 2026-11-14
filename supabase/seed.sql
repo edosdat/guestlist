@@ -1,4 +1,4 @@
--- The Guest List — données de démonstration (BRIEF.md §7)
+-- Les Sidemen — données de démonstration (BRIEF.md §7)
 -- 3 morceaux fictifs avec structure et partitions factices, 3 dates, 3 membres.
 -- Rejouable : remet les données de démo à zéro sans toucher aux vrais contenus.
 -- À remplacer par les vrais contenus via /admin.
@@ -18,7 +18,7 @@ where not exists (select 1 from public.members);
 -- Textes éditables
 insert into public.site_content (key, value) values
   ('hero_tagline', 'Funk de Toulouse. Une répet, un concert.'),
-  ('about', 'The Guest List est né d''une idée simple : un trio qui joue ensemble depuis longtemps, et qui garde une place libre sur scène à chaque concert.')
+  ('about', 'Les Sidemen sont nés d''une idée simple : un trio qui joue ensemble depuis longtemps, et qui garde une place libre sur scène à chaque concert.')
 on conflict (key) do update set value = excluded.value;
 
 -- Morceaux de démo (la vidéo YouTube est un placeholder)

@@ -1,6 +1,9 @@
-# CLAUDE.md — The Guest List
+# CLAUDE.md — Les Sidemen (ex-The Guest List)
 
 @AGENTS.md
+
+## Nom du groupe
+Le groupe s'appelle **Les Sidemen** (anciennement The Guest List) : nom affiché via `site.name` (`src/lib/site.ts`). Le dépôt, le projet Supabase et l'adresse Vercel gardent le nom technique `guestlist`.
 
 ## À lire en premier
 **`BRIEF.md` est la source de vérité** : concept, direction artistique, pages, modèle de données, ordre de livraison. Ne t'en écarte pas sans le signaler.

@@ -7,7 +7,7 @@ import { getGuests, getSiteContent } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Le mur des invités",
-  description: "Les musiciens venus prendre la chaise libre de The Guest List, concert après concert.",
+  description: "Les musiciens venus prendre la chaise libre des Sidemen, concert après concert.",
 };
 
 export default async function GuestsPage() {

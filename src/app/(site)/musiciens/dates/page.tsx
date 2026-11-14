@@ -7,7 +7,7 @@ import { gigDate } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Dates ouvertes",
-  description: "Les concerts où The Guest List cherche des musiciens invités, dont les dates solidaires.",
+  description: "Les concerts où les Sidemen cherchent des musiciens invités, dont les dates solidaires.",
 };
 
 export default async function OpenDatesPage() {

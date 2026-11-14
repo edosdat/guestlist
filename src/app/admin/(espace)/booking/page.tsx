@@ -38,7 +38,7 @@ async function List() {
       phone: b.phone,
       details: wished ? [{ label: "Date souhaitée", value: `${wished.weekday} ${wished.day} ${wished.monthLong} ${wished.year}` }] : [],
       message: b.message,
-      replySubject: "The Guest List : votre demande de booking",
+      replySubject: "Les Sidemen : votre demande de booking",
     };
   });
   return <Inbox table="booking_requests" items={items} empty="Aucune demande de booking pour l'instant." />;
