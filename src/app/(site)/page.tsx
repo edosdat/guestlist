@@ -61,7 +61,7 @@ export default async function Home() {
         <div className="container-tgl relative">
           <h2 aria-label={`${home.principle.lead} ${home.principle.name}`}>
             <span aria-hidden="true" className="block font-sans text-[clamp(1.375rem,2.6vw,2.25rem)] leading-tight font-normal text-cream">{home.principle.lead}</span>
-            <GrooveTitle as="span" className="mt-2 block text-[clamp(3.25rem,10vw,8.5rem)] leading-[0.9] text-cream">
+            <GrooveTitle as="span" className="mt-2 block text-[clamp(2.25rem,5vw,4.25rem)] leading-[0.95] text-cream">
               {home.principle.name}
             </GrooveTitle>
           </h2>
