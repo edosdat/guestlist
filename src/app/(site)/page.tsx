@@ -12,6 +12,9 @@ import { getGuests, getSiteContent } from "@/lib/data";
 import { livePhotos, mediaSrc } from "@/lib/media";
 import { heroFocus } from "@/lib/media-focus";
 
+/** Section photos de l'accueil masquée pour l'instant : passer à true pour la remettre. */
+const SHOW_PHOTOS = false;
+
 const photoFrames = [
   "aspect-[4/5] w-[68vw] sm:w-[19rem] -rotate-2",
   "aspect-[3/4] w-[60vw] sm:w-[16rem] rotate-1 sm:mt-14",
@@ -79,8 +82,9 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Photos : posées comme des tirages */}
-      <section aria-label="Photos de concert" className="pb-24 md:pb-36">
+      {/* Photos : posées comme des tirages (masquées pour l'instant) */}
+      {SHOW_PHOTOS ? (
+        <section aria-label="Photos de concert" className="pb-24 md:pb-36">
         <ul className="flex snap-x snap-mandatory gap-5 overflow-x-auto px-[var(--gutter)] pt-4 pb-8 [scrollbar-width:none] sm:justify-center sm:overflow-visible">
           {gallery.slice(0, 4).map((src, i) => (
             <li key={src ?? i} className="shrink-0 snap-center">
@@ -94,7 +98,8 @@ export default async function Home() {
             </li>
           ))}
         </ul>
-      </section>
+        </section>
+      ) : null}
 
       {/* Les derniers invités (dès qu'il y en a) */}
       {guests.length ? (
