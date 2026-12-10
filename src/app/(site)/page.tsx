@@ -51,8 +51,8 @@ export default async function Home() {
             <ButtonLink href="/booking" size="lg">
               Nous booker
             </ButtonLink>
-            <ButtonLink href="/musiciens" size="lg" variant="secondary">
-              Jouer avec nous
+            <ButtonLink href="/invites" size="lg" variant="secondary">
+              Les invités
             </ButtonLink>
           </div>
         </div>
@@ -120,7 +120,7 @@ export default async function Home() {
             ))}
             {guests.length < 4 ? (
               <li className="w-[46vw] shrink-0 snap-center md:w-60 lg:w-64">
-                <EmptyFrame index={guests.length} />
+                <EmptyFrame index={guests.length} href="/invites" title="Tout le mur" text="Voir tous nos invités." />
               </li>
             ) : null}
           </ul>

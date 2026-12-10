@@ -30,10 +30,10 @@ export const home = {
       body: "Dites-nous la date, le lieu et l'ambiance. On revient vers vous rapidement.",
       cta: "Nous booker",
     },
-    play: {
-      title: "Vous jouez\u00a0?",
-      body: "Répertoire, partitions et vidéos de travail sont en ligne. Choisissez une date ouverte.",
-      cta: "Jouer avec nous",
+    guests: {
+      title: "Nos invités",
+      body: "À chaque date, un artiste prend la tête d'affiche. Découvrez ceux qui sont déjà passés.",
+      cta: "Voir les invités",
     },
   },
 } as const;
