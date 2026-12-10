@@ -18,8 +18,8 @@ export const home = {
   forVenues: {
     title: "Pour les salles et les programmateurs",
     items: [
-      { term: "Formule", detail: "Trio, ou de quatre à six musiciens avec les invités." },
-      { term: "Durée", detail: "Deux sets de 45 minutes, ou un set long. On s'adapte à la soirée." },
+      { term: "Formule", detail: "De trois à six musiciens, plus l'invité." },
+      { term: "Durée", detail: "2 × 45 minutes, ou plus. On s'adapte à la soirée." },
       { term: "Lieux", detail: "Bars, salles de concert, festivals, soirées privées." },
       { term: "Technique", detail: "Fiche technique et plan de scène envoyés sur demande." },
     ],
