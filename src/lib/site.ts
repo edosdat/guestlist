@@ -3,7 +3,7 @@
 export const site = {
   name: "Les Sidemen",
   city: "Toulouse",
-  tagline: "Funk de Toulouse. Une répet, un concert.",
+  tagline: "Funk toulousain. Un artiste invité en tête d'affiche à chaque concert.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 } as const;
 

@@ -43,7 +43,7 @@ export default async function Home() {
           <GrooveTitle as="h1" className="hero-title text-mega max-w-[11ch] text-cream">
             Les Sidemen
           </GrooveTitle>
-          <p className="hero-fade mt-6 max-w-md text-lg text-cream md:text-xl">{content.hero_tagline}</p>
+          <p className="hero-fade mt-6 max-w-md text-lg text-cream md:max-w-none md:text-xl">{content.hero_tagline}</p>
           <div className="hero-fade mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/booking" size="lg">
               Nous booker

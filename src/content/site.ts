@@ -8,7 +8,7 @@ export const guestsWall = {
 };
 
 export const home = {
-  tagline: "Funk de Toulouse. Une répet, un concert.",
+  tagline: "Funk toulousain. Un artiste invité en tête d'affiche à chaque concert.",
   principle: {
     title: "Trois musiciens à demeure, une chaise de plus à chaque concert.",
     body: [
