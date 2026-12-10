@@ -10,8 +10,9 @@ export const guestsWall = {
 export const home = {
   tagline: "Du funk toulousain. Un invité d'honneur à chaque concert.",
   principle: {
-    title: "Batterie, basse, sax et leurs complices forment les Sidemen.",
-    body: ["À chaque date, un artiste invité prend la tête d'affiche et donne le ton."],
+    lead: "Batterie, basse, sax et leurs complices sont",
+    name: "les Sidemen",
+    statement: "À chaque date, un artiste invité prend la tête d'affiche et donne le ton.",
   },
   // À VALIDER : formats et conditions réelles
   forVenues: {
