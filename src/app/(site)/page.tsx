@@ -60,7 +60,7 @@ export default async function Home() {
         <Vinyl className="pointer-events-none absolute top-auto -right-[38vw] bottom-6 w-[75vw] max-w-none opacity-80 md:top-1/2 md:-right-48 md:w-[38rem] md:-translate-y-1/2" />
         <div className="container-tgl relative">
           <h2 aria-label={`${home.principle.lead} ${home.principle.name}`}>
-            <span aria-hidden="true" className="block font-sans text-lg font-normal text-cream-dim md:text-xl">{home.principle.lead}</span>
+            <span aria-hidden="true" className="block font-sans text-[clamp(1.375rem,2.6vw,2.25rem)] leading-tight font-normal text-cream">{home.principle.lead}</span>
             <GrooveTitle as="span" className="mt-2 block text-[clamp(3.25rem,10vw,8.5rem)] leading-[0.9] text-cream">
               {home.principle.name}
             </GrooveTitle>
