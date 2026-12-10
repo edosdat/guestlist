@@ -5,8 +5,8 @@ import { cn } from "@/components/ui/cn";
  */
 export function Seats({ className }: { className?: string }) {
   const seats = [
-    { label: "basse", fill: "var(--tgl-cream)" },
     { label: "batterie", fill: "var(--tgl-mustard)" },
+    { label: "basse", fill: "var(--tgl-cream)" },
     { label: "sax", fill: "var(--tgl-orange)" },
   ];
   return (

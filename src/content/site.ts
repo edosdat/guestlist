@@ -10,11 +10,9 @@ export const guestsWall = {
 export const home = {
   tagline: "Du funk toulousain. Un invité d'honneur à chaque concert.",
   principle: {
-    title: "Trois musiciens à demeure, une chaise de plus à chaque concert.",
-    body: [
-      "Basse, batterie, sax : le noyau ne bouge pas. Autour, des musiciens invités qui changent d'une date à l'autre, une voix, des cuivres, des percussions.",
-      "Pour une salle, c'est un groupe rodé avec un concert qui ne se répète jamais tout à fait.",
-    ],
+    lead: "Batterie, basse, sax et leurs complices sont",
+    name: "les Sidemen",
+    statement: "À chaque date, un artiste invité prend la tête d'affiche et donne le ton.",
   },
   // À VALIDER : formats et conditions réelles
   forVenues: {

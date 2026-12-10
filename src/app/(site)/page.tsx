@@ -59,12 +59,17 @@ export default async function Home() {
       <section className="relative overflow-hidden py-24 md:py-36">
         <Vinyl className="pointer-events-none absolute top-auto -right-[38vw] bottom-6 w-[75vw] max-w-none opacity-80 md:top-1/2 md:-right-48 md:w-[38rem] md:-translate-y-1/2" />
         <div className="container-tgl relative">
-          <h2 className="font-display-soft max-w-[18ch] text-title md:max-w-[20ch]">{home.principle.title}</h2>
-          <div className="mt-10 grid gap-12 md:mt-14 md:grid-cols-[minmax(0,34rem)_1fr]">
-            <div className="space-y-5 text-lg text-cream-dim">
-              {home.principle.body.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
+          <h2 aria-label={`${home.principle.lead} ${home.principle.name}`}>
+            <span aria-hidden="true" className="block [font-family:var(--font-display)] text-[clamp(1.375rem,2.6vw,2.25rem)] leading-tight font-semibold tracking-[-0.01em] [font-variation-settings:'SOFT'_100] text-cream">{home.principle.lead}</span>
+            <GrooveTitle as="span" className="mt-2 block text-[clamp(2.25rem,5vw,4.25rem)] leading-[0.95] text-cream">
+              {home.principle.name}
+            </GrooveTitle>
+          </h2>
+          <div className="mt-10 grid gap-12 md:mt-14 md:grid-cols-[minmax(0,40rem)_1fr]">
+            <div className="space-y-8">
+              <p className="font-display-soft text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.1] text-cream">
+                {home.principle.statement}
+              </p>
               <ButtonLink href="/groupe" variant="ghost" className="mt-2 text-lg">
                 Découvrir le groupe
               </ButtonLink>
