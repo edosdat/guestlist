@@ -65,17 +65,27 @@ export function Polaroid({ guest, index, compact = false }: { guest: Guest; inde
 }
 
 /** Le cadre vide : la place du prochain invité. */
-export function EmptyFrame({ index }: { index: number }) {
+export function EmptyFrame({
+  index,
+  href = "/musiciens",
+  title = "Votre photo ici ?",
+  text = "Venez jouer une date avec nous.",
+}: {
+  index: number;
+  href?: string;
+  title?: string;
+  text?: string;
+}) {
   return (
     <Link
-      href="/musiciens"
+      href={href}
       className={cn(
         "group flex h-full min-h-56 flex-col items-center justify-center gap-2 rounded-[3px] border-2 border-dashed border-cream/40 p-5 text-center transition-colors hover:border-mustard",
         TILTS[index % TILTS.length],
       )}
     >
-      <span className="font-display-black text-2xl leading-none text-cream group-hover:text-mustard">Votre photo ici ?</span>
-      <span className="text-sm text-cream-dim">Venez jouer une date avec nous.</span>
+      <span className="font-display-black text-2xl leading-none text-cream group-hover:text-mustard">{title}</span>
+      <span className="text-sm text-cream-dim">{text}</span>
     </Link>
   );
 }
