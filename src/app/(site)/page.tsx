@@ -59,7 +59,7 @@ export default async function Home() {
       <section className="relative overflow-hidden py-24 md:py-36">
         <Vinyl className="pointer-events-none absolute top-auto -right-[38vw] bottom-6 w-[75vw] max-w-none opacity-80 md:top-1/2 md:-right-48 md:w-[38rem] md:-translate-y-1/2" />
         <div className="container-tgl relative">
-          <h2 className="font-display-soft max-w-[18ch] text-title md:max-w-[20ch]">{home.principle.title}</h2>
+          <GrooveTitle className="text-title max-w-[18ch] md:max-w-[20ch]">{home.principle.title}</GrooveTitle>
           <div className="mt-10 grid gap-12 md:mt-14 md:grid-cols-[minmax(0,34rem)_1fr]">
             <div className="space-y-5 text-lg text-cream-dim">
               {home.principle.body.map((p) => (
