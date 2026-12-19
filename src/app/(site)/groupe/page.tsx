@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { Doors } from "@/components/home/Doors";
 import { Photo } from "@/components/media/Photo";
-import { SolidarityBadge } from "@/components/ui/Badge";
+import { ButtonLink } from "@/components/ui/Button";
 import { GrooveTitle } from "@/components/ui/GrooveTitle";
 import { Page } from "@/components/ui/Page";
-import { band } from "@/content/site";
+import { band, groupPage } from "@/content/site";
 import { getMembers, getSiteContent } from "@/lib/data";
 import { mediaSrc } from "@/lib/media";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { about } = await getSiteContent();
-  return { title: "Le groupe", description: about || band.intro };
-}
+export const metadata: Metadata = {
+  title: "Le groupe",
+  description: `${groupPage.title} ${groupPage.lead}`,
+};
 
 export default async function GroupPage() {
   const [localGroupPhoto, members, content] = await Promise.all([
@@ -28,10 +28,13 @@ export default async function GroupPage() {
   return (
     <Page className="pt-28 md:pt-36">
       <header className="container-tgl">
-        <GrooveTitle as="h1" className="text-mega">
-          Le groupe
+        <GrooveTitle as="h1" className="text-giant max-w-[13ch]">
+          {groupPage.title}
         </GrooveTitle>
-        <p className="font-display-soft mt-8 max-w-[30ch] text-2xl leading-snug md:text-4xl">{content.about}</p>
+        <p className="font-display-soft mt-8 max-w-[30ch] text-2xl leading-snug md:text-4xl">{groupPage.lead}</p>
+        <ButtonLink href="/booking" size="lg" className="mt-10">
+          Nous booker
+        </ButtonLink>
       </header>
 
       <div className="container-tgl mt-14 md:mt-20">
@@ -45,15 +48,28 @@ export default async function GroupPage() {
         />
       </div>
 
-      {/* Le principe */}
-      <section className="container-tgl grid gap-8 py-24 md:grid-cols-[1fr_1.4fr] md:gap-16 md:py-32">
-        <h2 className="font-display-black text-title">Un trio, des invités</h2>
-        <div className="max-w-[38rem] space-y-5 text-lg text-cream-dim">
-          {band.concept.map((p) => (
-            <p key={p}>{p}</p>
+      {/* Trois blocs de même importance */}
+      <section aria-label="Les Sidemen en concert" className="container-tgl py-24 md:py-32">
+        <div className="divide-y divide-ink-3 border-y border-ink-3">
+          {groupPage.blocks.map((b, i) => (
+            <div key={b.title} className="grid gap-5 py-10 md:grid-cols-[1fr_1.35fr] md:gap-16 md:py-14">
+              <h2 className="font-display-black text-3xl leading-tight md:text-[2.75rem]">{b.title}</h2>
+              <div className="font-display-soft max-w-[36rem] space-y-4 text-xl leading-snug text-cream-dim md:text-2xl">
+                {b.body.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
+                {i === groupPage.blocks.length - 1 ? (
+                  <p className="pt-6 font-display text-[1.4rem] leading-snug font-bold text-cream not-italic [font-variation-settings:'SOFT'_100] md:text-[1.7rem]">
+                    {groupPage.signature}
+                  </p>
+                ) : null}
+              </div>
+            </div>
           ))}
-          <SolidarityBadge className="mt-4" />
         </div>
+        <ButtonLink href="/booking" size="lg" className="mt-14">
+          Nous booker
+        </ButtonLink>
       </section>
 
       {/* Les membres, comme au dos d'une pochette */}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { SolidarityBadge, Tag, Tech } from "@/components/ui/Badge";
+import { Tag, Tech } from "@/components/ui/Badge";
 import { Input, Textarea } from "@/components/ui/Field";
 import { GrooveTitle } from "@/components/ui/GrooveTitle";
 import { Page } from "@/components/ui/Page";
@@ -109,7 +109,6 @@ export default function StyleGuide() {
             <Tag tone="mustard">Jazz</Tag>
             <Tag tone="orange">Nouveau</Tag>
             <Tag tone="green">Traité</Tag>
-            <SolidarityBadge />
           </div>
         </Block>
 

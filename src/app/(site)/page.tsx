@@ -1,12 +1,11 @@
 import { EmptyFrame, Polaroid } from "@/components/guests/Polaroid";
 import { Doors } from "@/components/home/Doors";
 import { HeroVideo } from "@/components/home/HeroVideo";
-import { Seats } from "@/components/home/Seats";
+import { HotSeat } from "@/components/home/HotSeat";
 import { Photo } from "@/components/media/Photo";
 import { ButtonLink } from "@/components/ui/Button";
 import { GrooveTitle } from "@/components/ui/GrooveTitle";
 import { Page } from "@/components/ui/Page";
-import { Vinyl } from "@/components/ui/Vinyl";
 import { guestsWall, home } from "@/content/site";
 import { getGuests, getSiteContent } from "@/lib/data";
 import { livePhotos, mediaSrc } from "@/lib/media";
@@ -14,6 +13,8 @@ import { heroFocus } from "@/lib/media-focus";
 
 /** Section photos de l'accueil masquée pour l'instant : passer à true pour la remettre. */
 const SHOW_PHOTOS = false;
+/** Rangée « derniers invités » (mur des invités) masquée avec le mur : passer à true pour la remettre. */
+const SHOW_GUESTS_WALL = false;
 
 const photoFrames = [
   "aspect-[4/5] w-[68vw] sm:w-[19rem] -rotate-2",
@@ -52,15 +53,15 @@ export default async function Home() {
               Nous booker
             </ButtonLink>
             <ButtonLink href="/invites" size="lg" variant="secondary">
-              Les invités
+              Jouer avec nous
             </ButtonLink>
           </div>
         </div>
       </section>
 
       {/* Le principe */}
+      {/* Le disque (Vinyl) n'est plus affiché ici : la photo de la chaise le remplace. */}
       <section className="relative overflow-hidden py-24 md:py-36">
-        <Vinyl className="pointer-events-none absolute top-auto -right-[38vw] bottom-6 w-[75vw] max-w-none opacity-80 md:top-1/2 md:-right-48 md:w-[38rem] md:-translate-y-1/2" />
         <div className="container-tgl relative">
           <h2 aria-label={`${home.principle.lead} ${home.principle.name}`}>
             <span aria-hidden="true" className="block [font-family:var(--font-display)] text-[clamp(1.375rem,2.6vw,2.25rem)] leading-tight font-semibold tracking-[-0.01em] [font-variation-settings:'SOFT'_100] text-cream">{home.principle.lead}</span>
@@ -68,7 +69,7 @@ export default async function Home() {
               {home.principle.name}
             </GrooveTitle>
           </h2>
-          <div className="mt-10 grid gap-12 md:mt-14 md:grid-cols-[minmax(0,40rem)_1fr]">
+          <div className="mt-10 grid gap-12 md:mt-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-end md:gap-14">
             <div className="space-y-8">
               <p className="font-display-soft text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.1] text-cream">
                 {home.principle.statement}
@@ -77,7 +78,7 @@ export default async function Home() {
                 Découvrir le groupe
               </ButtonLink>
             </div>
-            <Seats className="self-end" />
+            <HotSeat sizes="(min-width: 1408px) 700px, (min-width: 768px) 52vw, 100vw" />
           </div>
         </div>
       </section>
@@ -102,7 +103,7 @@ export default async function Home() {
       ) : null}
 
       {/* Les derniers invités (dès qu'il y en a) */}
-      {guests.length ? (
+      {SHOW_GUESTS_WALL && guests.length ? (
         <section aria-labelledby="derniers-invites" className="pb-24 md:pb-36">
           <div className="container-tgl flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
             <h2 id="derniers-invites" className="font-display-black text-title max-w-[16ch]">

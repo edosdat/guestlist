@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
-import { SolidarityBadge } from "@/components/ui/Badge";
 import { GrooveTitle } from "@/components/ui/GrooveTitle";
 import { Page } from "@/components/ui/Page";
 import { musicians } from "@/content/site";
 
 export const metadata: Metadata = {
-  title: "Jouer avec nous",
+  title: "Espace musiciens",
   description: musicians.intro,
 };
 
@@ -58,20 +57,6 @@ export default function MusiciansHome() {
             </li>
           ))}
         </ul>
-      </section>
-
-      <section className="container-tgl mt-20 md:mt-28">
-        <div className="grid gap-8 rounded-[1.75rem] bg-green p-6 md:grid-cols-[1.2fr_1fr] md:items-end md:p-12">
-          <div>
-            <h2 className="font-display-black text-title">
-              {musicians.solidarity.title}
-            </h2>
-            <p className="mt-5 max-w-[34rem] text-lg text-cream/90">
-              {musicians.solidarity.body}
-            </p>
-          </div>
-          <SolidarityBadge className="justify-self-start bg-ink/40 md:justify-self-end" />
-        </div>
       </section>
 
       <div className="container-tgl mt-16 flex flex-wrap gap-3">

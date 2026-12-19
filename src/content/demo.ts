@@ -58,6 +58,6 @@ export function demoGigs(): Gig[] {
   return [
     { id: "demo-g1", date: new Date(base - 30 * day).toISOString(), venue: "Club démo", city: "Toulouse", description: "Date passée.", is_solidarity: false, seeking_guests: false, published: true },
     { id: "demo-g2", date: new Date(base + 20 * day).toISOString(), venue: "Bar démo", city: "Toulouse", description: "Date de démonstration : on cherche un percussionniste.", is_solidarity: false, seeking_guests: true, published: true },
-    { id: "demo-g3", date: new Date(base + 45 * day).toISOString(), venue: "Salle démo", city: "Toulouse", description: "Date solidaire : le cachet est reversé aux invités.", is_solidarity: true, seeking_guests: true, published: true },
+    { id: "demo-g3", date: new Date(base + 45 * day).toISOString(), venue: "Salle démo", city: "Toulouse", description: "Date de démonstration.", is_solidarity: true, seeking_guests: true, published: true },
   ];
 }

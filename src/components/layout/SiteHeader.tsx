@@ -77,7 +77,7 @@ export function SiteHeader() {
           Les Sidemen
         </Link>
 
-        <nav aria-label="Navigation principale" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Navigation principale" className="hidden items-center gap-1 lg:flex">
           {mainNav.map((item) => (
             <Link
               key={item.href}
@@ -117,7 +117,7 @@ export function SiteHeader() {
         <button
           ref={buttonRef}
           type="button"
-          className="relative z-[61] -mr-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold md:hidden"
+          className="relative z-[61] -mr-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold lg:hidden"
           aria-expanded={open}
           aria-controls="menu-mobile"
           onClick={() => (open ? close() : setOpen(true))}
@@ -147,7 +147,7 @@ export function SiteHeader() {
         aria-modal="true"
         aria-label="Menu"
         hidden={!open}
-        className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-orange px-[var(--gutter)] pt-24 pb-10 text-ink md:hidden"
+        className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-orange px-[var(--gutter)] pt-24 pb-10 text-ink lg:hidden"
       >
         <nav aria-label="Navigation mobile" className="flex flex-1 flex-col">
           <ul className="flex flex-col">

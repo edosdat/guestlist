@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SolidarityBadge, Tag } from "@/components/ui/Badge";
+import { Tag } from "@/components/ui/Badge";
 import { cn } from "@/components/ui/cn";
 import { gigDate } from "@/lib/dates";
 import type { Gig } from "@/lib/supabase/types";
@@ -36,7 +36,6 @@ export function GigRow({
         {gig.description ? <p className="mt-3 max-w-[40rem] text-cream-dim">{gig.description}</p> : null}
       </div>
       <div className="col-start-2 flex flex-wrap items-start gap-3 md:col-start-3 md:max-w-[17rem] md:justify-end">
-        {gig.is_solidarity ? <SolidarityBadge /> : null}
         {showSeeking && gig.seeking_guests ? <Tag tone="mustard">On cherche des invités</Tag> : null}
         {action}
       </div>

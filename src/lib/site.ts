@@ -3,13 +3,13 @@
 export const site = {
   name: "Les Sidemen",
   city: "Toulouse",
-  tagline: "Du funk toulousain. Un invité d'honneur à chaque concert.",
+  tagline: "Funk toulousain. Un invité d'honneur à chaque concert.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 } as const;
 
 export const mainNav = [
   { href: "/groupe", label: "Le groupe" },
-  { href: "/invites", label: "Les invités" },
+  { href: "/invites", label: "Jouer avec nous" },
   { href: "/videos", label: "Vidéos" },
   { href: "/agenda", label: "Agenda" },
   { href: "/booking", label: "Booking" },

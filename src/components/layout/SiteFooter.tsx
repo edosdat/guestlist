@@ -13,8 +13,10 @@ export function SiteFooter() {
     <footer className="relative mt-auto overflow-hidden bg-mustard text-ink">
       <div className="container-tgl grid gap-12 pt-16 pb-8 md:grid-cols-12 md:pt-24">
         <div className="md:col-span-5">
-          <p className="max-w-sm font-display text-3xl leading-tight font-semibold tracking-tight [font-variation-settings:'SOFT'_100] md:text-4xl">
-            Un trio. Des invités. Une piste de danse qui ne demande rien à personne.
+          <p className="max-w-md font-display text-3xl leading-tight font-semibold tracking-tight [font-variation-settings:'SOFT'_100] md:text-4xl">
+            <span className="block">Un groupe. Un invité.</span>
+            <span className="block">Une couleur différente à chaque session.</span>
+            <span className="block">Et une piste de danse qui ne demande rien à personne.</span>
           </p>
           <Link
             href="/booking"

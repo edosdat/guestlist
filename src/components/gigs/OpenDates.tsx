@@ -44,7 +44,7 @@ export function OpenDates({ gigs, options }: { gigs: Gig[]; options: GigOption[]
         </p>
       )}
 
-      <section ref={formRef} aria-labelledby="candidature-titre" className="mt-20 scroll-mt-28 md:mt-28">
+      <section ref={formRef} id="candidature" aria-labelledby="candidature-titre" className="mt-20 scroll-mt-28 md:mt-28">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
           <div>
             <h2 id="candidature-titre" className="font-display-black text-title">

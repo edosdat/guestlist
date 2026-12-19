@@ -7,7 +7,7 @@ import { gigDate } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Dates ouvertes",
-  description: "Les concerts où les Sidemen cherchent des musiciens invités, dont les dates solidaires.",
+  description: "Les concerts où les Sidemen cherchent des musiciens invités.",
 };
 
 export default async function OpenDatesPage() {
@@ -15,7 +15,7 @@ export default async function OpenDatesPage() {
   const open = upcoming.filter((g) => g.seeking_guests);
   const options = open.map((g) => {
     const d = gigDate(g.date);
-    return { id: g.id, label: `${d.weekday} ${d.day} ${d.monthLong}, ${g.venue}${g.city ? ` (${g.city})` : ""}${g.is_solidarity ? ", date solidaire" : ""}` };
+    return { id: g.id, label: `${d.weekday} ${d.day} ${d.monthLong}, ${g.venue}${g.city ? ` (${g.city})` : ""}` };
   });
 
   return (
@@ -26,7 +26,7 @@ export default async function OpenDatesPage() {
             Dates ouvertes
           </GrooveTitle>
           <p className="mt-6 max-w-[36rem] text-lg text-cream-dim md:text-xl">
-            Les concerts où il reste une place sur scène. Sur les dates solidaires, tout le cachet revient aux invités.
+            Les concerts où il reste une place sur scène.
           </p>
         </header>
         <OpenDates gigs={open} options={options} />
