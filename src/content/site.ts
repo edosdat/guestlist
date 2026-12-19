@@ -47,6 +47,7 @@ export const guestsPage = {
   answerIntro: "Notre réponse\u00a0:",
   answer: "« Et si on faisait simple\u00a0? »",
   motto: "Une répète, un concert.",
+  wallTitle: "Ils ont joué avec nous",
   blocks: [
     {
       title: "Préparez votre session en autonomie.",

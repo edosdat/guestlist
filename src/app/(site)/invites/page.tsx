@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { GuestsWall } from "@/components/guests/GuestsWall";
 import { ButtonLink } from "@/components/ui/Button";
 import { GrooveTitle } from "@/components/ui/GrooveTitle";
 import { Page } from "@/components/ui/Page";
 import { guestsPage } from "@/content/site";
 import { caveat } from "@/lib/font-hand";
 import hotSeat from "../../../../public/media/hot-seat.png";
-
-// L'ancien mur des invités est conservé dans src/components/guests/GuestsWall.tsx (données intactes).
 
 export const metadata: Metadata = {
   title: "Jouer avec nous",
@@ -51,7 +50,7 @@ export default function GuestsPage() {
       </section>
 
       {/* L'objection, notée au crayon, et notre réponse */}
-      <section className="container-tgl py-24 md:py-32">
+      <section className="container-tgl pt-24 pb-24 md:pt-32 md:pb-32">
         <blockquote className="max-w-[30ch] -rotate-1 [font-family:var(--font-hand)] text-[clamp(1.9rem,4.4vw,3.25rem)] leading-[1.15] font-medium text-mustard">
           <p>{p.quote}</p>
         </blockquote>
@@ -71,9 +70,16 @@ export default function GuestsPage() {
           ))}
         </div>
 
-        <ButtonLink href={APPLY_HREF} size="lg" className="mt-16">
-          {p.cta}
-        </ButtonLink>
+      </section>
+
+      {/* Ceux qui ont déjà pris la chaise */}
+      <section aria-label={p.wallTitle} className="pb-24 md:pb-32">
+        <GuestsWall title={p.wallTitle} as="h2" emptyHref={APPLY_HREF} />
+        <div className="container-tgl mt-16 md:mt-20">
+          <ButtonLink href={APPLY_HREF} size="lg">
+            {p.cta}
+          </ButtonLink>
+        </div>
       </section>
     </Page>
   );

@@ -4,20 +4,31 @@ import { guestsWall } from "@/content/site";
 import { getGuests, getSiteContent } from "@/lib/data";
 
 /**
- * L'ancien « mur des invités » (polaroïds), retiré de /invites pour l'instant.
- * Conservé tel quel, avec ses données (table `guests`, admin /admin/invites), pour le remettre plus tard.
+ * Le mur des invités (polaroïds). Pleine page (h1, ancien /invites) ou en section (h2).
+ * Données : table `guests`, admin /admin/invites.
  */
-export async function GuestsWall() {
+export async function GuestsWall({
+  title = "Le mur des invités",
+  as = "h1",
+  intro,
+  emptyHref,
+}: {
+  title?: string;
+  as?: "h1" | "h2";
+  intro?: string;
+  /** Cible du cadre vide « Votre photo ici ? » */
+  emptyHref?: string;
+}) {
   const [guests, content] = await Promise.all([getGuests(), getSiteContent()]);
 
   return (
     <div className="container-tgl">
       <header className="mb-14 md:mb-20">
-        <GrooveTitle as="h1" className="text-giant max-w-[12ch]">
-          Le mur des invités
+        <GrooveTitle as={as} className={as === "h1" ? "text-giant max-w-[12ch]" : "text-title max-w-[16ch]"}>
+          {title}
         </GrooveTitle>
         <p className="mt-6 max-w-[46ch] text-lg text-cream-dim md:text-xl">
-          {guests.length ? content.guests_intro || guestsWall.intro : guestsWall.empty}
+          {intro ?? (guests.length ? content.guests_intro || guestsWall.intro : guestsWall.empty)}
         </p>
       </header>
 
@@ -28,7 +39,7 @@ export async function GuestsWall() {
           </li>
         ))}
         <li className={guests.length % 2 ? "sm:mt-8" : undefined}>
-          <EmptyFrame index={guests.length} />
+          <EmptyFrame index={guests.length} href={emptyHref} />
         </li>
       </ul>
     </div>
