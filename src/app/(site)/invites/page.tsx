@@ -48,15 +48,9 @@ export default function GuestsPage() {
         </div>
       </section>
 
-      {/* L'objection qu'on entend souvent, et notre réponse */}
+      {/* Notre promesse aux artistes */}
       <section className="container-tgl pt-24 pb-24 md:pt-32 md:pb-32">
-        <figure className="max-w-[36rem] border-l-2 border-mustard pl-6 md:pl-8">
-          <blockquote className="font-display-soft text-2xl leading-snug text-cream-dim md:text-3xl">
-            <p>{p.quote}</p>
-          </blockquote>
-          <figcaption className="mt-4 text-sm text-cream-dim/80">{p.quoteBy}</figcaption>
-        </figure>
-        <p className="mt-16 text-xl text-cream md:mt-20 md:text-2xl">{p.answer}</p>
+        <p className="text-xl text-cream md:text-2xl">{p.answer}</p>
         <GrooveTitle as="h2" className="text-giant mt-4 max-w-[12ch] text-cream">
           {p.motto}
         </GrooveTitle>
