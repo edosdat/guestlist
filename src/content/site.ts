@@ -48,6 +48,12 @@ export const guestsPage = {
   answer: "« Et si on faisait simple\u00a0? »",
   motto: "Une répète, un concert.",
   wallTitle: "Ils ont joué avec nous",
+  // À VALIDER : proposition, pas dans le document d'intégration
+  program: {
+    title: "Votre musique, notre groove.",
+    body: "Au programme, nos morceaux rodés et quelques-uns des vôtres. Votre nom est sur l'affiche et dans toute notre promo : la session, c'est aussi votre vitrine.",
+    listen: "Écouter le répertoire",
+  },
   blocks: [
     {
       title: "Préparez votre session en autonomie.",

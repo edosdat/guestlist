@@ -61,13 +61,20 @@ export default function GuestsPage() {
           {p.motto}
         </GrooveTitle>
 
-        <div className="mt-16 grid gap-12 md:mt-20 md:grid-cols-2 md:gap-16">
+        <div className="mt-16 grid gap-12 md:mt-20 md:grid-cols-2 md:gap-16 lg:grid-cols-3 lg:gap-12">
           {p.blocks.map((b) => (
             <div key={b.title} className="border-t border-ink-3 pt-8">
               <h3 className="font-display-black text-3xl leading-tight md:text-4xl">{b.title}</h3>
               <p className="mt-5 max-w-[34rem] text-lg text-cream-dim md:text-xl">{b.body}</p>
             </div>
           ))}
+          <div className="border-t border-ink-3 pt-8">
+            <h3 className="font-display-black text-3xl leading-tight md:text-4xl">{p.program.title}</h3>
+            <p className="mt-5 max-w-[34rem] text-lg text-cream-dim md:text-xl">{p.program.body}</p>
+            <ButtonLink href="/musiciens/repertoire" variant="ghost" className="mt-6 text-lg">
+              {p.program.listen}
+            </ButtonLink>
+          </div>
         </div>
 
       </section>
