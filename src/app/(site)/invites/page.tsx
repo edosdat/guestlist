@@ -5,7 +5,6 @@ import { ButtonLink } from "@/components/ui/Button";
 import { GrooveTitle } from "@/components/ui/GrooveTitle";
 import { Page } from "@/components/ui/Page";
 import { guestsPage } from "@/content/site";
-import { caveat } from "@/lib/font-hand";
 import hotSeat from "../../../../public/media/hot-seat.png";
 
 export const metadata: Metadata = {
@@ -19,7 +18,7 @@ const APPLY_HREF = "/musiciens/dates#candidature";
 export default function GuestsPage() {
   const p = guestsPage;
   return (
-    <Page className={caveat.variable}>
+    <Page>
       {/* Ouverture : la chaise sous le spot, texte à gauche */}
       <section className="relative isolate flex flex-col overflow-hidden pt-[50svh] pb-14 md:min-h-[46rem] md:justify-center md:pt-28 md:pb-20 lg:min-h-svh">
         {/* Mobile : la photo en haut, chaise bien visible, le texte dessous. Ordinateur : photo en fond */}
@@ -49,15 +48,16 @@ export default function GuestsPage() {
         </div>
       </section>
 
-      {/* L'objection, notée au crayon, et notre réponse */}
+      {/* L'objection qu'on entend souvent, et notre réponse */}
       <section className="container-tgl pt-24 pb-24 md:pt-32 md:pb-32">
-        <blockquote className="max-w-[30ch] -rotate-1 [font-family:var(--font-hand)] text-[clamp(1.9rem,4.4vw,3.25rem)] leading-[1.15] font-medium text-mustard">
-          <p>{p.quote}</p>
-        </blockquote>
-        <p className="mt-14 text-xl text-cream-dim md:text-2xl">
-          {p.answerIntro} <span className="font-display-soft text-cream">{p.answer}</span>
-        </p>
-        <GrooveTitle as="h2" className="text-giant mt-6 max-w-[12ch] text-cream">
+        <figure className="max-w-[36rem] border-l-2 border-mustard pl-6 md:pl-8">
+          <blockquote className="font-display-soft text-2xl leading-snug text-cream-dim md:text-3xl">
+            <p>{p.quote}</p>
+          </blockquote>
+          <figcaption className="mt-4 text-sm text-cream-dim/80">{p.quoteBy}</figcaption>
+        </figure>
+        <p className="mt-16 text-xl text-cream md:mt-20 md:text-2xl">{p.answer}</p>
+        <GrooveTitle as="h2" className="text-giant mt-4 max-w-[12ch] text-cream">
           {p.motto}
         </GrooveTitle>
 

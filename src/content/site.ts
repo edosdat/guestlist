@@ -44,8 +44,8 @@ export const guestsPage = {
   lead: "Avec toute la place pour improviser et jouer à votre façon.",
   cta: "Postuler comme invité",
   quote: "« Ça me tente bien, les gars, mais j'ai pas le temps de m'investir dans un nouveau groupe… »",
-  answerIntro: "Notre réponse\u00a0:",
-  answer: "« Et si on faisait simple\u00a0? »",
+  quoteBy: "Ce qu'on entend souvent.",
+  answer: "Et si on faisait simple\u00a0?",
   motto: "Une répète, un concert.",
   wallTitle: "Ils ont joué avec nous",
   // À VALIDER : proposition, pas dans le document d'intégration
