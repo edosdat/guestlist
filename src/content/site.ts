@@ -43,7 +43,9 @@ export const guestsPage = {
   title: "Sur scène, vous êtes en tête d'affiche.",
   lead: "Avec toute la place pour improviser et jouer à votre façon.",
   cta: "Postuler comme invité",
-  answer: "Si on faisait simple\u00a0:",
+  quote: "« Ça me tente bien, les gars, mais j'ai pas le temps de m'investir dans un nouveau groupe… »",
+  answerIntro: "Notre réponse\u00a0:",
+  answer: "« Et si on faisait simple\u00a0? »",
   motto: "Une répète, un concert.",
   wallTitle: "Ils ont joué avec nous",
   // À VALIDER : proposition, pas dans le document d'intégration

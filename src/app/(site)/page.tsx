@@ -78,18 +78,7 @@ export default async function Home() {
                 Découvrir le groupe
               </ButtonLink>
             </div>
-            {/* Une photo de concert (la première de l'admin) ; la chaise reste pour la page artistes */}
-            {photos[0] ? (
-              <Photo
-                src={photos[0]}
-                alt="Les Sidemen en concert"
-                tone={0}
-                sizes="(min-width: 1408px) 700px, (min-width: 768px) 52vw, 100vw"
-                className="aspect-[4/3] overflow-hidden rounded-[1.5rem]"
-              />
-            ) : (
-              <HotSeat sizes="(min-width: 1408px) 700px, (min-width: 768px) 52vw, 100vw" />
-            )}
+            <HotSeat sizes="(min-width: 1408px) 700px, (min-width: 768px) 52vw, 100vw" />
           </div>
         </div>
       </section>
