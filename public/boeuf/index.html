@@ -39,16 +39,17 @@
  </section>
 
  <section>
-  <h2>Enrichir toute la grille</h2>
-  <div class="row" id="lvl"></div>
+  <h2>Composer ma grille</h2>
+  <div id="cmp"></div>
+  <div class="row" style="margin-top:14px">
+   <button id="undo">Annuler</button><button id="redo">Rétablir</button><button id="clear">Repartir d’un autre accord</button>
+  </div>
+  <details style="margin-top:14px"><summary>Tous les accords, même hors de la tonalité</summary><div class="row pal" id="pal" style="margin-top:10px"></div></details>
  </section>
 
  <section>
-  <h2>Ajouter un accord</h2>
-  <div class="row pal" id="pal"></div>
-  <div class="row" style="margin-top:10px">
-   <button id="undo">Annuler</button><button id="redo">Rétablir</button><button id="clear">Vider la grille</button>
-  </div>
+  <h2>Enrichir toute la grille</h2>
+  <div class="row" id="lvl"></div>
  </section>
 
  <section>
@@ -160,6 +161,61 @@ const COL={t:'var(--green)',s:'var(--mustard)',d:'var(--orange)'};
 const PAL={
  maj:[[0,'maj'],[2,'min'],[4,'min'],[5,'maj'],[7,'dom'],[9,'min'],[11,'hdim'],[0,'blu'],[2,'dom'],[4,'domm'],[9,'domm'],[1,'dom'],[10,'blu'],[5,'min'],[5,'blu'],[3,'maj'],[8,'maj'],[7,'sus'],[1,'dim'],[6,'hdim']],
  min:[[0,'min'],[2,'hdim'],[3,'maj'],[5,'min'],[7,'domm'],[8,'maj'],[10,'dom'],[0,'minM'],[5,'blu'],[7,'min'],[2,'domm'],[1,'dom'],[1,'maj'],[8,'dom'],[0,'domm'],[7,'sus'],[11,'dim']]};
+
+/* ---------- Composer : où aller après chaque accord, sans quitter la tonalité (du plus naturel au plus surprenant) ---------- */
+const NEXT={
+ maj:{
+  0:[[5,'S’ouvre en douceur, sans tension'],[9,'Presque les mêmes notes, en plus mélancolique'],[2,'Lance un II-V-I'],[4,'Prolonge le repos, en plus flottant'],[7,'Crée la tension tout de suite']],
+  2:[[7,'Le grand classique : le II appelle le V'],[4,'Monte d’un cran, couleur soul'],[0,'Rentre à la maison sans passer par la tension'],[5,'Même famille, en plus lumineux']],
+  4:[[9,'Descend d’une quinte, le mouvement le plus naturel'],[5,'La basse monte d’un demi-ton'],[2,'Redescend pour préparer un II-V-I']],
+  5:[[7,'Monte en tension avant le retour'],[0,'Retour tout doux, façon gospel'],[2,'Même famille, prépare le V'],[4,'La basse descend d’un demi-ton, couleur néo-soul']],
+  7:[[0,'Résout la tension : on est rentré'],[9,'Fausse arrivée : on attendait le I'],[4,'Arrivée adoucie, à la place du I'],[5,'Refuse de résoudre, couleur rock']],
+  9:[[2,'Descend d’une quinte, en route pour un II-V-I'],[5,'S’éclaire, très pop'],[7,'Remonte vers la tension'],[4,'Reste dans la mélancolie']],
+  11:[[0,'Se résout en montant d’un demi-ton'],[4,'Descend d’une quinte, couleur jazz']]},
+ min:{
+  0:[[5,'S’assombrit, sans tension'],[8,'S’ouvre vers une couleur plus large'],[2,'Lance un II-V-I mineur'],[10,'Descend d’un ton, début de descente andalouse'],[3,'Passe côté lumière, au relatif majeur'],[7,'Crée la tension tout de suite']],
+  2:[[7,'Le II appelle le V, version mineure'],[0,'Rentre à la maison sans passer par la tension']],
+  3:[[8,'Descend d’une quinte, le mouvement le plus naturel'],[2,'La basse descend d’un demi-ton, prépare le V'],[5,'Repart vers le sombre'],[10,'Garde l’élan, couleur pop']],
+  5:[[7,'Monte en tension avant le retour'],[0,'Retour tout doux'],[10,'Descend d’une quinte, vers le relatif majeur'],[2,'Même famille, prépare le V']],
+  7:[[0,'Résout la tension : on est rentré'],[8,'Fausse arrivée : on attendait le I'],[3,'Arrivée surprise, côté majeur']],
+  8:[[7,'La basse descend d’un demi-ton, tension forte'],[2,'Continue le cycle, prépare le V'],[10,'Remonte d’un ton, plein d’élan'],[5,'Même famille, en plus sombre']],
+  10:[[3,'Se pose sur le relatif majeur'],[8,'Continue la descente andalouse'],[0,'Rentre à la maison, couleur modale']]}};
+const DIA=()=>PAL[S.mode].slice(0,7),famAt=d=>(DIA().find(x=>x[0]===d)||[])[1];
+// Accord de la tonalité, enrichi au niveau choisi tant que ses notes restent dans la gamme (l'altéré du V est voulu)
+function diaChord(d,b){
+  const f=famAt(d),sc=S.mode==='maj'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10,11];let l=S.lvl;
+  if(!(l===4&&d===7))while(l>0&&!Q[RICH[f][l]].n.every(i=>sc.includes(mod(d+i,12))))l--;
+  return{d,f,q:RICH[f][l],b,o:null};
+}
+function nexts(c){
+  const N=NEXT[S.mode];if(famAt(c.d)===c.f)return N[c.d];
+  const o=[],add=(d,t)=>{if(d!==c.d&&famAt(d)&&!o.some(x=>x[0]===d))o.push([d,t])}; // accord hors tonalité : on propose d'y revenir
+  add(mod(c.d+5,12),'Descend d’une quinte et rejoint la tonalité');add(mod(c.d-1,12),'Glisse d’un demi-ton vers le bas');add(0,'Rentre à la maison');add(5,'Repart en douceur');add(2,'Lance un II-V-I');return o.slice(0,4);
+}
+// Un même premier accord peut habiter plusieurs tonalités : [demi-tons jusqu'à la tonique, mode, degré]
+const HOMES={maj:[['maj',0],['maj',5],['min',8],['min',3]],min:[['min',0],['maj',2],['maj',9],['maj',4],['min',5]],dom:[['maj',7],['min',7],['min',10]]};
+const kind=c=>['maj'].includes(c.f)?'maj':['dom','domm','blu'].includes(c.f)?'dom':c.f==='min'?'min':null;
+let ck='maj',cb=4;
+function composer(){
+  const names=TON[ck==='min'?'min':'maj'],keyName=(k,m)=>spell(LET.indexOf(TON[m][k][0]),k).s+(m==='maj'?' majeur':' mineur');
+  if(!S.ch.length){$('cmp').innerHTML=`<p>Choisis ton premier accord. L’appli en déduit la tonalité et te propose la suite.</p><div class="row" style="margin:12px 0 8px">${[['maj','Majeur'],['min','Mineur'],['dom','Septième']].map(([v,t])=>btn(`data-k="${v}"`,t,ck===v)).join('')}</div><div class="keys">${names.map((t,i)=>btn(`data-r="${i}"`,spell(LET.indexOf(t[0]),i).s+{maj:'',min:'m',dom:'7'}[ck])).join('')}</div>`;return}
+  const i=sel>=0?sel:S.ch.length-1,c=S.ch[i],one=S.ch.length===1&&kind(c),root=mod(S.key+c.d,12);let h='';
+  if(one)h+=`<p>On est en <strong>${keyName(S.key,S.mode)}</strong>. ${nameOf(c).join('')} existe aussi dans d’autres tonalités, qui changent la suite :</p><div class="row" style="margin:10px 0 18px">${HOMES[one].map(([m,d])=>{const k=mod(root-d,12);return btn(`data-h="${m},${d}"`,keyName(k,m),S.mode===m&&c.d===d)}).join('')}</div>`;
+  h+=`<p>Après <strong>${nameOf(c).join('')}</strong>, en ${keyName(S.key,S.mode)} :</p><div class="nxs">${nexts(c).map(([d,t])=>{const n=diaChord(d,cb),back=S.ch.length>1&&i===S.ch.length-1&&NEXT[S.mode][d].slice(0,2).some(x=>x[0]===S.ch[0].d);return`<button type="button" class="nx ${fn(n)}" data-n="${d}"><b>${label(n)}</b><em>${roman(n)}</em><span>${t}${back?'. <strong>Ramène bien au début</strong>':''}</span></button>`}).join('')}</div>
+  <div class="row"><span class="lab" style="margin:0 4px 0 0;align-self:center">Durée</span>${[[2,'2 temps'],[4,'1 mesure'],[8,'2 mesures']].map(([v,t])=>btn(`data-t="${v}"`,t,cb===v)).join('')}</div>
+  <div class="lab">Ou laisse l’appli composer à partir de ${nameOf(S.ch[0]).join('')}</div><div class="row">${btn('data-g="4"','4 mesures')}${btn('data-g="8"','8 mesures')}</div>`;
+  $('cmp').innerHTML=h;
+}
+// Marche au hasard dans NEXT, qui doit ramener au premier accord
+function invent(n){
+  const first={...S.ch[0],b:4};let best=null;
+  for(let k=0;k<400;k++){
+    const o=[first];while(o.length<n){const l=nexts(o[o.length-1]);o.push(diaChord(l[Math.min(l.length-1,Math.floor(Math.random()**1.5*l.length))][0],4))}
+    const z=o[n-1],back=nexts(z).slice(0,2).some(x=>x[0]===first.d),u=new Set(o.map(c=>c.d)).size,same=o.map(c=>c.d+c.q).join()===S.ch.map(c=>c.d+c.q).join();
+    const v=(back?4:0)+Math.min(u,n===4?4:6)-(z.d===first.d?5:0)-(same?5:0)+Math.random();if(!best||v>best.v)best={v,o};
+  }
+  return best.o;
+}
 
 /* degré famille temps */
 const P=[
@@ -318,6 +374,7 @@ function draw(){
   drawEdit();
   $('lvl').innerHTML=LV.map((t,i)=>btn(`data-v="${i}"`,t,S.lvl===i)).join('');
   $('pal').innerHTML=PAL[S.mode].map(([d,f],i)=>{const c={d,f,q:RICH[f][S.lvl],o:null};return btn(`data-i="${i}" style="--c:${COL[fn(c)]}"`,nameOf(c).join(''))}).join('');
+  composer();
   $('undo').disabled=!past.length;$('redo').disabled=!futur.length;$('clear').disabled=!S.ch.length;
   $('progs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0],S.prog===p[0])).join('')}</div></div>`).join('');
   $('styles').innerHTML=Object.entries(STY).map(([k,s])=>btn(`data-v="${k}"`,s.n,S.sty===k)).join('');
@@ -577,7 +634,15 @@ pick('por',d=>{por=d.v;porK='';try{localStorage.setItem('boeuf.portee',por)}catc
 pick('staff',d=>{if(on)return;cur=+d.i;fingers();hear(cur)});
 pick('grid',d=>{const i=+d.i;sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
 pick('lvl',d=>edit(()=>{S.lvl=+d.v;S.ch.forEach(c=>c.q=RICH[c.f][S.lvl])}));
-pick('pal',d=>{if(S.ch.length>=48)return;const[g,f]=PAL[S.mode][d.i];const i=sel>=0?sel+1:S.ch.length;edit(()=>{S.ch.splice(i,0,{d:g,f,q:RICH[f][S.lvl],b:4,o:null});S.prog='';if(sel>=0)sel=i;if(!on)cur=i});hear(i)});
+const addAfter=c=>{if(S.ch.length>=48)return;const i=sel>=0?sel+1:S.ch.length;edit(()=>{S.ch.splice(i,0,c);S.prog='';if(sel>=0)sel=i;if(!on)cur=i});hear(i)};
+pick('cmp',d=>{
+  if(d.k){ck=d.k;return composer()}
+  if(d.t){cb=+d.t;return composer()}
+  if(d.r!=null){edit(()=>{const k=+d.r;S.mode=ck==='min'?'min':'maj';S.key=ck==='dom'?mod(k+5,12):k;S.ch=[diaChord(ck==='dom'?7:0,4)];S.prog='';sel=-1;if(!on)cur=0});return hear(0)}
+  if(d.h){edit(()=>{const[m,g]=d.h.split(','),c=S.ch[0],k=mod(S.key+c.d-g,12);S.mode=m;S.key=k;S.ch=[diaChord(+g,c.b)]});return hear(0)}
+  if(d.g){edit(()=>{S.ch=invent(+d.g);S.prog='';sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return}
+  if(d.n!=null)addAfter(diaChord(+d.n,cb))});
+pick('pal',d=>{const[g,f]=PAL[S.mode][d.i];addAfter({d:g,f,q:RICH[f][S.lvl],b:4,o:null})});
 $('undo').onclick=()=>step(past,futur);$('redo').onclick=()=>step(futur,past);
 $('clear').onclick=()=>{if(!lp.busy&&on)stop();edit(()=>{S.ch=[];S.prog='';sel=-1})};
 pick('progs',d=>{const[a,b]=d.p.split(',');const p=P[a][1][b];edit(()=>{S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0})});
