@@ -146,3 +146,16 @@ section{margin-top:44px}
 #staff .nm{font-size:14px;font-weight:600;text-anchor:middle}
 #staff .ro{font-size:10.5px;fill:var(--dim);text-anchor:middle}
 @media(max-width:700px){#staff{padding:12px 10px 8px;margin-inline:-6px}}
+#staff:has(.sc){padding:0;overflow:hidden}
+.sc{position:relative;display:flex;overflow-x:auto;--u:1.25px;scrollbar-width:thin;scrollbar-color:var(--ink3) transparent}
+#staff .sc svg{flex:none;width:calc(var(--w)*var(--u));height:calc(168*var(--u));margin:0}
+#staff .clef{position:sticky;left:0;z-index:1;background:var(--ink2)}
+.mes,.mes:hover{flex:none;padding:0;border-radius:0;background:none;opacity:.55;transition:opacity .15s}
+.mes[aria-current]{opacity:1;background:var(--ink3)}
+.sc>i{flex:none;width:100%} /* place pour caler le dernier accord à gauche */
+#staff .sc .ti{font-size:17px}#staff .su{font-size:12.5px;font-weight:400;fill:var(--dim)}
+#staff .sc .nm{font-size:12.5px}#staff .sc .ro{font-size:11px}
+#staff .mes[aria-current] .ro,#staff .mes[aria-current] .su{fill:var(--cream)}
+#por{margin-bottom:12px}
+@media(max-width:700px){.sc{--u:1.05px}#por button{padding-inline:11px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){.mes{transition:none}}
