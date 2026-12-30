@@ -21,7 +21,7 @@ function delay(x, y, rate, max) {
   for (let i = 0; i < P.length; i += 4) { const [k, c, d, px] = [P[i], P[i + 1], P[i + 2], P[i + 3]]; if (px < top * 1e-4) continue; const g = 1 / (Math.hypot(c, d) ** .75 + 1e-12); R[k] = c * g; I[k] = -d * g; R[n - k] = c * g; I[n - k] = d * g; }
   fft(R, I); // spectre conjugué : la FFT directe donne l'inverse
   const m = Math.floor(max * rate), v = new Float64Array(m); let pk = 0; for (let i = 0; i < m; i++) { v[i] = Math.abs(R[i]); if (v[i] > pk) pk = v[i]; }
-  let at = 0; while (v[at] < pk * .8) at++; while (at + 1 < m && v[at + 1] > v[at]) at++; // premier pic franc : un métronome se ressemble d'un temps à l'autre
+  let at = v.indexOf(pk); for (let i = Math.max(1, at - Math.round(rate * .02)); i < at; i++) if (v[i] > pk * .7 && v[i] >= v[i - 1] && v[i] >= v[i + 1]) { at = i; break; } // le plus haut pic, ou son trajet direct juste avant un écho
   const rest = [...v].filter((_, i) => Math.abs(i - at) > rate * .012).sort((a, b) => a - b), noise = rest[Math.floor(rest.length * .9)] || 1e-12;
   return { s: at / rate, q: v[at] / noise };
 }
@@ -124,7 +124,7 @@ window.Looper = class {
   // appelé à chaque image pendant le décompte et la prise : b = position dans la mesure, en temps ; now et next = accords
   beat(b, p, now, next) {
     if (this.state !== 'armed' && this.state !== 'rec') return;
-    this.bt = ((b % 4) + 4) % 4; const n = String(Math.floor(this.bt) + 1), num = this.q('.num'), lbl = this.q('.lbl');
+    this.bt = ((b % 4) + 4) % 4; const n = String(Math.floor(b) + 1), num = this.q('.num'), lbl = this.q('.lbl');
     if (num.textContent !== n) num.textContent = n;
     if (now && this.state === 'rec') { if (lbl.textContent !== now) lbl.textContent = now; const h = 'Ensuite : ' + next, e = this.q('.hint'); if (e.textContent !== h) e.textContent = h; }
     this.disc(p);
@@ -436,7 +436,7 @@ window.Looper = class {
     if (st === 'idle' || st === 'open') { this.bt = null; this.q('.num').textContent = ''; }
     this.q('[data-a=ear]').setAttribute('aria-pressed', !this.vis); this.q('[data-a=eye]').setAttribute('aria-pressed', this.vis);
     this.q('.lbl').textContent = { idle: n ? 'Ajouter une prise' : 'Enregistrer', open: 'Micro…', armed: 'Prépare-toi', rec: this.h.free && this.h.free() ? 'Boucler' : 'Ça tourne' }[st]; b.dataset.st = st;
-    this.q('.hint').textContent = { idle: n ? (this.vis ? 'Les prises déjà faites s’entendent encore : mets-les sur Muet, ou prends un casque.' : this.lat == null ? 'Calage approximatif : voir « Réglages du micro ».' : 'Touche le nom d’une prise pour la retoucher.') : this.vis ? 'Pas besoin de casque : 4 clics pour te lancer, puis suis les temps sur le vinyle.' : 'Sans casque, le micro enregistre aussi le beat. « Beat visuel » l’évite.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
+    this.q('.hint').textContent = { idle: n ? (this.vis ? 'Les prises déjà faites s’entendent encore : mets-les sur Muet, ou prends un casque.' : this.lat == null ? 'Calage approximatif : voir « Réglages du micro ».' : 'Touche le nom d’une prise pour la retoucher.') : this.vis ? 'Pas besoin de casque : 8 clics pour te lancer, puis suis les temps sur le vinyle.' : 'Sans casque, le micro enregistre aussi le beat. « Beat visuel » l’évite.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
     const f = document.activeElement, fk = f && this.q('.lays').contains(f) && f.dataset.a ? `[data-a=${f.dataset.a}][data-i="${f.dataset.i}"]` : '';
     this.q('.lays').innerHTML = this.layers.map((l, i) => `<div><b style="background:${COLS[i % 4]}"></b><button type="button" data-a="open" data-i="${i}" aria-expanded="${l === this.ed}" aria-label="Retoucher ${esc(l.name)}">${esc(l.name)}</button><input type="range" id="lp-v${i}" min="0" max="120" value="${l.vol}" data-vol="${i}" aria-label="Volume, ${esc(l.name)}"><button type="button" data-a="mute" data-i="${i}" aria-pressed="${l.mute}">Muet</button><button type="button" data-a="del" data-i="${i}" aria-label="Supprimer ${esc(l.name)}">Suppr.</button></div>`).join('');
     const dis = (a, x) => { this.q(`[data-a=${a}]`).disabled = x; }; const idle = st === 'idle' && !this.wait.length; dis('undo', !idle || !this.past.length); dis('redo', !idle || !this.futur.length); dis('wav', !n); dis('clear', !idle || !n); if (fk && this.q('.lays ' + fk)) this.q('.lays ' + fk).focus({ preventScroll: true }); this.q('[data-a=chain]').setAttribute('aria-pressed', this.chain);
