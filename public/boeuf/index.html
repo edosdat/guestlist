@@ -157,11 +157,17 @@ function spell(letter,pc){ // nom d'une hauteur à partir de la lettre voulue
 }
 const tonL=()=>LET.indexOf(TON[S.mode][S.key][0]);
 const rootOf=d=>spell(tonL()+STEP[d],S.key+d);
-const nameOf=c=>{const r=rootOf(c.d).s,b=c.o==null?'':'/'+rootOf(c.o).s;return[r,c.q+b]};
+// Un accord modulé porte sa tonalité : tk = écart de sa tonique avec celle de la grille, tm = son mode.
+// loc() fait le calcul f dans cette tonalité ; glob() ramène un accord écrit dans la tonalité de ref vers celle de la grille.
+const loc=(c,f)=>{if(!c||c.tk==null)return f(c);const K=S.key,M=S.mode;S.key=mod(K+c.tk,12);S.mode=c.tm;try{return f({...c,d:mod(c.d-c.tk,12),o:c.o==null?null:mod(c.o-c.tk,12),tk:null,ctx:c.tk})}finally{S.key=K;S.mode=M}};
+const glob=(c,ref)=>{if(ref.tk==null)return c;const o={...c,d:mod(c.d+ref.tk,12),o:c.o==null?null:mod(c.o+ref.tk,12)};if(ref.tk||ref.tm!==S.mode){o.tk=ref.tk;o.tm=ref.tm}return o};
+const keyOf=c=>[mod(S.key+(c.tk||0),12),c.tk==null?S.mode:c.tm],sameKey=(a,b)=>keyOf(a).join()===keyOf(b).join();
+const nameOf=x=>loc(x,c=>{const r=rootOf(c.d).s,b=c.o==null?'':'/'+rootOf(c.o).s;return[r,c.q+b]});
 const label=c=>{const[a,b]=nameOf(c);return `${a}<small>${b}</small>`};
 const isMin=c=>/^m(?!aj)|^dim/.test(c.q);
-const roman=c=>isMin(c)?ROM[c.d].toLowerCase():ROM[c.d];
-function fn(c){ // t repos, s départ, d tension
+const roman=x=>loc(x,c=>isMin(c)?ROM[c.d].toLowerCase():ROM[c.d]);
+const fn=x=>loc(x,fn0);
+function fn0(c){ // t repos, s départ, d tension
   if(c.d===0&&c.f!=='dim'&&c.f!=='domm')return't';
   if(['dom','domm','dim'].includes(c.f)||(c.f==='blu'&&c.d!==5)||(c.f==='sus'&&c.d===7))return'd';
   return[3,4,9].includes(c.d)?'t':'s';
@@ -196,7 +202,8 @@ function diaChord(d,b){
   if(!(l===4&&d===7))while(l>0&&!Q[RICH[f][l]].n.every(i=>sc.includes(mod(d+i,12))))l--;
   return{d,f,q:RICH[f][l],b,o:null};
 }
-function nexts(c){
+const nexts=x=>loc(x,nexts0); // degrés dans la tonalité de l'accord
+function nexts0(c){
   const N=NEXT[S.mode];if(famAt(c.d)===c.f)return N[c.d];
   const o=[],add=(d,t)=>{if(d!==c.d&&famAt(d)&&!o.some(x=>x[0]===d))o.push([d,t])}; // accord hors tonalité : on propose d'y revenir
   add(mod(c.d+5,12),'Descend d’une quinte et rejoint la tonalité');add(mod(c.d-1,12),'Glisse d’un demi-ton vers le bas');add(0,'Rentre à la maison');add(5,'Repart en douceur');add(2,'Lance un II-V-I');return o.slice(0,4);
@@ -205,22 +212,60 @@ function nexts(c){
 const HOMES={maj:[['maj',0],['maj',5],['min',8],['min',3]],min:[['min',0],['maj',2],['maj',9],['maj',4],['min',5]],dom:[['maj',7],['min',7],['min',10]]};
 const kind=c=>['maj'].includes(c.f)?'maj':['dom','domm','blu'].includes(c.f)?'dom':c.f==='min'?'min':null;
 let ck='maj',cb=4;
+const keyName=(k,m,short)=>{const t=TON[m][k];return(S.lang==='fr'?FR:LET)[LET.indexOf(t[0])]+t.slice(1)+(short?(m==='maj'?'':'m'):m==='maj'?' majeur':' mineur')};
+// Tonalités où aller, depuis un mode donné : [écart, mode, effet]
+const MODS={
+ maj:[[9,'min','Le relatif mineur : presque les mêmes notes, une autre humeur'],[7,'maj','La voisine du dessus : un cran plus lumineux'],[5,'maj','La voisine du dessous : plus posé, plus chaud'],[0,'min','Même tonique, mais le ciel se couvre'],[8,'maj','Une tierce plus bas : ample, très cinéma'],[4,'maj','Une tierce plus haut : éclatant, inattendu'],[2,'maj','Un ton plus haut : ça relance'],[1,'maj','Un demi-ton plus haut : le coup de fouet des fins de chanson']],
+ min:[[3,'maj','Le relatif majeur : presque les mêmes notes, en plus clair'],[5,'min','La voisine du dessous : plus profond'],[7,'min','La voisine du dessus : plus tendu'],[0,'maj','Même tonique, mais la lumière s’allume'],[8,'maj','Une tierce plus bas : large et calme'],[2,'min','Un ton plus haut : ça relance'],[1,'min','Un demi-ton plus haut : la couleur des grilles modales']]};
+let aim='',paths=[];
+const inKey=(ref,d,b)=>glob(loc({d:0,...ref},()=>diaChord(d,b)),ref); // accord de degré d dans la tonalité ref
+// Trois chemins de l'accord c vers la tonalité ref
+function routes(c,ref){
+  const I=inKey(ref,0,cb),ii=inKey(ref,2,cb),V=inKey(ref,7,cb),is=(a,b)=>a.d===b.d&&a.f===b.f,out=[],lv=x=>mod(x.d-ref.tk,12),here=c.tk==null?{}:{tk:c.tk,tm:c.tm};
+  const common=x=>loc({d:0,...ref},()=>famAt(lv(x)))===x.f&&![0,7].includes(lv(x)),pref=loc({d:0,...ref},()=>S.mode)==='maj'?[2,5,9,4]:[2,5,8,3];
+  const cand=[{...c,me:1},...nexts(c).map(([d])=>glob(loc(c,()=>diaChord(d,cb)),here))].filter(x=>common(x)&&pref.includes(lv(x))).sort((a,b)=>(b.me||0)-(a.me||0)||pref.indexOf(lv(a))-pref.indexOf(lv(b))),p=cand[0];
+  if(lv(c)===7&&['dom','domm'].includes(c.f))out.push(['Déjà en route',`${nameOf(c).join('')} est déjà le V de l’arrivée : il suffit de résoudre`,[I]]);
+  else if(p)out.push(['En douceur',`${nameOf(p).join('')} appartient aux deux tonalités : on change sans s’en apercevoir`,p.me?[V,I]:[p,V,I]]);
+  if(!is(ii,c)&&!(p&&!p.me&&is(p,ii)))out.push(['Par un II-V','On annonce la couleur : le II-V de la nouvelle tonalité, puis l’arrivée',[ii,V,I]]);
+  if(!is(I,c)&&lv(c)!==7)out.push(['Saut direct','Aucune préparation : l’effet de surprise',[I]]);
+  return out;
+}
+function modulate(c){
+  const[k,m]=keyOf(c),off=mod(k-S.key,12),L=MODS[m].map(([d,tm,t])=>({tk:mod(off+d,12),tm,t}));
+  const away=!sameKey(c,S.ch[0]);if(away){const h=S.ch[0],[hk,hm]=keyOf(h),tk=mod(hk-S.key,12),i=L.findIndex(x=>x.tk===tk&&x.tm===hm);if(i>=0)L.splice(i,1);L.unshift({tk,tm:hm,t:'Le retour à la maison, pour que la boucle reparte bien',home:1})}
+  const cur=L.find(x=>x.tk+x.tm===aim)||L[0],nm=x=>keyName(mod(S.key+x.tk,12),x.tm);paths=routes(c,{tk:cur.tk,tm:cur.tm});
+  return`<h3>Changer de tonalité</h3><div class="row">${L.map(x=>btn(`data-m="${x.tk+x.tm}"`,(x.home?'Revenir en ':'')+nm(x),x===cur)).join('')}</div>
+  <p style="margin-top:10px">${cur.t}.</p><div class="nxs">${paths.map(([n,t,l],i)=>`<button type="button" class="nx" data-p="${i}"><b>${l.map(label).join(' <i>→</i> ')}</b><span><strong>${n}.</strong> ${t}.</span></button>`).join('')}</div>`;
+}
 function composer(){
-  const names=TON[ck==='min'?'min':'maj'],keyName=(k,m)=>spell(LET.indexOf(TON[m][k][0]),k).s+(m==='maj'?' majeur':' mineur');
+  const names=TON[ck==='min'?'min':'maj'];
   if(!S.ch.length){$('cmp').innerHTML=`<p>Choisis ton premier accord. L’appli en déduit la tonalité et te propose la suite.</p><div class="row" style="margin:12px 0 8px">${[['maj','Majeur'],['min','Mineur'],['dom','Septième']].map(([v,t])=>btn(`data-k="${v}"`,t,ck===v)).join('')}</div><div class="keys">${names.map((t,i)=>btn(`data-r="${i}"`,spell(LET.indexOf(t[0]),i).s+{maj:'',min:'m',dom:'7'}[ck])).join('')}</div>`;return}
-  const i=sel>=0?sel:S.ch.length-1,c=S.ch[i],one=S.ch.length===1&&kind(c),root=mod(S.key+c.d,12);let h='';
+  const i=sel>=0?sel:S.ch.length-1,c=S.ch[i],one=S.ch.length===1&&c.tk==null&&kind(c),root=mod(S.key+c.d,12);let h='';
   if(one)h+=`<p>On est en <strong>${keyName(S.key,S.mode)}</strong>. ${nameOf(c).join('')} existe aussi dans d’autres tonalités, qui changent la suite :</p><div class="row" style="margin:10px 0 18px">${HOMES[one].map(([m,d])=>{const k=mod(root-d,12);return btn(`data-h="${m},${d}"`,keyName(k,m),S.mode===m&&c.d===d)}).join('')}</div>`;
-  h+=`<p>Après <strong>${nameOf(c).join('')}</strong>, en ${keyName(S.key,S.mode)} :</p><div class="nxs">${nexts(c).map(([d,t])=>{const n=diaChord(d,cb),back=S.ch.length>1&&i===S.ch.length-1&&NEXT[S.mode][d].slice(0,2).some(x=>x[0]===S.ch[0].d);return`<button type="button" class="nx ${fn(n)}" data-n="${d}"><b>${label(n)}</b><em>${roman(n)}</em><span>${t}${back?'. <strong>Ramène bien au début</strong>':''}</span></button>`}).join('')}</div>
+  h+=`<p>Après <strong>${nameOf(c).join('')}</strong>, en ${keyName(...keyOf(c))} :</p><div class="nxs">${nexts(c).map(([d,t])=>{const n=glob(loc(c,()=>diaChord(d,cb)),c),back=S.ch.length>1&&i===S.ch.length-1&&sameKey(c,S.ch[0])&&nexts(n).slice(0,2).some(x=>x[0]===loc(S.ch[0],y=>y.d));return`<button type="button" class="nx ${fn(n)}" data-n="${d}"><b>${label(n)}</b><em>${roman(n)}</em><span>${t}${back?'. <strong>Ramène bien au début</strong>':''}</span></button>`}).join('')}</div>
   <div class="row"><span class="lab" style="margin:0 4px 0 0;align-self:center">Durée</span>${[[2,'2 temps'],[4,'1 mesure'],[8,'2 mesures']].map(([v,t])=>btn(`data-t="${v}"`,t,cb===v)).join('')}</div>
-  <div class="lab">Ou laisse l’appli composer à partir de ${nameOf(S.ch[0]).join('')}</div><div class="row">${btn('data-g="4"','4 mesures')}${btn('data-g="8"','8 mesures')}</div>`;
+  ${modulate(c)}
+  <h3>Laisser l’appli composer</h3><div class="lab" style="margin-top:0">À partir de ${nameOf(S.ch[0]).join('')}</div><div class="row">${btn('data-g="4"','4 mesures')}${btn('data-g="8"','8 mesures')}${btn('data-g="mod"','8 mesures avec modulation')}</div>`;
   $('cmp').innerHTML=h;
 }
 // Marche au hasard dans NEXT, qui doit ramener au premier accord
-function invent(n){
-  const first={...S.ch[0],b:4};let best=null;
+const invent=n=>{const r=S.ch[0];return loc(r,c=>(n==='mod'?inventMod:invent0)(c,n)).map(c=>c.tk==null?glob(c,r):{...c,...glob({d:c.d,o:null},r),tk:mod(c.tk+(r.tk||0),12),tm:c.tm})};
+const bare=({d,f,q,o})=>({d,f,q,b:4,o});
+// Départ, un pas, II-V-I ailleurs, un pas là-bas, puis deux accords qui ramènent au premier
+function inventMod(c){
+  const first=bare(c),rnd=l=>l[Math.floor(Math.random()*l.length)],D=DIA().map(x=>x[0]),to=(a,b)=>NEXT[S.mode][a].slice(0,2).some(x=>x[0]===b);let o;
+  for(let k=0;k<300;k++){
+    const[tk,tm]=rnd(MODS[S.mode].slice(0,6)),ref={tk,tm},I=inKey(ref,0,4),z=rnd(D.filter(d=>d!==first.d&&(to(d,first.d)||!famAt(first.d)))),y=rnd(D.filter(d=>d!==z&&to(d,z)));if(z==null||y==null)continue;
+    o=[first,diaChord(rnd(nexts(first))[0],4),inKey(ref,2,4),inKey(ref,7,4),I,glob(loc(I,()=>diaChord(rnd(nexts0({d:0,f:famAt(0)}))[0],4)),ref),diaChord(y,4),diaChord(z,4)];
+    if(o.every((c,i)=>c.d!==o[(i+1)%8].d))return o;
+  }
+  return o||invent0(c,8);
+}
+function invent0(c,n){
+  const first=bare(c);let best=null;
   for(let k=0;k<400;k++){
     const o=[first];while(o.length<n){const l=nexts(o[o.length-1]);o.push(diaChord(l[Math.min(l.length-1,Math.floor(Math.random()**1.5*l.length))][0],4))}
-    const z=o[n-1],back=nexts(z).slice(0,2).some(x=>x[0]===first.d),u=new Set(o.map(c=>c.d)).size,same=o.map(c=>c.d+c.q).join()===S.ch.map(c=>c.d+c.q).join();
+    const z=o[n-1],back=nexts(z).slice(0,2).some(x=>x[0]===first.d),u=new Set(o.map(c=>c.d)).size,same=o.map(c=>c.d+c.q).join()===S.ch.map(x=>mod(x.d-(c.ctx||0),12)+x.q).join();
     const v=(back?4:0)+Math.min(u,n===4?4:6)-(z.d===first.d?5:0)-(same?5:0)+Math.random();if(!best||v>best.v)best={v,o};
   }
   return best.o;
@@ -250,7 +295,8 @@ const P=[
   ['Bossa','maj','0maj8 2dom8 2min4 7dom4 0maj4 1dom4']]]];
 const parse=s=>s.split(' ').map(x=>{const m=x.match(/^(\d+)([a-zA-Z]+)(\d)$/);return{d:+m[1],f:m[2],b:+m[3],q:RICH[m[2]][S.lvl],o:null}});
 
-function scale(c,nx){ // gamme conseillée
+const scale=x=>loc(x,scale0);
+function scale0(c){ // gamme conseillée
   const q=c.q,g=(n,s)=>({n,s});
   const M={ion:[0,2,4,5,7,9,11],dor:[0,2,3,5,7,9,10],phr:[0,1,3,5,7,8,10],lyd:[0,2,4,6,7,9,11],mix:[0,2,4,5,7,9,10],aeo:[0,2,3,5,7,8,10],loc:[0,1,3,5,6,8,10]};
   if(c.f==='hdim')return q==='m9♭5'?g('locrien ♮9',[0,2,3,5,6,8,10]):g('locrien',M.loc);
@@ -270,7 +316,7 @@ function scale(c,nx){ // gamme conseillée
     if(q==='m13')return g('dorien',M.dor);
     if(S.mode==='maj'&&c.d===4)return Q[q].n.includes(14)?g('éolien',M.aeo):g('phrygien',M.phr); // la 9e de l'accord exclut le phrygien
     if(S.mode==='maj'&&c.d===9)return g('éolien',M.aeo);
-    if(S.mode==='min'&&(c.d===0||c.d===5)&&S.ch.some(x=>x.d===8||(x.d===2&&x.f==='hdim')))return c.d?g('dorien',M.dor):g('éolien',M.aeo); // le ♭6 est dans la grille
+    if(S.mode==='min'&&(c.d===0||c.d===5)&&S.ch.some(x=>{const d=mod(x.d-(c.ctx||0),12);return(x.tk??null)===(c.ctx??null)&&(d===8||(d===2&&x.f==='hdim'))}))return c.d?g('dorien',M.dor):g('éolien',M.aeo); // le ♭6 est dans la grille
     return g('dorien',M.dor)}
   if(q.includes('♯11')||(S.mode==='maj'?[1,3,5,8,10]:[1,8]).includes(c.d))return g('lydien',M.lyd);
   return g('majeure (ionien)',M.ion);
@@ -281,7 +327,7 @@ function letterFor(c,iv){ // degré de lettre d'un intervalle dans l'accord
   return[0,1,1,2,2,3,4,4,5,5,6,6][i];
 }
 
-const noteOf=(c,i)=>spell(rootOf(c.d).l+letterFor(c,i),S.key+c.d+i).s;
+const noteOf=(x,i)=>loc(x,c=>spell(rootOf(c.d).l+letterFor(c,i),S.key+c.d+i).s);
 // Rôle d'une note (intervalle i) sur un accord : root, guide (tierce, septième), fifth, tens (tension), pass (passage)
 function core(c){
   const n=Q[c.q].n,h=x=>n.some(k=>k%12===x),q=c.q;
@@ -356,7 +402,7 @@ let S={v:1,key:0,mode:'maj',bpm:130,lvl:2,ch:[],prog:'II-V-I majeur',sty:'swing'
 S.ch=parse(P[0][1][0][2]);
 const DEF=JSON.stringify(S);
 let pready=false,sel=-1,cur=0,past=[],futur=[],mine=[];
-const good=o=>o&&o.v===1&&Array.isArray(o.ch)&&o.ch.every(c=>Q[c.q]&&RICH[c.f]&&c.b>0&&c.b<=8&&c.d>=0&&c.d<12)&&o.dr;
+const good=o=>o&&o.v===1&&Array.isArray(o.ch)&&o.ch.every(c=>Q[c.q]&&RICH[c.f]&&c.b>0&&c.b<=8&&c.d>=0&&c.d<12&&(c.tk==null||(c.tk>=0&&c.tk<12&&TON[c.tm])))&&o.dr;
 const load=o=>{if(good(o))S={...JSON.parse(DEF),...o}};
 try{load(JSON.parse(localStorage.getItem('boeuf.v1')));mine=JSON.parse(localStorage.getItem('boeuf.mine')||'[]').filter(m=>good(m.s))}catch{}
 const keep=()=>{try{localStorage.setItem('boeuf.v1',JSON.stringify(S))}catch{}};
@@ -378,7 +424,7 @@ function draw(){
   voicings();keep();
   $('keys').innerHTML=TON[S.mode].map((t,i)=>btn(`data-v="${i}"`,(S.lang==='fr'?FR[LET.indexOf(t[0])]:t[0])+t.slice(1),S.key===i)).join('');
   chips('mode',[['maj','Majeur'],['min','Mineur']],'mode');
-  $('grid').innerHTML=S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${c.b>1?`<em>${Q[c.q].n.map(i=>noteOf(c,i)).join(' ')}</em>`:''}${roman(c)}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>';
+  $('grid').innerHTML=S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${c.b>1?`<em>${Q[c.q].n.map(i=>noteOf(c,i)).join(' ')}</em>`:''}${roman(c)}${sameKey(c,S.ch[i-1]||{})?'':`<mark>en ${keyName(...keyOf(c),1)}</mark>`}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>';
   const T=total()/4,m=Math.floor(T/4),r=T%4;$('len').textContent=`${m} mesure${m>1?'s':''}${r?` et ${r} temps`:''}`;
   drawEdit();
   $('lvl').innerHTML=LV.map((t,i)=>btn(`data-v="${i}"`,t,S.lvl===i)).join('');
@@ -408,7 +454,7 @@ function drawEdit(){
   e.innerHTML=`<div class="row"><strong style="font:900 28px/1 var(--display);margin-right:auto">${label(c)}</strong>${btn('data-a="l"'+(sel?'':' disabled'),'Plus tôt')}${btn('data-a="r"'+(sel<S.ch.length-1?'':' disabled'),'Plus tard')}${btn('data-a="dup"','Dupliquer')}${btn('data-a="del"','Supprimer')}${btn('data-a="ok"','Fermer')}</div>
   <div class="lab">Fondamentale</div><div class="keys">${[...Array(12).keys()].map(k=>{const d=mod(k-S.key,12);return btn(`data-d="${d}"`,rootOf(d).s,c.d===d)}).join('')}</div>
   <div class="lab">Durée en temps</div><div class="row">${[1,2,3,4,6,8].map(b=>btn(`data-b="${b}"`,b,c.b===b)).join('')}</div>
-  ${FAMS.map(([t,fs])=>`<div class="lab">${t}</div><div class="row q">${Object.keys(Q).filter(q=>fs.includes(Q[q].f)).map(q=>btn(`data-q="${q}"`,rootOf(c.d).s+q,c.q===q)).join('')}</div>`).join('')}
+  ${FAMS.map(([t,fs])=>`<div class="lab">${t}</div><div class="row q">${Object.keys(Q).filter(q=>fs.includes(Q[q].f)).map(q=>btn(`data-q="${q}"`,nameOf(c)[0]+q,c.q===q)).join('')}</div>`).join('')}
   <label class="lab" for="slash" style="display:block">Basse différente</label><select id="slash"><option value="">Fondamentale</option>${[...Array(12).keys()].filter(d=>d!==c.d).map(d=>`<option value="${d}" ${c.o===d?'selected':''}>/ ${rootOf(d).s}</option>`).join('')}</select>`;
 }
 const WH=[0,2,4,5,7,9,11];
@@ -453,11 +499,11 @@ function portee(c,at0,mini){
   const col=[];for(const n of[...ns].reverse())if(n.acc){let k=0;while(col[k]!=null&&col[k]-n.d<5)k++;col[k]=n.d;h+=acc(cx-9-k*8,yb,n)}
   if(!mini)h+=txt(two?2:cx,16,nameOf(c).join(''),`class="ti" ${two?'':'text-anchor="middle"'}`);
   // 2. la gamme
-  const tonal=S.view==='penta'||S.view==='blues',base=tonal?S.key:pcr,mi=S.view==='blues'||S.mode==='min',sc=scale(c);
-  const set=tonal?(S.view==='blues'?[0,3,5,6,7,10]:mi?[0,3,5,7,10]:[0,2,4,7,9]):[...sc.s].sort((a,b)=>a-b),nm=i=>tonal?spell(tonL()+(i===6?4:STEP[i]),base+i).s:noteOf(c,i);
+  const tonal=S.view==='penta'||S.view==='blues',[tk,tm]=keyOf(c),base=tonal?tk:pcr,mi=S.view==='blues'||tm==='min',sc=scale(c);
+  const set=tonal?(S.view==='blues'?[0,3,5,6,7,10]:mi?[0,3,5,7,10]:[0,2,4,7,9]):[...sc.s].sort((a,b)=>a-b),nm=i=>tonal?loc(c,()=>spell(tonL()+(i===6?4:STEP[i]),base+i).s):noteOf(c,i);
   let lo=base;while(lo<59)lo+=12;const fr=S.lang==='fr',x0=mini?70:two?92:120,x1=mini?x0+6+set.length*(fr?32:28):two?366:475,st=(x1-x0)/set.length,said=[];
   const pw=fr?82:76,W=mini?x1+(L?L.out.length*pw+10:0):two?366:850;
-  const title=tonal?`${spell(tonL(),S.key).s} ${S.view==='blues'?'blues':'pentatonique '+(mi?'mineure':'majeure')}`:`${rootOf(c.d).s} ${sc.n}`;
+  const title=tonal?`${loc(c,()=>spell(tonL(),S.key).s)} ${S.view==='blues'?'blues':'pentatonique '+(mi?'mineure':'majeure')}`:`${nameOf(c)[0]} ${sc.n}`;
   h+=mini?txt(10,17,`${nameOf(c).join('')}<tspan class="su" dx="9">${title}</tspan>`,'class="ti"'):bar(x0,yb)+txt(x0+8,16,title,'class="ti"');
   set.forEach((i,j)=>{const x=x0+st*(j+.5)+4,n=at(nm(i),lo+i),pc=mod(base+i,12),[k,t]=role(c,pc-pcr);h+=acc(x-(hot.has(pc)?11:9),yb,n)+head(x,yb,n,k,hot.has(pc))+under(x,ly,nm(i),abr(t));said.push(nm(i))});
   // 3. les transitions
@@ -474,19 +520,19 @@ function portee(c,at0,mini){
 function fingers(){
   const c=S.ch[cur];const kb=[],bk=[];let x=0;const on=new Set(c?V[cur]:[]),w=30;
   const RK={...RC,root:'#58a884'}; // sur les touches blanches, la fondamentale crème ne se verrait pas
-  const pcr=c?mod(S.key+c.d,12):-1,nm=m=>c?spell(rootOf(c.d).l+letterFor(c,m-pcr),m).s:'';
+  const pcr=c?mod(S.key+c.d,12):-1,nm=m=>c?noteOf(c,mod(m-pcr,12)):'';
   for(let m=36;m<=84;m++){const wh=WH.includes(m%12),hit=on.has(m),f=hit?RK[role(c,m-pcr)[0]]:wh?'var(--cream)':'var(--ink)';
     if(wh){kb.push(`<rect x="${x+1}" y="0" width="${w-2}" height="118" rx="4" fill="${f}"/>`+(hit?`<text x="${x+w/2}" y="108" text-anchor="middle" font-size="14" font-weight="600" fill="#141110">${nm(m)}</text>`:''));x+=w}
     else bk.push(`<rect x="${x-9}" y="-2" width="18" height="74" rx="3" fill="${f}" stroke="#141110" stroke-width="2"/>`+(hit?`<text x="${x}" y="62" text-anchor="middle" font-size="11" font-weight="600" fill="#141110">${nm(m)}</text>`:''))}
   $('kb').innerHTML=kb.join('')+bk.join('');staff(c);pready&&plight();
   const N=$('neck');if(!c){N.innerHTML='';$('nowc').textContent=$('nows').textContent=$('lead').textContent=$('rl').textContent='';return}
   $('nowc').innerHTML=label(c);
-  const sc=scale(c),kn=spell(tonL(),S.key).s;let set,base=pcr,txt,L;
-  if(S.view==='gamme'){set=sc.s;txt=`Gamme : ${rootOf(c.d).s} ${sc.n}`}
+  const sc=scale(c),kn=loc(c,()=>spell(tonL(),S.key).s),[tk,tm]=keyOf(c),where=S.ch.some(x=>x.tk!=null)?'tant que la tonalité dure':'sur toute la grille';let set,base=pcr,txt,L;
+  if(S.view==='gamme'){set=sc.s;txt=`Gamme : ${nameOf(c)[0]} ${sc.n}`}
   else if(S.view==='arpege'){set=Q[c.q].n.map(i=>i%12);txt='Notes de l’accord, de la fondamentale aux tensions'}
-  else{base=S.key;const mi=S.view==='blues'||S.mode==='min';set=S.view==='blues'?[0,3,5,6,7,10]:mi?[0,3,5,7,10]:[0,2,4,7,9];txt=S.view==='blues'?`${kn} blues, sur toute la grille`:`${kn} pentatonique ${mi?'mineure':'majeure'}, sur toute la grille`}
+  else{base=tk;const mi=S.view==='blues'||tm==='min';set=S.view==='blues'?[0,3,5,6,7,10]:mi?[0,3,5,7,10]:[0,2,4,7,9];txt=S.view==='blues'?`${kn} blues, ${where}`:`${kn} pentatonique ${mi?'mineure':'majeure'}, ${where}`}
   $('nows').textContent=txt;
-  const NM=i=>(S.view==='penta'||S.view==='blues')?spell(tonL()+(i===6?4:STEP[i]),base+i).s:noteOf(c,i),list=S.view==='arpege'?Q[c.q].n:set;
+  const NM=i=>(S.view==='penta'||S.view==='blues')?loc(c,()=>spell(tonL()+(i===6?4:STEP[i]),base+i).s):noteOf(c,i),list=S.view==='arpege'?Q[c.q].n:set;
   const L2=S.view==='gamme'?leads(c,cur):null,hot=new Set(L2?L2.out.map(o=>o.pc):[]);
   $('lead').innerHTML=S.view!=='gamme'?'':!L2?'<p>Un seul accord : pose-toi sur la tierce et la septième, et colore avec les tensions.</p>':L2.out.length?`<p>Pour arriver sur <strong>${L2.name}</strong> :</p>`+L2.out.map(o=>`<div><b>${o.from}</b><i>${o.d?(o.d<0?'↘':'↗'):'='}</i><b>${o.to}</b><span>${o.d?`${o.d<0?'descends':'monte'} d’un ${Math.abs(o.d)===1?'demi-ton':'ton'} vers la ${o.what}`:`tiens la note, elle devient la ${o.what}`}</span></div>`).join(''):'';
   const LG=[['root','Fondamentale'],['guide','Tierce et septième'],['fifth','Quinte'],['tens','Tension'],['pass','Passage']].filter(([k])=>list.some(i=>role(c,base+i-pcr)[0]===k));
@@ -644,24 +690,27 @@ function frame(){
   if(last){const a=last.p==null?null:at(last.p),n=i=>nameOf(S.ch[i%S.ch.length]).join('');lp.beat((last.p==null?last.c:last.p%16)/4+Math.min(.25,(now-last.t)*S.bpm/60),last.p==null?null:last.p/total(),a&&n(a.i),a&&n(a.i+1))}
   requestAnimationFrame(frame);
 }
-function hear(i){if(on||!V[i])return;audio();ac.resume();const t=ac.currentTime+.03;V[i].forEach((m,k)=>key(m,t+k*.012,1.4,.75))}
+function hear(i,w=0){if(on||!V[i])return;audio();ac.resume();const t=ac.currentTime+.03+w;V[i].forEach((m,k)=>key(m,t+k*.012,1.4,.75))}
 
 /* ---------- Commandes ---------- */
 const pick=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)f(b.dataset,b)});
 pick('keys',d=>edit(()=>S.key=+d.v));
-pick('mode',d=>{if(d.v!==S.mode)edit(()=>{const A=PAL[S.mode],B=PAL[d.v];S.ch.forEach(c=>{const i=A.findIndex((x,k)=>k<7&&x[0]===c.d&&x[1]===c.f);if(i>=0){[c.d,c.f]=B[i];c.q=RICH[c.f][S.lvl]}});S.mode=d.v;S.prog=''})});
+pick('mode',d=>{if(d.v!==S.mode)edit(()=>{const A=PAL[S.mode],B=PAL[d.v];S.ch.forEach(c=>{if(c.tk!=null)return;const i=A.findIndex((x,k)=>k<7&&x[0]===c.d&&x[1]===c.f);if(i>=0){[c.d,c.f]=B[i];c.q=RICH[c.f][S.lvl]}});S.mode=d.v;S.prog=''})});
 pick('por',d=>{por=d.v;porK='';try{localStorage.setItem('boeuf.portee',por)}catch{}staff(S.ch[cur])});
 pick('staff',d=>{if(on)return;cur=+d.i;fingers();hear(cur)});
 pick('grid',d=>{const i=+d.i;sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
 pick('lvl',d=>edit(()=>{S.lvl=+d.v;S.ch.forEach(c=>c.q=RICH[c.f][S.lvl])}));
-const addAfter=c=>{if(S.ch.length>=48)return;const i=sel>=0?sel+1:S.ch.length;edit(()=>{S.ch.splice(i,0,c);S.prog='';if(sel>=0)sel=i;if(!on)cur=i});hear(i)};
+const addAfter=(...l)=>{if(S.ch.length+l.length>48)return say('La grille est pleine : 48 accords au maximum.');const n=S.ch.length,i=sel>=0?sel+1:n;edit(()=>{S.ch.splice(i,0,...l);S.prog='';if(sel>=0)sel=i+l.length-1;if(!on)cur=i+l.length-1});if(S.ch.length>n)l.forEach((_,j)=>hear(i+j,j*.8))};
 pick('cmp',d=>{
   if(d.k){ck=d.k;return composer()}
   if(d.t){cb=+d.t;return composer()}
   if(d.r!=null){edit(()=>{const k=+d.r;S.mode=ck==='min'?'min':'maj';S.key=ck==='dom'?mod(k+5,12):k;S.ch=[diaChord(ck==='dom'?7:0,4)];S.prog='';sel=-1;if(!on)cur=0});return hear(0)}
   if(d.h){edit(()=>{const[m,g]=d.h.split(','),c=S.ch[0],k=mod(S.key+c.d-g,12);S.mode=m;S.key=k;S.ch=[diaChord(+g,c.b)]});return hear(0)}
-  if(d.g){edit(()=>{S.ch=invent(+d.g);S.prog='';sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return}
-  if(d.n!=null)addAfter(diaChord(+d.n,cb))});
+  if(d.g){edit(()=>{S.ch=invent(d.g==='mod'?'mod':+d.g);S.prog='';sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return}
+  const c=S.ch[sel>=0?sel:S.ch.length-1];
+  if(d.m){aim=d.m;return composer()}
+  if(d.p!=null)return addAfter(...paths[d.p][2]);
+  if(d.n!=null)addAfter(glob(loc(c,()=>diaChord(+d.n,cb)),c))});
 pick('pal',d=>{const[g,f]=PAL[S.mode][d.i];addAfter({d:g,f,q:RICH[f][S.lvl],b:4,o:null})});
 $('undo').onclick=()=>step(past,futur);$('redo').onclick=()=>step(futur,past);
 $('clear').onclick=()=>{if(!lp.busy&&on)stop();edit(()=>{S.ch=[];S.prog='';sel=-1})};
