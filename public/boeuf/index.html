@@ -31,7 +31,7 @@
  <section id="piano">
   <h2>Piano</h2>
   <div class="row pno-top"><div class="row" id="pm" role="group" aria-label="Façon de jouer"></div><button id="plat" aria-pressed="false">Tenir les notes</button><button id="pgo">Lancer la grille</button><button id="pfull">Plein écran</button></div>
-  <div class="now" aria-live="polite"><strong id="pn"></strong><span id="pt"></span></div>
+  <div class="now" aria-live="polite"><strong id="pn"></strong><span id="pt"></span><em id="pkey"></em></div>
   <div id="keyb" role="application" aria-label="Piano, jouable au doigt ou avec les touches A à M du clavier"></div>
   <div class="row pno-oct"><button id="po-">Plus grave</button><button id="po+">Plus aigu</button></div>
   <div id="ph"></div>
@@ -744,9 +744,12 @@ addEventListener('keyup',e=>{if(e.code==='Space'&&e.target.tagName==='BUTTON')e.
 /* ---------- Piano jouable ---------- */
 let pm='notes',latch=false,po=60,pk='',plast=null,phist=[],pw=0,ptimer;
 const press=new Map(),lit=new Map(); // press : doigt ou touche -> {k, c, ms} ; lit : note -> {n, off}
-const plain=m=>{const i=mod(m-S.key,12);return spell(tonL()+STEP[i],m).s};
+// Le piano est dans la tonalité de l'accord en cours : il change avec les modulations de la grille
+const here=f=>{const c=S.ch[cur],ref=c&&c.tk!=null?{tk:c.tk,tm:c.tm}:{},o=loc({d:0,...ref},f);return o&&o.q!=null?glob(o,ref):o};
+const plain=m=>here(()=>spell(tonL()+STEP[mod(m-S.key,12)],m).s);
 // Nom de l'accord formé par ces notes : la basse est la fondamentale la plus probable, la quinte peut manquer
-function identify(ms){
+const identify=ms=>here(()=>identify0(ms));
+function identify0(ms){
   const bass=mod(Math.min(...ms),12),pcs=[...new Set(ms.map(m=>mod(m,12)))];if(pcs.length<2)return null;let best=null;
   for(const R of pcs)for(const q in Q){
     const n=[...new Set(Q[q].n.map(i=>i%12))],have=pcs.map(p=>mod(p-R,12));if(!have.every(i=>n.includes(i)))continue;
@@ -756,17 +759,24 @@ function identify(ms){
   if(!best)return null;const d=mod(best.R-S.key,12);return{d,f:Q[best.q].f,q:best.q,b:4,o:best.R===bass?null:mod(bass-S.key,12)};
 }
 // Un doigt, un accord : celui de la tonalité si la touche en fait partie
-function oneFinger(m){const d=mod(m-S.key,12);if(famAt(d))return diaChord(d,4);const f=(PAL[S.mode].find(x=>x[0]===d)||[0,'dim'])[1];return{d,f,q:RICH[f][S.lvl],b:4,o:null}}
+const oneFinger=m=>here(()=>oneFinger0(m));
+function oneFinger0(m){const d=mod(m-S.key,12);if(famAt(d))return diaChord(d,4);const f=(PAL[S.mode].find(x=>x[0]===d)||[0,'dim'])[1];return{d,f,q:RICH[f][S.lvl],b:4,o:null}}
 function pdraw(){
-  const w=$('keyb').clientWidth,n=Math.max(8,Math.min(22,Math.floor(w/(w<700?35:46)))),k=[n,po,pm,S.key,S.mode,S.lvl,S.lang].join();pw=w;
+  const w=$('keyb').clientWidth,n=Math.max(8,Math.min(22,Math.floor(w/(w<700?35:46)))),k=n+','+po;pw=w;
   $('pm').innerHTML=[['notes','Notes'],['accord','Un doigt, un accord']].map(([v,t])=>btn(`data-v="${v}"`,t,pm===v)).join('');
   $('plat').setAttribute('aria-pressed',latch);$('po-').disabled=po<=36;$('po+').disabled=po>=72;
-  if(k!==pk){pk=k;let h='',x=0;for(let m=po;x<n;m++){const wh=WH.includes(m%12),rn=pm==='accord'?`<i>${roman(oneFinger(m))}</i>`:'';
-    h+=wh?`<div class="pk" data-m="${m}" style="left:${x/n*100}%;width:${100/n}%"><u></u><span>${rn}${plain(m)}</span></div>`:`<div class="pk bk" data-m="${m}" style="left:${(x-.31)/n*100}%;width:${62/n}%"><u></u><span>${rn}</span></div>`;if(wh)x++}
+  if(k!==pk){pk=k;pl='';let h='',x=0;for(let m=po;x<n;m++){const wh=WH.includes(m%12);
+    h+=`<div class="pk${wh?'':' bk'}" data-m="${m}" style="left:${(wh?x:x-.31)/n*100}%;width:${(wh?100:62)/n}%"><u></u><span></span></div>`;if(wh)x++}
     $('keyb').innerHTML=h}
   plight();phistory();
 }
+let pl=''; // étiquettes changées sur place : une touche tenue pendant une modulation reste tenue
+function plabels(){
+  const K=S.ch[cur]?keyOf(S.ch[cur]):[S.key,S.mode],k=[pm,...K,S.lvl,S.lang].join();if(k===pl)return;pl=k;$('pkey').textContent='en '+keyName(...K);
+  $('keyb').querySelectorAll('.pk').forEach(e=>{const m=+e.dataset.m;e.lastChild.innerHTML=(pm==='accord'?`<i>${roman(oneFinger(m))}</i>`:'')+(e.classList.contains('bk')?'':plain(m))});
+}
 function plight(){
+  plabels();
   const c=on?S.ch[cur]:null,pcr=c?mod(S.key+c.d,12):0;$('pgo').textContent=on?'Arrêter la grille':'Lancer la grille';$('pgo').disabled=!S.ch.length;
   $('keyb').querySelectorAll('.pk').forEach(e=>{const m=+e.dataset.m,i=mod(m-pcr,12),t=c&&Q[c.q].n.some(x=>x%12===i);e.classList.toggle('on',lit.has(m));e.firstChild.style.background=t?i?RC[role(c,i)[0]]:'#58a884':'none'});
 }
@@ -778,8 +788,9 @@ function pname(){
   const note=()=>{const n=nameOf(c).join(''),l=phist[phist.length-1];if(l&&nameOf(l).join('')===n&&l.k===S.key)return;phist.push({...c,k:S.key});if(phist.length>16)phist.shift();phistory()};
   if(one)note();else ptimer=setTimeout(note,180); // laisse le temps de poser tous les doigts
 }
+const played=()=>phist.map(({k,...c})=>{const t=x=>x==null?null:mod(x+k-S.key,12);return{...c,d:t(c.d),o:t(c.o),tk:t(c.tk),b:4}});
 function phistory(){
-  const l=phist.map(c=>({...c,d:mod(c.d+c.k-S.key,12),o:c.o==null?null:mod(c.o+c.k-S.key,12)}));
+  const l=played();
   $('ph').innerHTML=l.length?`<div class="lab">Accords que tu as joués. Touche-en un pour l’ajouter à la grille.</div><div class="row pal">${l.map((c,i)=>btn(`data-i="${i}" style="--c:${COL[fn(c)]}"`,nameOf(c).join(''))).join('')}</div><div class="row" style="margin-top:10px">${btn('data-a="all"','En faire ma grille')}${btn('data-a="no"','Effacer la liste')}</div>`:'';
 }
 function sound(ms){for(const m of ms){const l=lit.get(m);if(l){l.n++;l.off();l.off=hold(m)}else lit.set(m,{n:1,off:hold(m)})}}
@@ -811,7 +822,7 @@ $('po-').onclick=()=>{pfree();po-=12;pdraw()};$('po+').onclick=()=>{pfree();po+=
 pick('pm',d=>{pfree();pm=d.v;plast=null;pdraw();pname()});
 pick('ph',d=>{
   if(d.a==='no'){phist=[];return phistory()}
-  const l=phist.map(c=>({d:mod(c.d+c.k-S.key,12),f:c.f,q:c.q,b:4,o:c.o==null?null:mod(c.o+c.k-S.key,12)}));
+  const l=played();
   if(d.a==='all')edit(()=>{S.ch=l;S.prog='';sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});else addAfter(l[d.i])});
 pready=true;pname();new ResizeObserver(()=>{if($('keyb').clientWidth!==pw)pdraw()}).observe($('keyb'));
 const store=()=>{try{localStorage.setItem('boeuf.mine',JSON.stringify(mine))}catch{}};

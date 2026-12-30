@@ -184,3 +184,5 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
 .nx i{font-style:normal;font-family:"DM Sans",system-ui,sans-serif;font-weight:400;font-size:.7em;color:var(--mustard)}
 .nx[data-p] b{font-size:22px;grid-column:1/-1}.nx[data-p] span{color:var(--dim)}.nx[data-p] strong{color:var(--cream)}
 .ch mark{background:var(--ink);color:var(--cream);font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+#pkey{font-style:normal;color:var(--dim);margin-left:auto}
+@media(max-height:480px){#piano.full #pkey{margin-left:16px;margin-right:auto}}
