@@ -34,9 +34,9 @@
 <script>
 {
 const $=id=>document.getElementById(id),{ROWS,STY,drums,HIT,clic,live}=Son;
-const BEATS=['clic','funk','swing','blues','bossa','boom','disco','afro','rien'],BARS=[0,1,2,4,8,12,16],MAXBARS=32;
-let S={v:1,bpm:100,bars:0,beat:'funk',vol:65},fixed=0; // fixed : mesures de la boucle quand une prise existe
-try{const o=JSON.parse(localStorage.getItem('boucle.v1'));if(o&&o.v===1&&STY[o.beat]&&o.bpm>=40&&o.bpm<=240&&BARS.includes(o.bars))S={...S,...o}}catch{}
+const BEATS=['clic','rien','funk','swing','blues','bossa','boom','disco','afro'],BARS=[0,1,2,4,8,12,16],MAXBARS=32;
+let S={v:1,bpm:100,bars:0,beat:'clic',vol:65,m:1},fixed=0; // fixed : mesures de la boucle quand une prise existe
+try{const o=JSON.parse(localStorage.getItem('boucle.v1'));if(o&&o.v===1&&STY[o.beat]&&o.bpm>=40&&o.bpm<=240&&BARS.includes(o.bars))S={...S,...o,...(o.m?{}:{beat:'clic',m:1})}}catch{} // m : passage au métronome par défaut, une seule fois
 let dr=drums(STY[S.beat].d),ac,master,bus,lp,mt;
 const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',5000)};
 const keep=()=>{try{localStorage.setItem('boucle.v1',JSON.stringify(S))}catch{}};
@@ -47,7 +47,7 @@ function draw(){
   const b=lp.busy;
   $('bars').innerHTML=BARS.map(n=>`<button type="button" data-v="${n}" aria-pressed="${(b?nb():S.bars)===n}" ${b?'disabled':''}>${n?n+(n>1?' mesures':' mesure'):'Libre'}</button>`).join('');
   $('bh').textContent=b&&fixed?`Boucle de ${fixed} mesure${fixed>1?'s':''} à ${S.bpm} BPM. Efface tes prises pour changer.`:S.bars?'La prise s’arrête toute seule au bout.':'Tu lances, tu joues, tu touches « Boucler » : la longueur se cale sur la mesure.';
-  $('beat').innerHTML=BEATS.map(k=>`<button type="button" data-v="${k}" aria-pressed="${S.beat===k}">${k==='rien'?'Silence':STY[k].n}</button>`).join('');
+  $('beat').innerHTML=BEATS.map(k=>`<button type="button" data-v="${k}" aria-pressed="${S.beat===k}">${k==='rien'?'Sans beat':STY[k].n}</button>`).join('');
   $('bpm').value=S.bpm;$('bpmv').textContent=S.bpm;$('vol').value=S.vol;for(const i of['bpm','slow','fast','tap'])$(i).disabled=b;keep();
 }
 let on=false,pos=0,tn0=0,cnt=0,fx=[],wk,lock,last,startT=0;
