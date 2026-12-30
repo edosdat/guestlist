@@ -50,20 +50,20 @@ function draw(){
   $('beat').innerHTML=BEATS.map(k=>`<button type="button" data-v="${k}" aria-pressed="${S.beat===k}">${k==='rien'?'Silence':STY[k].n}</button>`).join('');
   $('bpm').value=S.bpm;$('bpmv').textContent=S.bpm;$('vol').value=S.vol;for(const i of['bpm','slow','fast','tap'])$(i).disabled=b;keep();
 }
-let on=false,pos=0,tn0=0,cnt=0,fx=[],wk,lock,startT=0;
+let on=false,pos=0,tn0=0,cnt=0,fx=[],wk,lock,last,startT=0;
 const shift=p=>{const s=STY[S.beat],m=s.sw/600;return s.u===8?[0,m/2,m,m/2][p]:p%2?m/2:0};
 function tick(){
   if(!on)return;
   if(tn0<ac.currentTime-.2){say('La lecture a été interrompue.');return stop()}
   while(on&&tn0<ac.currentTime+.16){
     const sp=15/S.bpm;
-    if(cnt>0){if(cnt%4===0)clic(tn0,cnt===16);fx.push({t:tn0,c:16-cnt});cnt--;tn0+=sp;continue}
+    if(cnt>0){if(cnt%4===0&&!lp.quiet(true))clic(tn0,cnt===16);fx.push({t:tn0,c:16-cnt});cnt--;tn0+=sp;continue}
     let T=nb()*16;
     if(T&&pos>=T)pos=0;
     if(!T&&pos>=16&&pos%16===0&&lp.state==='armed')pos=0; // libre : la prise part au début d'une mesure
     if(!T&&lp.state==='rec'&&pos>=MAXBARS*16){fixed=MAXBARS;T=fixed*16;pos=0}
     if(pos===0){startT=tn0;lp.pass(tn0,T?T*sp:null)}
-    for(const[k]of ROWS){const v=dr[k][pos%16];if(v)HIT[k](tn0+shift(pos%4)*sp*4+Math.random()*.003,v===2?.95:.45)}
+    if(!lp.quiet())for(const[k]of ROWS){const v=dr[k][pos%16];if(v)HIT[k](tn0+shift(pos%4)*sp*4+Math.random()*.003,v===2?.95:.45)}
     fx.push({t:tn0,p:pos});pos++;tn0+=sp;
   }
 }
@@ -79,7 +79,7 @@ function closeFree(){
   draw();return true;
 }
 function start(){
-  audio();ac.resume();on=true;pos=0;fx=[];cnt=lp.state==='armed'||!lp.layers.length?16:0;tn0=ac.currentTime+.08;
+  audio();ac.resume();on=true;pos=0;fx=[];last=null;cnt=lp.state==='armed'||!lp.layers.length?16:0;tn0=ac.currentTime+.08;
   if(!wk){try{wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),30)'])));wk.onmessage=tick;wk.onerror=()=>{wk=1;setInterval(tick,30)}}catch{wk=1;setInterval(tick,30)}}
   tick();$('play').textContent='Stop';$('play').setAttribute('aria-pressed','true');requestAnimationFrame(frame);
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>lock=l,()=>{})}catch{}
@@ -89,8 +89,9 @@ function stop(){
   $('play').textContent='Jouer';$('play').setAttribute('aria-pressed','false');lock&&lock.release().catch(()=>{});lock=null;[...$('dots').children].forEach(d=>d.classList.remove('on'));draw();
 }
 function frame(){
-  if(!on)return;const now=ac.currentTime-(ac.outputLatency||0);let e;while(fx.length&&fx[0].t<=now)e=fx.shift();
+  if(!on)return;const now=ac.currentTime-(ac.outputLatency||0);let e;while(fx.length&&fx[0].t<=now)e=last=fx.shift();
   if(e){const s=e.p??e.c;[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i===(s>>2)%4));$('play').textContent=e.p==null?String((e.c>>2)+1):'Stop';if(e.p!=null)lp.disc(nb()?e.p%(nb()*16)/(nb()*16):(e.p%16)/16)}
+  if(last&&on){const N=nb()*16||16;lp.beat(((last.p??last.c)%16)/4+Math.min(.25,(now-last.t)*S.bpm/60),last.p==null?null:last.p%N/N)}
   requestAnimationFrame(frame);
 }
 lp=new Looper($('looper'),{id:'boucle',open:audio,out:()=>master,start,playing:()=>on,say,free:()=>!nb(),close:closeFree,

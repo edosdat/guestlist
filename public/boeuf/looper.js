@@ -11,10 +11,12 @@ window.Looper = class {
   constructor(root, host) {
     this.h = host; this.root = root; this.layers = []; this.past = []; this.futur = []; this.ed = null; this.r = null; this.fine = false; this.state = 'idle';
     this.chunks = []; this.last = 0; this.wait = []; this.peak = 0; this.chain = false; this.num = 0;
+    this.vis = false; try { this.vis = localStorage.getItem('looper.vis') === '1'; } catch {}
     this.lat = null; try { this.lat = JSON.parse(localStorage.getItem('looper.lat')); } catch {}
-    root.innerHTML = `<div class="lp"><div class="disc"><canvas></canvas><button type="button" class="rec" aria-live="polite">Enregistrer</button></div>
+    root.innerHTML = `<div class="lp"><div class="disc"><canvas></canvas><button type="button" class="rec"><b class="num" aria-hidden="true"></b><span class="lbl" aria-live="polite">Enregistrer</span></button></div>
     <div class="lpr">
       <div class="lvl" title="Niveau du micro"><i></i></div>
+      <div class="row pdt"><span>Pendant la prise</span><button type="button" data-a="ear">Beat sonore</button><button type="button" data-a="eye">Beat visuel</button></div>
       <p class="hint"></p>
       <div class="lays"></div>
       <div class="row">
@@ -92,6 +94,16 @@ window.Looper = class {
     this.state = 'idle'; this.draw();
     this.h.say(e && e.name === 'NotFoundError' ? 'Aucun micro trouvé. Branche un micro ou une carte son.' : e && e.name === 'NotAllowedError' ? 'Micro bloqué. Autorise-le dans ton navigateur, puis recommence. Il ne marche pas dans l’appli Claude sur mobile.' : 'Le micro n’a pas démarré. Essaie une autre entrée dans les réglages.');
   }
+  // Beat visuel : l'hôte ne joue rien pendant le décompte et la prise, pour que le micro ne capte que la guitare
+  quiet(count) { return this.vis && (this.state === 'rec' || !!count && this.state === 'armed'); }
+  // appelé à chaque image pendant le décompte et la prise : b = position dans la mesure, en temps ; now et next = accords
+  beat(b, p, now, next) {
+    if (this.state !== 'armed' && this.state !== 'rec') return;
+    this.bt = ((b % 4) + 4) % 4; const n = String(Math.floor(this.bt) + 1), num = this.q('.num'), lbl = this.q('.lbl');
+    if (num.textContent !== n) num.textContent = n;
+    if (now && this.state === 'rec') { if (lbl.textContent !== now) lbl.textContent = now; const h = 'Ensuite : ' + next, e = this.q('.hint'); if (e.textContent !== h) e.textContent = h; }
+    this.disc(p);
+  }
   latency() { return this.lat ?? this.guess ?? .04; }
   setLat(s) { this.lat = s; try { localStorage.setItem('looper.lat', JSON.stringify(s)); } catch {} this.showLat(); }
   showLat() { const m = Math.round(this.latency() * 1000); this.q('.ms').textContent = m + ' ms'; this.q('.lat').value = m; }
@@ -135,7 +147,7 @@ window.Looper = class {
   }
   end(T) { // la prise en cours finit à T ; T peut être déjà passé
     const c = this.cur, sr = this.ac.sampleRate, n = Math.round((T - c.T) * sr), start = Math.round((c.T + c.lat) * sr);
-    this.mark(); const l = { e: { d: null, cuts: null, nudge: 0 }, T: c.T, start, n, end: start + n, vol: 80, mute: false, name: 'Prise ' + (++this.num) };
+    this.mark(); const l = { guard: this.vis && this.lat == null, e: { d: null, cuts: null, nudge: 0 }, T: c.T, start, n, end: start + n, vol: 80, mute: false, name: 'Prise ' + (++this.num) };
     this.cur = null; this.T = T; this.layers.push(l); this.fill(l); this.wait.push(l);
     const more = this.chain && this.layers.length < MAX;
     if (more) this.cur = { T, lat: this.latency(), pk: [] }; else this.state = 'idle';
@@ -143,6 +155,9 @@ window.Looper = class {
   }
   fill(l) { // copie le son capté ; fondu entre la fin et l'instant qui précède le début, pour un raccord sans clic
     const sr = this.ac.sampleRate, x = Math.round(sr * .012), raw = this.read(l.start - x, l.n + x), d = raw.slice(x);
+    if (l.guard) { // décalage seulement estimé : le son qui revient peut déborder sur la fin d'une prise muette
+      const g = Math.round(sr * .05), f = Math.round(sr * .01); for (let i = 0; i < g + f && i < l.n; i++) d[l.n - 1 - i] *= i < g ? 0 : (i - g) / f;
+    }
     for (let i = 0; i < x; i++) { const k = i / x; d[l.n - x + i] = d[l.n - x + i] * Math.cos(k * Math.PI / 2) + raw[i] * Math.sin(k * Math.PI / 2); }
     l.e.d = d; l.sr = sr; l.norm = 0; this.render(l);
   }
@@ -210,6 +225,7 @@ window.Looper = class {
     if (a === 'wav') return this.wav();
     if (a === 'cal') return this.calibrate();
     if (a === 'chain') { this.chain = !this.chain; return this.draw(); }
+    if (a === 'ear' || a === 'eye') { this.vis = a === 'eye'; try { localStorage.setItem('looper.vis', this.vis ? '1' : '0'); } catch {} return this.draw(); }
     if (a === 'mute') { L[i].mute = !L[i].mute; this.gain(L[i]); this.save(); return this.draw(); }
     if (a === 'open') { this.ed = l === L[i] ? null : L[i]; if (!this.ed) this.r = null; return this.draw(); }
     if (a === 'edx') { this.ed = this.r = null; return this.draw(); }
@@ -360,8 +376,10 @@ window.Looper = class {
   /* ----- Affichage ----- */
   draw() {
     const b = this.q('.rec'), n = this.layers.length, st = this.state;
-    b.textContent = { idle: n ? 'Ajouter une prise' : 'Enregistrer', open: 'Micro…', armed: 'Prépare-toi', rec: this.h.free && this.h.free() ? 'Boucler' : 'Ça tourne' }[st]; b.dataset.st = st;
-    this.q('.hint').textContent = { idle: n ? 'Touche le nom d’une prise pour la retoucher.' : 'Mets un casque : sinon le micro enregistre aussi le beat.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
+    if (st === 'idle' || st === 'open') { this.bt = null; this.q('.num').textContent = ''; }
+    this.q('[data-a=ear]').setAttribute('aria-pressed', !this.vis); this.q('[data-a=eye]').setAttribute('aria-pressed', this.vis);
+    this.q('.lbl').textContent = { idle: n ? 'Ajouter une prise' : 'Enregistrer', open: 'Micro…', armed: 'Prépare-toi', rec: this.h.free && this.h.free() ? 'Boucler' : 'Ça tourne' }[st]; b.dataset.st = st;
+    this.q('.hint').textContent = { idle: n ? (this.vis ? 'Les prises déjà faites s’entendent encore : mets-les sur Muet, ou prends un casque.' : 'Touche le nom d’une prise pour la retoucher.') : this.vis ? 'Pas besoin de casque : pendant la prise, suis les temps sur le vinyle.' : 'Mets un casque : sinon le micro enregistre aussi le beat.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
     const f = document.activeElement, fk = f && this.q('.lays').contains(f) && f.dataset.a ? `[data-a=${f.dataset.a}][data-i="${f.dataset.i}"]` : '';
     this.q('.lays').innerHTML = this.layers.map((l, i) => `<div><b style="background:${COLS[i % 4]}"></b><button type="button" data-a="open" data-i="${i}" aria-expanded="${l === this.ed}" aria-label="Retoucher ${esc(l.name)}">${esc(l.name)}</button><input type="range" id="lp-v${i}" min="0" max="120" value="${l.vol}" data-vol="${i}" aria-label="Volume, ${esc(l.name)}"><button type="button" data-a="mute" data-i="${i}" aria-pressed="${l.mute}">Muet</button><button type="button" data-a="del" data-i="${i}" aria-label="Supprimer ${esc(l.name)}">Suppr.</button></div>`).join('');
     const dis = (a, x) => { this.q(`[data-a=${a}]`).disabled = x; }; const idle = st === 'idle' && !this.wait.length; dis('undo', !idle || !this.past.length); dis('redo', !idle || !this.futur.length); dis('wav', !n); dis('clear', !idle || !n); if (fk && this.q('.lays ' + fk)) this.q('.lays ' + fk).focus({ preventScroll: true }); this.q('[data-a=chain]').setAttribute('aria-pressed', this.chain);
@@ -374,12 +392,16 @@ window.Looper = class {
     x.setTransform(W / 400, 0, 0, W / 400, 0, 0); x.clearRect(0, 0, 400, 400); x.translate(200, 200);
     x.fillStyle = '#0a0807'; x.beginPath(); x.arc(0, 0, 198, 0, 7); x.fill(); x.lineWidth = 1; x.strokeStyle = '#2b2420';
     for (let k = 90; k < 196; k += 7) { x.beginPath(); x.arc(0, 0, k, 0, 7); x.stroke(); }
-    const total = Math.max(3, this.layers.length + (this.cur ? 1 : 0)), gap = 106 / total;
+    const total = Math.max(3, this.layers.length + (this.cur ? 1 : 0)), gap = 98 / total;
     const ring = (i, pk, max, col, len = pk.length) => { const m = 88 + gap * (i + .5), h = gap * .46; x.strokeStyle = col; x.lineWidth = Math.max(1.4, 6.28 * m / BINS * .8); x.beginPath();
       for (let k = 0; k < len; k++) { if (pk[k] == null) continue; const a = k / len * 2 * Math.PI - Math.PI / 2, v = Math.max(.05, Math.min(1, pk[k] / max)) * h, c = Math.cos(a), s = Math.sin(a); x.moveTo(c * (m - v), s * (m - v)); x.lineTo(c * (m + v), s * (m + v)); } x.stroke(); };
     this.layers.forEach((l, i) => ring(i, l.pk, l.max || 1, l.mute ? '#4a3f38' : COLS[i % 4]));
     if (this.cur) { let secs = this.secs; if (!secs) { secs = 4; while (secs < this.cur.pk.length * .02) secs *= 2; } ring(this.layers.length, this.cur.pk, Math.max(.05, ...this.cur.pk.filter(v => v)), '#fff', Math.ceil(secs / .02)); }
-    if (p != null) { const a = p * 2 * Math.PI - Math.PI / 2; x.strokeStyle = '#f3e9d7'; x.lineWidth = 3; x.beginPath(); x.moveTo(Math.cos(a) * 82, Math.sin(a) * 82); x.lineTo(Math.cos(a) * 198, Math.sin(a) * 198); x.stroke(); }
+    if (this.bt != null) for (let i = 0; i < 4; i++) { // les quatre temps : l'arc se remplit jusqu'au temps suivant
+      const q = Math.PI / 2, a = i * q - q + .05, w = q - .1, f = Math.max(0, Math.min(1, this.bt - i)); x.lineWidth = 11; x.strokeStyle = '#3a302a'; x.beginPath(); x.arc(0, 0, 192, a, a + w); x.stroke();
+      if (f > 0) { x.strokeStyle = f < 1 ? (i ? '#e3a62f' : '#d9531e') : '#80602a'; x.beginPath(); x.arc(0, 0, 192, a, a + w * f); x.stroke(); }
+    }
+    if (p != null) { const a = p * 2 * Math.PI - Math.PI / 2; x.strokeStyle = '#f3e9d7'; x.lineWidth = 3; x.beginPath(); x.moveTo(Math.cos(a) * 82, Math.sin(a) * 82); x.lineTo(Math.cos(a) * 185, Math.sin(a) * 185); x.stroke(); }
   }
 };
 }

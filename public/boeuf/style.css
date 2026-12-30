@@ -116,3 +116,7 @@ section{margin-top:44px}
 .edw i{position:absolute;left:0;top:0;width:3px;height:70px;background:var(--cream);pointer-events:none}
 .seg{margin-left:auto}.nud{margin-top:10px}.nud output{min-width:9.5em;text-align:center}
 @media(max-width:700px){.seg{margin-left:0}.ed .gl{width:100%}.lays div{gap:6px}.nud{gap:4px}.nud output{min-width:0;flex:1;font-size:15px}}
+.rec .num{display:block;font-size:clamp(56px,9vw,84px);line-height:.9}.rec .num:empty{display:none}
+.rec .lbl{display:block}
+.pdt{margin-top:14px}.pdt span{color:var(--dim);font-size:15px;margin-right:6px}
+@media(max-width:700px){.pdt span{width:100%}}

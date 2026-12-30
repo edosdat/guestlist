@@ -394,7 +394,7 @@ function tick(){
   if(tn0<ac.currentTime-.2){tn0=ac.currentTime+.05;pos=0;lp.halt()} // retour de veille
   while(tn0<ac.currentTime+.16){
     const sp=15/S.bpm;
-    if(cnt>0){if(cnt%4===0)clic(tn0,cnt===16);fx.push({t:tn0,c:16-cnt});cnt--;tn0+=sp;continue}
+    if(cnt>0){if(cnt%4===0&&!lp.quiet(true))clic(tn0,cnt===16);fx.push({t:tn0,c:16-cnt});cnt--;tn0+=sp;continue}
     const T=total();if(!T){stop();return}
     if(pos>=T){pos=0}
     if(pos===0&&!first&&S.auto){S.key=mod(S.key+S.auto,12);voicings();fx.push({t:tn0,key:1})}
@@ -405,6 +405,7 @@ function tick(){
   }
 }
 function play1(p,t,sp,T){
+  if(lp.quiet())return;
   const a=at(p),c=S.ch[a.i],bar=p%16,left=a.w-a.off;
   // clavier
   if(S.comp==='arp'){
@@ -435,7 +436,7 @@ function play1(p,t,sp,T){
 function start(){
   audio();ac.resume();V.flat().forEach(m=>S.snd!=='orgue'&&sample(S.snd,m));
   if(!S.ch.length)return;
-  on=true;pos=0;first=true;cnt=S.count||lp.state==='armed'?16:0;fx=[];tn0=ac.currentTime+.08;
+  on=true;pos=0;first=true;last=null;cnt=S.count||lp.state==='armed'?16:0;fx=[];tn0=ac.currentTime+.08;
   if(!wk){try{wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),30)'])));wk.onmessage=tick;wk.onerror=()=>{wk=1;setInterval(tick,30)}}catch{wk=1;setInterval(tick,30)}}
   tick();$('play').textContent='Stop';$('play').setAttribute('aria-pressed','true');requestAnimationFrame(frame);
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>lock=l,()=>{})}catch{}
@@ -446,10 +447,10 @@ function stop(){
   $('play').textContent='Jouer';$('play').setAttribute('aria-pressed','false');lock&&lock.release&&lock.release().catch(()=>{});lock=null;
   document.querySelectorAll('.ch i').forEach(i=>i.style.transform='');document.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));
 }
-let lastP=-1;
+let last=null;
 function frame(){
   if(!on)return;const now=ac.currentTime-(ac.outputLatency||0);let e=null;
-  while(fx.length&&fx[0].t<=now){const x=fx.shift();if(x.key)draw();else e=x}
+  while(fx.length&&fx[0].t<=now){const x=fx.shift();if(x.key)draw();else e=last=x}
   if(e){
     const s=e.p??e.c;[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i===(s>>2)%4));
     if(e.p==null)$('play').textContent=String((e.c>>2)+1);
@@ -461,6 +462,7 @@ function frame(){
         $('seq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===e.p%16))}
     }
   }
+  if(last){const a=last.p==null?null:at(last.p),n=i=>nameOf(S.ch[i%S.ch.length]).join('');lp.beat(((last.p??last.c)%16)/4+Math.min(.25,(now-last.t)*S.bpm/60),last.p==null?null:last.p/total(),a&&n(a.i),a&&n(a.i+1))}
   requestAnimationFrame(frame);
 }
 function hear(i){if(on||!V[i])return;audio();ac.resume();const t=ac.currentTime+.03;V[i].forEach((m,k)=>key(m,t+k*.012,1.4,.75))}
