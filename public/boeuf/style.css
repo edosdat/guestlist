@@ -161,9 +161,9 @@ section{margin-top:44px}
 @media(prefers-reduced-motion:reduce){.mes{transition:none}}
 /* Composer */
 #cmp p strong{color:var(--cream)}
-.nxs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin:10px 0 14px}
+.nxs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;margin:10px 0 14px}
 .nx{display:grid;grid-template-columns:1fr auto;align-items:baseline;text-align:left;padding:12px 14px;border-radius:12px;align-content:start}
-.nx.t,.nx.t:hover{background:var(--green);color:var(--cream)}.nx.s,.nx.s:hover{background:var(--mustard);color:var(--ink)}.nx.d,.nx.d:hover{background:var(--orange);color:var(--ink)}
+
 .nx b{font:900 28px/1.15 var(--display);letter-spacing:-.03em}.nx b small{font-size:.62em}.nx em{font-style:normal;font-weight:600}
 .nx span{grid-column:1/-1;font-size:15px;line-height:1.35;margin-top:4px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--dim)}
@@ -186,3 +186,10 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
 .ch mark{background:var(--ink);color:var(--cream);font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
 #pkey{font-style:normal;color:var(--dim);margin-left:auto}
 @media(max-height:480px){#piano.full #pkey{margin-left:16px;margin-right:auto}}
+/* Proposition : toucher pour écouter, « Ajouter » pour garder */
+.nxw{display:grid;grid-template-columns:1fr auto;background:var(--ink2);border-radius:12px;overflow:hidden}
+.nxw.t{background:var(--green);color:var(--cream)}.nxw.s{background:var(--mustard);color:var(--ink)}.nxw.d{background:var(--orange);color:var(--ink)}
+.nxw .nx,.nxw .nx:hover{background:none;color:inherit;border-radius:12px 0 0 12px;outline-offset:-4px}
+.nxw .add,.nxw .add:hover{align-self:center;margin:0 10px 0 4px;background:var(--ink);color:var(--cream);font-weight:600;font-size:15px;padding-inline:12px}
+.nxw .add{outline-offset:2px}
+.nxw.heard{box-shadow:inset 0 0 0 3px var(--cream)}.nxw.heard .add{background:var(--cream);color:var(--ink)}

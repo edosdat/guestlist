@@ -235,14 +235,14 @@ function modulate(c){
   const away=!sameKey(c,S.ch[0]);if(away){const h=S.ch[0],[hk,hm]=keyOf(h),tk=mod(hk-S.key,12),i=L.findIndex(x=>x.tk===tk&&x.tm===hm);if(i>=0)L.splice(i,1);L.unshift({tk,tm:hm,t:'Le retour à la maison, pour que la boucle reparte bien',home:1})}
   const cur=L.find(x=>x.tk+x.tm===aim)||L[0],nm=x=>keyName(mod(S.key+x.tk,12),x.tm);paths=routes(c,{tk:cur.tk,tm:cur.tm});
   return`<h3>Changer de tonalité</h3><div class="row">${L.map(x=>btn(`data-m="${x.tk+x.tm}"`,(x.home?'Revenir en ':'')+nm(x),x===cur)).join('')}</div>
-  <p style="margin-top:10px">${cur.t}.</p><div class="nxs">${paths.map(([n,t,l],i)=>`<button type="button" class="nx" data-p="${i}"><b>${l.map(label).join(' <i>→</i> ')}</b><span><strong>${n}.</strong> ${t}.</span></button>`).join('')}</div>`;
+  <p style="margin-top:10px">${cur.t}.</p><div class="nxs">${paths.map(([n,t,l],i)=>`<div class="nxw"><button type="button" class="nx" data-p="${i}" title="Écouter"><b>${l.map(label).join(' <i>→</i> ')}</b><span><strong>${n}.</strong> ${t}.</span></button>${btn(`class="add" data-ap="${i}" aria-label="Ajouter ${esc(l.map(x=>nameOf(x).join('')).join(', '))}"`,'Ajouter')}</div>`).join('')}</div>`;
 }
 function composer(){
   const names=TON[ck==='min'?'min':'maj'];
   if(!S.ch.length){$('cmp').innerHTML=`<p>Choisis ton premier accord. L’appli en déduit la tonalité et te propose la suite.</p><div class="row" style="margin:12px 0 8px">${[['maj','Majeur'],['min','Mineur'],['dom','Septième']].map(([v,t])=>btn(`data-k="${v}"`,t,ck===v)).join('')}</div><div class="keys">${names.map((t,i)=>btn(`data-r="${i}"`,spell(LET.indexOf(t[0]),i).s+{maj:'',min:'m',dom:'7'}[ck])).join('')}</div>`;return}
   const i=sel>=0?sel:S.ch.length-1,c=S.ch[i],one=S.ch.length===1&&c.tk==null&&kind(c),root=mod(S.key+c.d,12);let h='';
   if(one)h+=`<p>On est en <strong>${keyName(S.key,S.mode)}</strong>. ${nameOf(c).join('')} existe aussi dans d’autres tonalités, qui changent la suite :</p><div class="row" style="margin:10px 0 18px">${HOMES[one].map(([m,d])=>{const k=mod(root-d,12);return btn(`data-h="${m},${d}"`,keyName(k,m),S.mode===m&&c.d===d)}).join('')}</div>`;
-  h+=`<p>Après <strong>${nameOf(c).join('')}</strong>, en ${keyName(...keyOf(c))} :</p><div class="nxs">${nexts(c).map(([d,t])=>{const n=glob(loc(c,()=>diaChord(d,cb)),c),back=S.ch.length>1&&i===S.ch.length-1&&sameKey(c,S.ch[0])&&nexts(n).slice(0,2).some(x=>x[0]===loc(S.ch[0],y=>y.d));return`<button type="button" class="nx ${fn(n)}" data-n="${d}"><b>${label(n)}</b><em>${roman(n)}</em><span>${t}${back?'. <strong>Ramène bien au début</strong>':''}</span></button>`}).join('')}</div>
+  h+=`<p>Après <strong>${nameOf(c).join('')}</strong>, en ${keyName(...keyOf(c))}. Touche une proposition pour l’écouter :</p><div class="nxs">${nexts(c).map(([d,t])=>{const n=glob(loc(c,()=>diaChord(d,cb)),c),back=S.ch.length>1&&i===S.ch.length-1&&sameKey(c,S.ch[0])&&nexts(n).slice(0,2).some(x=>x[0]===loc(S.ch[0],y=>y.d));return`<div class="nxw ${fn(n)}"><button type="button" class="nx" data-n="${d}" title="Écouter"><b>${label(n)}</b><em>${roman(n)}</em><span>${t}${back?'. <strong>Ramène bien au début</strong>':''}</span></button>${btn(`class="add" data-an="${d}" aria-label="Ajouter ${esc(nameOf(n).join(''))}"`,'Ajouter')}</div>`}).join('')}</div>
   <div class="row"><span class="lab" style="margin:0 4px 0 0;align-self:center">Durée</span>${[[2,'2 temps'],[4,'1 mesure'],[8,'2 mesures']].map(([v,t])=>btn(`data-t="${v}"`,t,cb===v)).join('')}</div>
   ${modulate(c)}
   <h3>Laisser l’appli composer</h3><div class="lab" style="margin-top:0">À partir de ${nameOf(S.ch[0]).join('')}</div><div class="row">${btn('data-g="4"','4 mesures')}${btn('data-g="8"','8 mesures')}${btn('data-g="mod"','8 mesures avec modulation')}</div>`;
@@ -701,7 +701,7 @@ pick('staff',d=>{if(on)return;cur=+d.i;fingers();hear(cur)});
 pick('grid',d=>{const i=+d.i;sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
 pick('lvl',d=>edit(()=>{S.lvl=+d.v;S.ch.forEach(c=>c.q=RICH[c.f][S.lvl])}));
 const addAfter=(...l)=>{if(S.ch.length+l.length>48)return say('La grille est pleine : 48 accords au maximum.');const n=S.ch.length,i=sel>=0?sel+1:n;edit(()=>{S.ch.splice(i,0,...l);S.prog='';if(sel>=0)sel=i+l.length-1;if(!on)cur=i+l.length-1});if(S.ch.length>n)l.forEach((_,j)=>hear(i+j,j*.8))};
-pick('cmp',d=>{
+pick('cmp',(d,b)=>{
   if(d.k){ck=d.k;return composer()}
   if(d.t){cb=+d.t;return composer()}
   if(d.r!=null){edit(()=>{const k=+d.r;S.mode=ck==='min'?'min':'maj';S.key=ck==='dom'?mod(k+5,12):k;S.ch=[diaChord(ck==='dom'?7:0,4)];S.prog='';sel=-1;if(!on)cur=0});return hear(0)}
@@ -709,8 +709,19 @@ pick('cmp',d=>{
   if(d.g){edit(()=>{S.ch=invent(d.g==='mod'?'mod':+d.g);S.prog='';sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return}
   const c=S.ch[sel>=0?sel:S.ch.length-1];
   if(d.m){aim=d.m;return composer()}
-  if(d.p!=null)return addAfter(...paths[d.p][2]);
-  if(d.n!=null)addAfter(glob(loc(c,()=>diaChord(+d.n,cb)),c))});
+  const k=d.n??d.an,q=d.p??d.ap;if(k==null&&q==null)return;
+  const l=q!=null?paths[q][2]:[glob(loc(c,()=>diaChord(+k,cb)),c)],id=(q!=null?'p'+q:'n'+k),now=performance.now();
+  if(d.an!=null||d.ap!=null||(tapped.id===id&&now-tapped.t<350)){tapped={};hush();return addAfter(...l)}
+  tapped={id,t:now};if(tryOut(c,l)){$('cmp').querySelectorAll('.nxw').forEach(e=>e.classList.toggle('heard',e.contains(b)))}});
+// Écoute sans rien écrire : l'accord d'avant, puis la proposition, enchaînés comme ils le seraient dans la grille
+let tapped={};
+function hush(){if(!on){for(const n of live){try{n.stop()}catch{}}live.clear()}}
+function tryOut(c,l){
+  if(on){if(lp.state!=='idle'){say('Attends la fin de la prise.');return false}stop()}
+  audio();ac.resume();hush();
+  const keepCh=S.ch,i=S.ch.indexOf(c);S.ch=[...S.ch.slice(0,i+1),...l,...S.ch.slice(i+1)];voicings();const v=V.slice(i,i+1+l.length);S.ch=keepCh;voicings();
+  const t=ac.currentTime+.04;v.forEach((n,j)=>n.forEach((m,k)=>key(m,t+j*.85+k*.012,j===v.length-1?1.6:.82,.75)));return true;
+}
 pick('pal',d=>{const[g,f]=PAL[S.mode][d.i];addAfter({d:g,f,q:RICH[f][S.lvl],b:4,o:null})});
 $('undo').onclick=()=>step(past,futur);$('redo').onclick=()=>step(futur,past);
 $('clear').onclick=()=>{if(!lp.busy&&on)stop();edit(()=>{S.ch=[];S.prog='';sel=-1})};
