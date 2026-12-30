@@ -12,7 +12,8 @@ window.Looper = class {
     this.h = host; this.root = root; this.layers = []; this.past = []; this.futur = []; this.ed = null; this.r = null; this.fine = false; this.state = 'idle';
     this.chunks = []; this.last = 0; this.wait = []; this.peak = 0; this.chain = false; this.num = 0;
     this.vis = false; try { this.vis = localStorage.getItem('looper.vis') === '1'; } catch {}
-    this.lat = null; try { this.lat = JSON.parse(localStorage.getItem('looper.lat')); } catch {}
+    this.lat = null; try { this.lat = JSON.parse(localStorage.getItem('looper.lat')); this.lats = JSON.parse(localStorage.getItem('looper.lats')); } catch {}
+    this.lats = this.lats || {}; // un décalage par entrée : { v: mesure, o: latence de sortie annoncée à ce moment }
     root.innerHTML = `<div class="lp"><div class="disc"><canvas></canvas><button type="button" class="rec"><b class="num" aria-hidden="true"></b><span class="lbl" aria-live="polite">Enregistrer</span></button></div>
     <div class="lpr">
       <div class="lvl" title="Niveau du micro"><i></i></div>
@@ -26,9 +27,9 @@ window.Looper = class {
       </div>
       <details><summary>Réglages du micro</summary>
         <label class="lab">Entrée<br><select class="dev" id="lp-dev"><option value="">Micro par défaut</option></select></label>
-        <label class="lab">Décalage compensé : <span class="ms"></span><input type="range" class="lat" id="lp-lat" min="0" max="500"></label>
-        <p>Si ta guitare revient en retard sur le beat, augmente. Si elle revient en avance, diminue. Ou laisse l’appli mesurer : son sur haut-parleur, micro ouvert, sans jouer.</p>
-        <button type="button" data-a="cal" style="margin-top:10px">Mesurer le décalage</button>
+        <label class="lab">Décalage compensé : <span class="ms"></span><input type="range" class="lat" id="lp-lat" min="0" max="600"></label>
+        <p>Si ta prise revient en retard sur le beat, augmente. Si elle revient en avance, diminue. Le mieux est de mesurer, une fois par micro ou casque. En Bluetooth, le retard est grand et peut varier : un casque filaire est plus sûr.</p>
+        <div class="row" style="margin-top:10px"><button type="button" data-a="cal">Mesurer sur haut-parleur</button><button type="button" data-a="clap">Mesurer au casque</button><button type="button" data-a="refit">Recaler mes prises</button></div>
       </details>
     </div>
     <div class="ed" hidden>
@@ -78,7 +79,10 @@ window.Looper = class {
     src.connect(this.node); this.node.connect(mute);
     const tr = st.getAudioTracks()[0], s = tr.getSettings ? tr.getSettings() : {};
     tr.onended = () => { this.closeMic(); if (this.state !== 'idle') this.cancel('Le micro a été débranché.'); };
-    this.guess = (ac.outputLatency || ac.baseLatency || .02) + (s.latency || .01); if (this.lat == null) this.showLat();
+    const old = this.key; this.key = tr.label || 'micro'; const m = this.lats[this.key];
+    if (m) { this.lat = m.v; this.latO = m.o; } else if (old == null && this.lat != null) this.keep(); else this.lat = null;
+    if (!this.dc) { this.dc = true; navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', () => this.h.say('Casque ou micro changé : refais la mesure du décalage.')); }
+    this.guess = (ac.outputLatency || ac.baseLatency || .02) + (s.latency || .01); this.showLat();
     navigator.mediaDevices.enumerateDevices().then(d => {
       const o = d.filter(x => x.kind === 'audioinput'); if (!o.length) return;
       this.q('.dev').innerHTML = o.map((x, i) => `<option value="${esc(x.deviceId)}" ${x.deviceId === s.deviceId ? 'selected' : ''}>${esc(x.label || 'Entrée ' + (i + 1))}</option>`).join('');
@@ -104,9 +108,14 @@ window.Looper = class {
     if (now && this.state === 'rec') { if (lbl.textContent !== now) lbl.textContent = now; const h = 'Ensuite : ' + next, e = this.q('.hint'); if (e.textContent !== h) e.textContent = h; }
     this.disc(p);
   }
-  latency() { return this.lat ?? this.guess ?? .04; }
-  setLat(s) { this.lat = s; try { localStorage.setItem('looper.lat', JSON.stringify(s)); } catch {} this.showLat(); }
-  showLat() { const m = Math.round(this.latency() * 1000); this.q('.ms').textContent = m + ' ms'; this.q('.lat').value = m; }
+  latency() {
+    if (this.lat == null) return this.guess ?? .04;
+    const n = this.ac && this.ac.outputLatency, d = n && this.latO ? n - this.latO : 0; return this.lat + (Math.abs(d) > .03 ? d : 0); // autre casque sur le même micro
+  }
+  keep() { this.latO = this.ac && this.ac.outputLatency || 0; if (this.key != null) this.lats[this.key] = { v: this.lat, o: this.latO }; try { localStorage.setItem('looper.lats', JSON.stringify(this.lats)); } catch {} }
+  setLat(s) { const was = this.latency(); this.layers.forEach(l => { l.e.lat ??= was; }); this.lat = s; this.keep(); if (this.key == null) try { localStorage.setItem('looper.lat', JSON.stringify(s)); } catch {} this.showLat(); }
+  off(l) { return l.key == null || this.key == null || l.key === this.key ? Math.round(((l.e.lat ?? this.latency()) - this.latency()) * 1000) : 0; } // écart d'une prise avec le réglage actuel, en ms
+  showLat() { const m = Math.round(this.latency() * 1000); this.q('.ms').textContent = m + ' ms'; this.q('.lat').value = m; this.q('[data-a=refit]').hidden = !this.layers.some(l => Math.abs(this.off(l)) > 4); }
   data(f, d) {
     let p = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > p) p = a; }
     this.peak = Math.max(p, this.peak * .85); this.q('.lvl i').style.width = Math.min(100, Math.sqrt(this.peak) * 100) + '%';
@@ -147,7 +156,7 @@ window.Looper = class {
   }
   end(T) { // la prise en cours finit à T ; T peut être déjà passé
     const c = this.cur, sr = this.ac.sampleRate, n = Math.round((T - c.T) * sr), start = Math.round((c.T + c.lat) * sr);
-    this.mark(); const l = { guard: this.vis && this.lat == null, e: { d: null, cuts: null, nudge: 0 }, T: c.T, start, n, end: start + n, vol: 80, mute: false, name: 'Prise ' + (++this.num) };
+    this.mark(); const l = { guard: this.vis && this.lat == null, key: this.key, e: { d: null, cuts: null, nudge: 0, lat: c.lat }, T: c.T, start, n, end: start + n, vol: 80, mute: false, name: 'Prise ' + (++this.num) };
     this.cur = null; this.T = T; this.layers.push(l); this.fill(l); this.wait.push(l);
     const more = this.chain && this.layers.length < MAX;
     if (more) this.cur = { T, lat: this.latency(), pk: [] }; else this.state = 'idle';
@@ -223,7 +232,7 @@ window.Looper = class {
   act(a, i) {
     const L = this.layers, l = this.ed;
     if (a === 'wav') return this.wav();
-    if (a === 'cal') return this.calibrate();
+    if (a === 'cal' || a === 'clap') return this.calibrate(a === 'clap');
     if (a === 'chain') { this.chain = !this.chain; return this.draw(); }
     if (a === 'ear' || a === 'eye') { this.vis = a === 'eye'; try { localStorage.setItem('looper.vis', this.vis ? '1' : '0'); } catch {} return this.draw(); }
     if (a === 'mute') { L[i].mute = !L[i].mute; this.gain(L[i]); this.save(); return this.draw(); }
@@ -231,13 +240,17 @@ window.Looper = class {
     if (a === 'edx') { this.ed = this.r = null; return this.draw(); }
     if (a === 'beat' || a === 'half') { this.fine = a === 'half'; if (this.r && !this.fine) this.r = [this.r[0] & ~1, Math.min(this.cells(), this.r[1] + 1 & ~1)]; return this.edit(); }
     if (this.state !== 'idle' || this.wait.length) return this.h.say('Attends la fin de la prise.');
+    if (a === 'refit') {
+      this.mark(); for (const x of L) { const o = this.off(x); if (Math.abs(o) > 4) { x.e = { ...x.e, nudge: Math.max(-500, Math.min(500, x.e.nudge + o)), lat: this.latency() }; this.render(x); } }
+      this.sync(); return this.h.say('Prises recalées sur le beat.');
+    }
     if (a === 'undo') return this.go(this.past, this.futur);
     if (a === 'redo') return this.go(this.futur, this.past);
     if (a === 'del') { this.mark(); this.hush(L[i]); L.splice(i, 1); return this.sync(); }
     if (a === 'clear') { this.mark(); L.forEach(x => this.hush(x)); this.layers = []; return this.sync(); }
     if (!l) return;
     if (a === 'soon' || a === 'late') {
-      const v = Math.max(-150, Math.min(150, l.e.nudge + (a === 'soon' ? -5 : 5))); if (v === l.e.nudge) return;
+      const v = Math.max(-500, Math.min(500, l.e.nudge + (a === 'soon' ? -5 : 5))); if (v === l.e.nudge) return;
       this.mark('n' + L.indexOf(l)); l.e = { ...l.e, nudge: v }; this.render(l); return this.sync();
     }
     if (a === 'full') return l.e.trim ? this.setTrim([0, 1]) : undefined;
@@ -262,7 +275,7 @@ window.Looper = class {
         d.set(x.d.subarray(a, b), w); w += b - a; const nx = S[(i + 1) % S.length][0];
         if (nx % x.n !== b % x.n) for (let k = 0; k < f; k++) { const g = k / f * Math.PI / 2; d[w - f + k] = d[w - f + k] * Math.cos(g) + x.d[(nx - f + k + x.n) % x.n] * Math.sin(g); }
       });
-      x.e = { d, cuts: null, nudge: 0, trim: null }; this.render(x);
+      x.e = { d, cuts: null, nudge: 0, trim: null, lat: x.e.lat }; this.render(x);
     }
   }
   shiftOf(l) { return l.e.nudge / 1000 * l.sr / l.n; } // le décalage, en fraction de boucle
@@ -335,19 +348,22 @@ window.Looper = class {
   }
 
   /* ----- Mesure du décalage : des clics joués puis réentendus ----- */
-  async calibrate() {
+  // clap : au casque, le micro n'entend pas les clics ; c'est la personne qui tape des mains dessus
+  async calibrate(clap) {
     if (this.h.playing()) return this.h.say('Arrête la boucle avant de mesurer.');
     if (this.cal) return;
     try { await this.mic(); } catch (e) { return this.fail(e); }
-    const ac = this.ac, sr = ac.sampleRate, t0 = ac.currentTime + .4, N = 6; this.cal = t0 * sr - sr * .4; this.h.say('Mesure en cours, ne joue pas…');
-    for (let i = 0; i < N; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = t0 + i * .6; o.frequency.value = 1900; g.gain.setValueAtTime(.7, t); g.gain.setValueAtTime(0, t + .015); o.connect(g).connect(this.h.out()); o.start(t); o.stop(t + .02); }
-    await new Promise(r => setTimeout(r, (.4 + N * .6 + .5) * 1000));
+    const ac = this.ac, sr = ac.sampleRate, skip = clap ? 4 : 0, N = clap ? 12 : 6, P = clap ? .75 : .6, pre = clap ? .12 : 0, len = clap ? .7 : .55, t0 = ac.currentTime + (clap ? 1.2 : .4);
+    this.cal = t0 * sr - sr * .4; this.h.say(clap ? 'Tape dans tes mains, pile sur chaque clic, jusqu’à la fin.' : 'Mesure en cours, ne joue pas…');
+    for (let i = 0; i < N; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = t0 + i * P; o.frequency.value = 1900; g.gain.setValueAtTime(clap ? .35 : .7, t); g.gain.setValueAtTime(0, t + .015); o.connect(g).connect(this.h.out()); o.start(t); o.stop(t + .02); }
+    await new Promise(r => setTimeout(r, (t0 - ac.currentTime + N * P + .5) * 1000));
     const nz = this.read(Math.round((t0 - .3) * sr), Math.round(.28 * sr)); let floor = 0; for (const x of nz) floor = Math.max(floor, Math.abs(x));
     const r = [];
-    for (let i = 0; i < N; i++) { const w = this.read(Math.round((t0 + i * .6) * sr), Math.round(.55 * sr)); let m = 0; for (const x of w) m = Math.max(m, Math.abs(x)); if (m < Math.max(.004, floor * 3)) continue; r.push(w.findIndex(x => Math.abs(x) > m * .3) / sr); }
-    this.cal = null; r.sort((a, b) => a - b); const med = r[r.length >> 1], ok = r.filter(x => Math.abs(x - med) < .006);
-    if (ok.length < 4) return this.h.say('Je n’entends pas assez les clics. Monte le son du haut-parleur et rapproche le micro.');
-    this.setLat(med); this.h.say(`Décalage mesuré : ${Math.round(med * 1000)} ms.`);
+    for (let i = skip; i < N; i++) { const w = this.read(Math.round((t0 + i * P - pre) * sr), Math.round(len * sr)); let m = 0; for (const x of w) m = Math.max(m, Math.abs(x)); if (m < Math.max(.004, floor * (clap ? 2 : 3))) continue; r.push(w.findIndex(x => Math.abs(x) > m * .3) / sr - pre); }
+    this.cal = null; r.sort((a, b) => a - b); const med = r[r.length >> 1], ok = r.filter(x => Math.abs(x - med) < (clap ? .045 : .006));
+    if (ok.length < (clap ? 5 : 4)) return this.h.say(clap ? 'Tes claps sont trop irréguliers ou trop faibles. Recommence près du micro.' : 'Je n’entends pas assez les clics. Monte le son du haut-parleur, ou choisis « Mesurer au casque ».');
+    this.setLat(Math.max(0, clap ? ok.reduce((a, b) => a + b) / ok.length : med)); this.draw();
+    this.h.say(`Décalage mesuré : ${Math.round(this.lat * 1000)} ms.` + (this.q('[data-a=refit]').hidden ? '' : ' Touche « Recaler mes prises » pour corriger celles déjà faites.'));
   }
 
   /* ----- Export et mémoire ----- */
@@ -364,12 +380,12 @@ window.Looper = class {
     const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
   db() { return new Promise((ok, no) => { const r = indexedDB.open('looper', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = no; }); }
-  async save() { try { const d = await this.db(); d.transaction('s', 'readwrite').objectStore('s').put({ num: this.num, len: this.h.save ? this.h.save() : null, l: this.layers.map(({ e, sr, vol, mute, name, norm }) => ({ d: e.d, cuts: e.cuts, nudge: e.nudge, trim: e.trim || null, sr, vol, mute, name, norm })) }, this.h.id); } catch {} }
+  async save() { try { const d = await this.db(); d.transaction('s', 'readwrite').objectStore('s').put({ num: this.num, len: this.h.save ? this.h.save() : null, l: this.layers.map(({ e, key, sr, vol, mute, name, norm }) => ({ d: e.d, cuts: e.cuts, nudge: e.nudge, trim: e.trim || null, lat: e.lat, key, sr, vol, mute, name, norm })) }, this.h.id); } catch {} }
   async restore() {
     try {
       const d = await this.db(), r = await new Promise(ok => { const q = d.transaction('s').objectStore('s').get(this.h.id); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
       if (!r || !r.l.length || this.busy) return; if (this.h.fits && !this.h.fits(r.l[0].d.length / r.l[0].sr, r.len)) return;
-      this.num = r.num; this.layers = r.l.map(({ d, cuts, nudge, trim, ...l }) => { l.e = { d, cuts: cuts || null, nudge: nudge || 0, trim: trim || null }; this.render(l); return l; }); this.draw(); this.h.changed();
+      this.num = r.num; this.layers = r.l.map(({ d, cuts, nudge, trim, lat, ...l }) => { l.e = { d, cuts: cuts || null, nudge: nudge || 0, trim: trim || null, lat }; this.render(l); return l; }); this.draw(); this.h.changed();
     } catch {}
   }
 
@@ -379,7 +395,7 @@ window.Looper = class {
     if (st === 'idle' || st === 'open') { this.bt = null; this.q('.num').textContent = ''; }
     this.q('[data-a=ear]').setAttribute('aria-pressed', !this.vis); this.q('[data-a=eye]').setAttribute('aria-pressed', this.vis);
     this.q('.lbl').textContent = { idle: n ? 'Ajouter une prise' : 'Enregistrer', open: 'Micro…', armed: 'Prépare-toi', rec: this.h.free && this.h.free() ? 'Boucler' : 'Ça tourne' }[st]; b.dataset.st = st;
-    this.q('.hint').textContent = { idle: n ? (this.vis ? 'Les prises déjà faites s’entendent encore : mets-les sur Muet, ou prends un casque.' : 'Touche le nom d’une prise pour la retoucher.') : this.vis ? 'Pas besoin de casque : pendant la prise, suis les temps sur le vinyle.' : 'Mets un casque : sinon le micro enregistre aussi le beat.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
+    this.q('.hint').textContent = { idle: n ? (this.vis ? 'Les prises déjà faites s’entendent encore : mets-les sur Muet, ou prends un casque.' : this.lat == null ? 'Ta prise tombe à côté du beat ? Ouvre « Réglages du micro » et mesure le décalage.' : 'Touche le nom d’une prise pour la retoucher.') : this.vis ? 'Pas besoin de casque : pendant la prise, suis les temps sur le vinyle.' : 'Mets un casque : sinon le micro enregistre aussi le beat.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
     const f = document.activeElement, fk = f && this.q('.lays').contains(f) && f.dataset.a ? `[data-a=${f.dataset.a}][data-i="${f.dataset.i}"]` : '';
     this.q('.lays').innerHTML = this.layers.map((l, i) => `<div><b style="background:${COLS[i % 4]}"></b><button type="button" data-a="open" data-i="${i}" aria-expanded="${l === this.ed}" aria-label="Retoucher ${esc(l.name)}">${esc(l.name)}</button><input type="range" id="lp-v${i}" min="0" max="120" value="${l.vol}" data-vol="${i}" aria-label="Volume, ${esc(l.name)}"><button type="button" data-a="mute" data-i="${i}" aria-pressed="${l.mute}">Muet</button><button type="button" data-a="del" data-i="${i}" aria-label="Supprimer ${esc(l.name)}">Suppr.</button></div>`).join('');
     const dis = (a, x) => { this.q(`[data-a=${a}]`).disabled = x; }; const idle = st === 'idle' && !this.wait.length; dis('undo', !idle || !this.past.length); dis('redo', !idle || !this.futur.length); dis('wav', !n); dis('clear', !idle || !n); if (fk && this.q('.lays ' + fk)) this.q('.lays ' + fk).focus({ preventScroll: true }); this.q('[data-a=chain]').setAttribute('aria-pressed', this.chain);
