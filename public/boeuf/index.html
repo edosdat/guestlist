@@ -293,7 +293,7 @@ function draw(){
   chips('auto',[[0,'Garder la tonalité'],[1,'Monter d’un demi-ton'],[5,'Monter d’une quarte'],[10,'Descendre d’un ton']],'auto');
   chips('count',[[true,'Décompte de 4 temps'],[false,'Départ direct']],'count');
   chips('lang',[['en','C D E'],['fr','Do Ré Mi']],'lang');
-  $('mix').innerHTML=[['piano','Clavier'],['bass','Basse'],['drums','Batterie']].map(([k,t])=>`<label for="vol-${k}">${t}</label><input type="range" id="vol-${k}" data-k="${k}" min="0" max="100" value="${S.vol[k]}">${btn(`data-m="${k}"`,'Couper',S.mute[k])}`).join('');
+  $('mix').innerHTML=[['piano','Clavier'],['bass','Basse'],['drums','Batterie']].map(([k,t])=>`<label for="vol-${k}">${t}</label><input type="range" id="vol-${k}" data-k="${k}" min="0" max="100" value="${S.vol[k]}">${btn(`data-m="${k}"`,'Muet',S.mute[k])}`).join('');
   $('seq').innerHTML=ROWS.map(([k,t])=>`<label>${t}</label>`+S.dr[k].map((v,i)=>`<button type="button" class="${i%4?'':'q'}" data-r="${k}" data-s="${i}" data-v="${v}" aria-label="${t}, pas ${i+1}, ${['vide','doux','fort'][v]}"></button>`).join('')).join('');
   $('saved').innerHTML=mine.map((m,i)=>`<div>${btn(`data-l="${i}"`,esc(m.n))}${btn(`data-x="${i}" aria-label="Supprimer ${esc(m.n)}"`,'Supprimer')}</div>`).join('');
   sliders();fingers();mixer();
@@ -505,7 +505,7 @@ const store=()=>{try{localStorage.setItem('boeuf.mine',JSON.stringify(mine))}cat
 $('sf').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim()||`${TON[S.mode][S.key]} ${S.prog||'ma grille'}, ${S.bpm}`;const s=JSON.parse(JSON.stringify(S)),i=mine.findIndex(m=>m.n===n);i<0?mine.unshift({n,s}):mine[i]={n,s};store();$('name').value='';draw()};
 pick('saved',d=>{if(d.l!=null)edit(()=>{load(JSON.parse(JSON.stringify(mine[d.l].s)));sel=-1;cur=0;if(!lp.busy)pos=0});else{mine.splice(d.x,1);store();draw()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on&&ac.state!=='running')ac.resume()});
-lp=new Looper($('looper'),{id:'boeuf',open:()=>(audio(),ac),out:()=>master,start:()=>S.ch.length?start():(say('Ajoute au moins un accord.'),false),playing:()=>on,say,changed(){},fits:d=>Math.abs(d-secs())<.01});
+lp=new Looper($('looper'),{id:'boeuf',open:()=>(audio(),ac),out:()=>master,start:()=>S.ch.length?start():(say('Ajoute au moins un accord.'),false),playing:()=>on,say,changed(){},beats:()=>total()/4,fits:d=>Math.abs(d-secs())<.01});
 const h=window.claude&&window.claude.hot;
 if(h&&h.snapshot)h.snapshot(()=>({S}));
 draw();if(h&&h.ready)h.ready(d=>{if(d&&d.S){load(d.S);draw()}});

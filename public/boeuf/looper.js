@@ -6,9 +6,10 @@ const COLS = ['#d9531e', '#e3a62f', '#58a884', '#f3e9d7'], MAX = 8, BINS = 360;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
 window.Looper = class {
-  // host : { id, open(), start(), playing(), pos() -> 0..1, changed(), say(texte), secs() }
+  // host : { id, open(), out(), start(), playing(), beats(), changed(), say(texte) }, et selon l'appli fits(durée, len), save(), regrid(mesures)
+  // Une prise : { e: { d, cuts, nudge }, d, ... }. e.d est le son capté, jamais modifié ; d est le rendu (découpes et décalage).
   constructor(root, host) {
-    this.h = host; this.root = root; this.layers = []; this.trash = []; this.state = 'idle';
+    this.h = host; this.root = root; this.layers = []; this.past = []; this.futur = []; this.ed = null; this.r = null; this.fine = false; this.state = 'idle';
     this.chunks = []; this.last = 0; this.wait = []; this.peak = 0; this.chain = false; this.num = 0;
     this.lat = null; try { this.lat = JSON.parse(localStorage.getItem('looper.lat')); } catch {}
     root.innerHTML = `<div class="lp"><div class="disc"><canvas></canvas><button type="button" class="rec" aria-live="polite">Enregistrer</button></div>
@@ -17,7 +18,7 @@ window.Looper = class {
       <p class="hint"></p>
       <div class="lays"></div>
       <div class="row">
-        <button type="button" data-a="undo">Annuler la dernière prise</button><button type="button" data-a="redo">Rétablir</button>
+        <button type="button" data-a="undo">Annuler</button><button type="button" data-a="redo">Rétablir</button>
         <button type="button" data-a="chain" aria-pressed="false">Enchaîner les prises</button>
         <button type="button" data-a="wav">Télécharger en WAV</button><button type="button" data-a="clear">Tout effacer</button>
       </div>
@@ -27,7 +28,17 @@ window.Looper = class {
         <p>Si ta guitare revient en retard sur le beat, augmente. Si elle revient en avance, diminue. Ou laisse l’appli mesurer : son sur haut-parleur, micro ouvert, sans jouer.</p>
         <button type="button" data-a="cal" style="margin-top:10px">Mesurer le décalage</button>
       </details>
+    </div>
+    <div class="ed" hidden>
+      <div class="row"><strong class="edn"></strong><span class="eds" aria-live="polite"></span><button type="button" data-a="edx">Fermer</button></div>
+      <div class="edw"><canvas tabindex="0" aria-label="Forme d’onde. Flèches pour choisir un temps, Maj et flèches pour étendre."></canvas><i></i></div>
+      <div class="row">
+        <button type="button" data-a="keep"></button><button type="button" data-a="cut"></button>
+        <span class="row seg"><button type="button" data-a="beat">Par temps</button><button type="button" data-a="half">Par croche</button></span>
+      </div>
+      <div class="row nud"><span>Calage de la prise</span><button type="button" data-a="soon">Plus tôt</button><output></output><button type="button" data-a="late">Plus tard</button></div>
     </div></div>`;
+    this.wave = root.querySelector('.edw canvas'); this.bindWave();
     this.q = s => root.querySelector(s);
     this.q('.rec').onclick = () => this.rec();
     root.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) this.act(b.dataset.a, +b.dataset.i); });
@@ -37,7 +48,7 @@ window.Looper = class {
       if (t.className === 'lat') { this.setLat(+t.value / 1000); }
     });
     root.addEventListener('change', e => { if (e.target.className === 'dev') { this.closeMic(); this.dev = e.target.value; this.mic().catch(x => this.fail(x)); } else if (e.target.dataset.vol != null) this.save(); });
-    this.cv = this.q('canvas'); this.ro = new ResizeObserver(() => this.disc()); this.ro.observe(this.cv);
+    this.cv = this.q('.disc canvas'); this.ro = new ResizeObserver(() => { this.disc(); this.edit(); }); this.ro.observe(this.cv); this.ro.observe(this.q('.edw'));
     this.draw(); this.restore();
   }
   get busy() { return this.layers.length > 0 || this.state !== 'idle' || this.wait.length > 0; }
@@ -122,8 +133,8 @@ window.Looper = class {
   }
   end(T) { // la prise en cours finit à T ; T peut être déjà passé
     const c = this.cur, sr = this.ac.sampleRate, n = Math.round((T - c.T) * sr), start = Math.round((c.T + c.lat) * sr);
-    const l = { T: c.T, start, n, end: start + n, vol: 80, mute: false, name: 'Prise ' + (++this.num) };
-    this.cur = null; this.T = T; this.layers.push(l); this.trash = []; this.fill(l); this.wait.push(l);
+    this.mark(); const l = { e: { d: null, cuts: null, nudge: 0 }, T: c.T, start, n, end: start + n, vol: 80, mute: false, name: 'Prise ' + (++this.num) };
+    this.cur = null; this.T = T; this.layers.push(l); this.fill(l); this.wait.push(l);
     const more = this.chain && this.layers.length < MAX;
     if (more) this.cur = { T, lat: this.latency(), pk: [] }; else this.state = 'idle';
     setTimeout(() => this.draw(), Math.max(0, (T - this.ac.currentTime) * 1000)); this.h.changed();
@@ -131,16 +142,26 @@ window.Looper = class {
   fill(l) { // copie le son capté ; fondu entre la fin et l'instant qui précède le début, pour un raccord sans clic
     const sr = this.ac.sampleRate, x = Math.round(sr * .012), raw = this.read(l.start - x, l.n + x), d = raw.slice(x);
     for (let i = 0; i < x; i++) { const k = i / x; d[l.n - x + i] = d[l.n - x + i] * Math.cos(k * Math.PI / 2) + raw[i] * Math.sin(k * Math.PI / 2); }
-    this.set(l, d, sr);
+    l.e.d = d; l.sr = sr; l.norm = 0; this.render(l);
   }
-  set(l, d, sr) {
-    l.d = d; l.sr = sr; l.n = d.length; let m = 0; l.pk = new Float32Array(BINS);
-    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > m) m = a; const k = Math.floor(i / d.length * BINS); if (a > l.pk[k]) l.pk[k] = a; }
-    l.max = m; l.norm = m > .002 ? Math.min(12, .6 / m) : 1; l.buf = null;
+  render(l) { // applique découpes et décalage au son d'origine
+    const { d, cuts, nudge } = l.e, n = d.length; let o = d;
+    if (cuts && cuts.some(x => x)) {
+      o = d.slice(); const f = Math.round(l.sr * .01), N = cuts.length;
+      for (let i = 0; i < N; i++) if (cuts[i]) {
+        const a = Math.round(i * n / N), b = Math.round((i + 1) * n / N), pre = cuts[(i + N - 1) % N], post = cuts[(i + 1) % N];
+        for (let k = a; k < b; k++) o[k] *= post ? 0 : Math.max(0, 1 - (b - k) / f);
+        if (!pre) for (let k = 1; k <= f; k++) o[(a - k + n) % n] *= k / f; // fondu avant la coupe : une attaque pile sur le temps disparaît en entier
+      }
+    }
+    if (nudge) { const k = ((Math.round(nudge * l.sr / 1000) % n) + n) % n, t = new Float32Array(n); t.set(o.subarray(n - k)); t.set(o.subarray(0, n - k), k); o = t; }
+    let m = 0; l.pk = new Float32Array(BINS); l.d = o; l.n = n; l.buf = null; l.done = l.e; l.wp = null;
+    for (let i = 0; i < n; i++) { const a = Math.abs(o[i]); if (a > m) m = a; const k = Math.floor(i / n * BINS); if (a > l.pk[k]) l.pk[k] = a; }
+    l.max = m; if (!l.norm) l.norm = m > .002 ? Math.min(12, .6 / m) : 1; // le niveau ne bouge plus quand on retouche
   }
   finish(l) {
-    if (!this.layers.includes(l)) return;
-    this.fill(l); this.play(l, true); this.save(); this.draw();
+    this.fill(l); if (!this.layers.includes(l)) return;
+    this.gain(l); this.play(l, true); this.save(); this.draw();
     if (l.max < .004) this.h.say('Cette prise est presque muette. Vérifie l’entrée dans les réglages du micro.');
   }
   gain(l) { if (l.g) l.g.gain.setTargetAtTime(l.mute ? 0 : (l.vol / 80) ** 1.6 * l.norm, this.h.open().currentTime, .01); }
@@ -151,7 +172,7 @@ window.Looper = class {
     if (!l.g) { l.g = ac.createGain(); l.g.gain.value = 0; l.g.connect(this.h.out()); this.gain(l); }
     const at = Math.max(this.T, ac.currentTime + .02), off = at - this.T, s = ac.createBufferSource(), e = ac.createGain();
     if (off >= l.buf.duration) return;
-    if (l.s && (fade || off > .001)) { const o = l.s; o.e.gain.setValueAtTime(1, at); o.e.gain.linearRampToValueAtTime(0, at + .01); try { o.s.stop(at + .012); } catch {} }
+    if (l.s) { const o = l.s; o.e.gain.setValueAtTime(1, at); o.e.gain.linearRampToValueAtTime(0, at + .01); try { o.s.stop(at + .012); } catch {} }
     s.buffer = l.buf; s.connect(e).connect(l.g);
     if (off > .001) { e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(1, at + .01); }
     s.start(at, off); (l.on ||= new Set()).add(s); s.onended = () => l.on.delete(s); l.s = { s, e };
@@ -161,16 +182,98 @@ window.Looper = class {
     this.layers.forEach(l => this.hush(l)); this.T = null;
     if (this.state !== 'idle' && this.state !== 'open') this.cancel(this.state === 'rec' ? 'Prise annulée.' : ''); this.disc();
   }
+  /* ----- Historique : on garde des références, le son d'origine n'est jamais écrasé ----- */
+  snap() { return { len: this.h.save ? this.h.save() : null, l: this.layers.map(l => ({ l, e: l.e })) }; }
+  mark(tag) { if (!tag || tag !== this.tag) { this.past.push(this.snap()); if (this.past.length > 40) this.past.shift(); } this.tag = tag; this.futur = []; }
+  go(from, to) {
+    const s = from[from.length - 1]; if (!s) return; const now = this.snap(), x = s.l[0];
+    if (x && this.h.fits && !this.h.fits(x.e.d.length / x.l.sr, s.len)) return this.h.say('Ces prises n’ont plus la même durée que la boucle.');
+    from.pop(); to.push(now); this.tag = null;
+    this.layers.forEach(l => { if (!s.l.some(y => y.l === l)) this.hush(l); });
+    this.layers = s.l.map(({ l, e }) => { l.e = e; if (l.done !== e) this.render(l); return l; }); this.sync();
+  }
+  sync() { // le contenu a changé : on le fait entendre tout de suite, sans perdre la position
+    if (this.ed && !this.layers.includes(this.ed)) this.ed = null;
+    if (this.r && this.r[1] > this.cells()) this.r = null;
+    if (this.layers.length && this.h.regrid) this.h.regrid(); else this.layers.forEach(l => this.play(l));
+    this.save(); this.h.changed(); this.draw();
+  }
   act(a, i) {
-    const L = this.layers;
-    if (a === 'mute') { L[i].mute = !L[i].mute; this.gain(L[i]); }
-    if (a === 'del' || (a === 'undo' && L.length)) { const [l] = L.splice(a === 'del' ? i : L.length - 1, 1); this.hush(l); this.trash.push(l); }
-    if (a === 'redo' && this.trash.length) { const l = this.trash[this.trash.length - 1]; if (L.length && Math.abs(L[0].n / L[0].sr - l.n / l.sr) > .01 || !L.length && this.h.fits && !this.h.fits(l.n / l.sr)) this.h.say('Cette prise n’a plus la même durée que la boucle.'); else { this.trash.pop(); L.push(l); this.play(l); } }
-    if (a === 'clear') { L.forEach(l => this.hush(l)); this.trash = L.splice(0).reverse(); }
-    if (a === 'chain') this.chain = !this.chain;
+    const L = this.layers, l = this.ed;
     if (a === 'wav') return this.wav();
     if (a === 'cal') return this.calibrate();
-    this.save(); this.draw(); this.h.changed();
+    if (a === 'chain') { this.chain = !this.chain; return this.draw(); }
+    if (a === 'mute') { L[i].mute = !L[i].mute; this.gain(L[i]); this.save(); return this.draw(); }
+    if (a === 'open') { this.ed = l === L[i] ? null : L[i]; if (!this.ed) this.r = null; return this.draw(); }
+    if (a === 'edx') { this.ed = this.r = null; return this.draw(); }
+    if (a === 'beat' || a === 'half') { this.fine = a === 'half'; if (this.r && !this.fine) this.r = [this.r[0] & ~1, Math.min(this.cells(), this.r[1] + 1 & ~1)]; return this.edit(); }
+    if (this.state !== 'idle' || this.wait.length) return this.h.say('Attends la fin de la prise.');
+    if (a === 'undo') return this.go(this.past, this.futur);
+    if (a === 'redo') return this.go(this.futur, this.past);
+    if (a === 'del') { this.mark(); this.hush(L[i]); L.splice(i, 1); return this.sync(); }
+    if (a === 'clear') { this.mark(); L.forEach(x => this.hush(x)); this.layers = []; return this.sync(); }
+    if (!l) return;
+    if (a === 'soon' || a === 'late') {
+      const v = Math.max(-150, Math.min(150, l.e.nudge + (a === 'soon' ? -5 : 5))); if (v === l.e.nudge) return;
+      this.mark('n' + L.indexOf(l)); l.e = { ...l.e, nudge: v }; this.render(l); return this.sync();
+    }
+    if (!this.r) return;
+    if (a === 'cut') {
+      const N = this.cells(), c = l.e.cuts && l.e.cuts.length === N ? l.e.cuts.slice() : new Uint8Array(N), back = this.erased();
+      this.mark(); c.fill(back ? 0 : 1, this.r[0], this.r[1]); l.e = { ...l.e, cuts: c }; this.render(l); return this.sync();
+    }
+    if (a === 'keep') {
+      const [p, q] = this.bars(), B = this.cells() / 8; if (q - p >= B) return;
+      this.mark();
+      for (const x of L) { // même coupe pour toutes, avec un raccord fondu
+        const at = Math.round(p * x.n / B), n = Math.round((q - p) * x.n / B), d = x.d.slice(at, at + n), f = Math.round(x.sr * .012);
+        for (let k = 0; k < f; k++) { const g = k / f * Math.PI / 2; d[n - f + k] = d[n - f + k] * Math.cos(g) + x.d[(at - f + k + x.n) % x.n] * Math.sin(g); }
+        x.e = { d, cuts: null, nudge: 0 }; this.render(x);
+      }
+      this.r = null; this.h.regrid(q - p); this.sync(); this.h.say(`Boucle réduite à ${q - p} mesure${q - p > 1 ? 's' : ''}.`);
+    }
+  }
+
+  /* ----- Retouche : une case = une croche ----- */
+  cells() { return this.h.beats() * 2; }
+  bars() { return [Math.floor(this.r[0] / 8), Math.ceil(this.r[1] / 8)]; }
+  erased() { const c = this.ed.e.cuts; return !!c && c.length === this.cells() && c.slice(this.r[0], this.r[1]).every(x => x); }
+  bindWave() {
+    const w = this.wave; let from = null, old = null;
+    const cell = e => { const b = w.getBoundingClientRect(), row = Math.max(0, Math.min(this.rows - 1, Math.floor((e.clientY - b.top) / (b.height / this.rows)))), x = Math.max(0, Math.min(this.per - 1, Math.floor((e.clientX - b.left) / b.width * this.per))); return Math.min(this.cells() - 1, row * this.per + x); };
+    const pick = (a, b) => { const u = this.fine ? 1 : 2, lo = Math.floor(Math.min(a, b) / u) * u, hi = (Math.floor(Math.max(a, b) / u) + 1) * u; this.r = [lo, Math.min(hi, this.cells())]; this.edit(); };
+    w.onpointerdown = e => { if (e.button) return; old = this.r; from = cell(e); this.cur0 = this.cur1 = from; pick(from, from); w.setPointerCapture(e.pointerId); };
+    w.onpointermove = e => { if (from != null) { this.cur1 = cell(e); pick(from, this.cur1); } };
+    w.onpointerup = () => { from = null; };
+    w.onpointercancel = () => { if (from != null) { from = null; this.r = old; this.edit(); } };
+    w.onkeydown = e => {
+      const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!k) return; e.preventDefault();
+      const u = this.fine ? 1 : 2; this.cur1 = this.r ? Math.max(0, Math.min(this.cells() - 1, this.cur1 + k * u)) : 0; if (!e.shiftKey || !this.r) this.cur0 = this.cur1; pick(this.cur0, this.cur1);
+    };
+  }
+  edit() { // dessine la prise ouverte, quatre ou huit mesures par ligne
+    const box = this.q('.ed'), l = this.ed; box.hidden = !l; if (!l || !l.d) return;
+    const N = this.cells(), w = this.wave.clientWidth; if (!w || !N) return;
+    const per = this.per = Math.min(N, w < 620 ? 32 : 64), rows = this.rows = Math.ceil(N / per), H = 76, k = Math.min(2, devicePixelRatio || 1), x = this.wave.getContext('2d');
+    this.wave.style.height = rows * H + 'px'; this.wave.width = Math.round(w * k); this.wave.height = Math.round(rows * H * k); x.setTransform(k, 0, 0, k, 0, 0);
+    const cw = w / per, sub = Math.max(2, Math.floor(cw / 3)), M = N * sub;
+    if (!l.wp || l.wp.length !== M) { l.wp = new Float32Array(M); for (let i = 0; i < l.n; i++) { const a = Math.abs(l.d[i]), b = Math.floor(i / l.n * M); if (a > l.wp[b]) l.wp[b] = a; } }
+    const col = COLS[this.layers.indexOf(l) % 4], cuts = l.e.cuts && l.e.cuts.length === N ? l.e.cuts : null;
+    for (let i = 0; i < N; i++) {
+      const X = i % per * cw, Y = Math.floor(i / per) * H, s = this.r && i >= this.r[0] && i < this.r[1];
+      x.fillStyle = s ? '#54463c' : i >> 3 & 1 ? '#1c1613' : '#0f0c0a'; x.fillRect(X, Y, cw + .5, H - 6);
+      if (i % 2 === 0 || this.fine) { x.fillStyle = i % 8 ? '#3a302a' : '#c9bda8'; x.fillRect(X, Y, 1, H - 6); }
+      x.fillStyle = col; for (let j = 0; j < sub; j++) { const v = Math.max(.02, Math.min(1, l.wp[i * sub + j] / (l.max || 1))) * (H - 26) / 2; x.fillRect(X + j * cw / sub, Y + H / 2 + 5 - v, Math.max(1, cw / sub - 1), v * 2); }
+      if (cuts && cuts[i]) { x.strokeStyle = '#c9bda8'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X + 3, Y + H / 2 + 5); x.lineTo(X + cw - 3, Y + H / 2 + 5); x.stroke(); }
+      if (i % 8 === 0) { x.fillStyle = '#c9bda8'; x.font = '600 13px "DM Sans",sans-serif'; x.fillText(i / 8 + 1, X + 5, Y + 14); }
+    }
+    this.q('.edn').textContent = l.name;
+    const B = N / 8, at = c => `mesure ${(c >> 3) + 1}, temps ${(c % 8 >> 1) + 1}${this.fine && c % 2 ? ' et demi' : ''}`, b = this.r && this.bars(), kp = this.q('[data-a=keep]'), ct = this.q('[data-a=cut]');
+    this.q('.eds').textContent = this.r ? (this.r[1] - this.r[0] <= (this.fine ? 1 : 2) ? at(this.r[0]).replace('m', 'M') : `De ${at(this.r[0])}, à ${at(this.r[1] - 1)}`) : 'Glisse sur la prise pour choisir un morceau.';
+    kp.hidden = !this.h.regrid; kp.disabled = !b || b[1] - b[0] >= B; kp.textContent = !b ? 'Garder ces mesures' : b[1] - b[0] === 1 ? `Garder la mesure ${b[1]}` : `Garder les mesures ${b[0] + 1} à ${b[1]}`;
+    ct.disabled = !this.r; ct.textContent = this.r && this.erased() ? 'Remettre ce morceau' : 'Effacer ce morceau';
+    this.q('[data-a=beat]').setAttribute('aria-pressed', !this.fine); this.q('[data-a=half]').setAttribute('aria-pressed', this.fine);
+    const v = l.e.nudge; this.q('.nud output').textContent = v ? `${Math.abs(v)} ms plus ${v < 0 ? 'tôt' : 'tard'}` : 'd’origine';
   }
 
   /* ----- Mesure du décalage : des clics joués puis réentendus ----- */
@@ -203,12 +306,12 @@ window.Looper = class {
     const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
   db() { return new Promise((ok, no) => { const r = indexedDB.open('looper', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = no; }); }
-  async save() { try { const d = await this.db(); d.transaction('s', 'readwrite').objectStore('s').put({ num: this.num, len: this.h.save ? this.h.save() : null, l: this.layers.map(({ d, sr, vol, mute, name }) => ({ d, sr, vol, mute, name })) }, this.h.id); } catch {} }
+  async save() { try { const d = await this.db(); d.transaction('s', 'readwrite').objectStore('s').put({ num: this.num, len: this.h.save ? this.h.save() : null, l: this.layers.map(({ e, sr, vol, mute, name, norm }) => ({ d: e.d, cuts: e.cuts, nudge: e.nudge, sr, vol, mute, name, norm })) }, this.h.id); } catch {} }
   async restore() {
     try {
       const d = await this.db(), r = await new Promise(ok => { const q = d.transaction('s').objectStore('s').get(this.h.id); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
       if (!r || !r.l.length || this.busy) return; if (this.h.fits && !this.h.fits(r.l[0].d.length / r.l[0].sr, r.len)) return;
-      this.num = r.num; this.layers = r.l.map(l => { this.set(l, l.d, l.sr); return l; }); this.draw(); this.h.changed();
+      this.num = r.num; this.layers = r.l.map(({ d, cuts, nudge, ...l }) => { l.e = { d, cuts: cuts || null, nudge: nudge || 0 }; this.render(l); return l; }); this.draw(); this.h.changed();
     } catch {}
   }
 
@@ -216,12 +319,14 @@ window.Looper = class {
   draw() {
     const b = this.q('.rec'), n = this.layers.length, st = this.state;
     b.textContent = { idle: n ? 'Ajouter une prise' : 'Enregistrer', open: 'Micro…', armed: 'Prépare-toi', rec: this.h.free && this.h.free() ? 'Boucler' : 'Ça tourne' }[st]; b.dataset.st = st;
-    this.q('.hint').textContent = { idle: n ? '' : 'Mets un casque : sinon le micro enregistre aussi le beat.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
-    this.q('.lays').innerHTML = this.layers.map((l, i) => `<div><b style="background:${COLS[i % 4]}"></b><span>${esc(l.name)}</span><input type="range" id="lp-v${i}" min="0" max="120" value="${l.vol}" data-vol="${i}" aria-label="Volume, ${esc(l.name)}"><button type="button" data-a="mute" data-i="${i}" aria-pressed="${l.mute}">Couper</button><button type="button" data-a="del" data-i="${i}" aria-label="Supprimer ${esc(l.name)}">Suppr.</button></div>`).join('');
-    const dis = (a, x) => { this.q(`[data-a=${a}]`).disabled = x; }; dis('undo', !n); dis('redo', !this.trash.length); dis('wav', !n); dis('clear', !n); this.q('[data-a=chain]').setAttribute('aria-pressed', this.chain);
-    this.showLat(); this.disc();
+    this.q('.hint').textContent = { idle: n ? 'Touche le nom d’une prise pour la retoucher.' : 'Mets un casque : sinon le micro enregistre aussi le beat.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
+    const f = document.activeElement, fk = f && this.q('.lays').contains(f) && f.dataset.a ? `[data-a=${f.dataset.a}][data-i="${f.dataset.i}"]` : '';
+    this.q('.lays').innerHTML = this.layers.map((l, i) => `<div><b style="background:${COLS[i % 4]}"></b><button type="button" data-a="open" data-i="${i}" aria-expanded="${l === this.ed}" aria-label="Retoucher ${esc(l.name)}">${esc(l.name)}</button><input type="range" id="lp-v${i}" min="0" max="120" value="${l.vol}" data-vol="${i}" aria-label="Volume, ${esc(l.name)}"><button type="button" data-a="mute" data-i="${i}" aria-pressed="${l.mute}">Muet</button><button type="button" data-a="del" data-i="${i}" aria-label="Supprimer ${esc(l.name)}">Suppr.</button></div>`).join('');
+    const dis = (a, x) => { this.q(`[data-a=${a}]`).disabled = x; }; const idle = st === 'idle' && !this.wait.length; dis('undo', !idle || !this.past.length); dis('redo', !idle || !this.futur.length); dis('wav', !n); dis('clear', !idle || !n); if (fk && this.q('.lays ' + fk)) this.q('.lays ' + fk).focus({ preventScroll: true }); this.q('[data-a=chain]').setAttribute('aria-pressed', this.chain);
+    this.showLat(); this.disc(); this.edit();
   }
   disc(p) { // le vinyle : chaque prise est un sillon
+    if (this.ed && this.rows) { const m = this.q('.edw i'), c = (p ?? -1) * this.cells(); m.hidden = p == null; if (p != null) m.style.transform = `translate(${c % this.per / this.per * this.wave.clientWidth}px,${Math.floor(c / this.per) * 76}px)`; }
     const w = this.cv.clientWidth; if (!w) return; const r = Math.min(2, devicePixelRatio || 1), W = Math.round(w * r), x = this.cv.getContext('2d');
     if (this.cv.width !== W) this.cv.width = this.cv.height = W;
     x.setTransform(W / 400, 0, 0, W / 400, 0, 0); x.clearRect(0, 0, 400, 400); x.translate(200, 200);

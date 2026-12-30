@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>La boucle</title>
-<meta name="claude:search" content="Looper pour guitare dans le navigateur. On choisit un tempo et un beat, on enregistre sa guitare au micro ou par une carte son, et la prise tourne en boucle calée sur la mesure. On superpose jusqu'à huit prises, avec volume, coupure et export WAV. Un grand vinyle affiche chaque prise comme un sillon. Loop station, pédale de loop, overdub.">
+<meta name="claude:search" content="Looper pour guitare dans le navigateur. On choisit un tempo et un beat, on enregistre sa guitare au micro ou par une carte son, et la prise tourne en boucle calée sur la mesure. On superpose jusqu'à huit prises, avec volume, coupure et export WAV. On garde les meilleures mesures, on efface un morceau, on décale une prise. Un grand vinyle affiche chaque prise comme un sillon. Loop station, pédale de loop, overdub.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Fraunces:SOFT,wght@100,900&display=swap">
@@ -94,7 +94,11 @@ function frame(){
   requestAnimationFrame(frame);
 }
 lp=new Looper($('looper'),{id:'boucle',open:audio,out:()=>master,start,playing:()=>on,say,free:()=>!nb(),close:closeFree,
-  changed(){if(!lp)return;if(!lp.busy&&!on)fixed=0;else if(!lp.busy&&on&&fixed){fixed=0}else if(lp.layers.length&&!fixed)fixed=S.bars;draw()},
+  changed(){if(!lp)return;if(!lp.busy){if(fixed){fixed=0;pos%=(S.bars||1)*16}}else if(lp.layers.length&&!fixed)fixed=S.bars;draw()},
+  beats:()=>(nb()||1)*4,
+  regrid(n){ // nouvelle longueur, ou nouveau contenu : on continue au même endroit de la mesure
+    if(n)fixed=n;if(!on||cnt>0||pos===0)return;const N=nb()*16,sp=15/S.bpm;
+    pos=(pos-1)%N+1;startT=tn0-pos*sp;fx=fx.map(x=>x.p==null?x:{...x,p:x.p%N});lp.pass(startT,N*sp)},
   save:()=>({bars:fixed||S.bars,bpm:S.bpm}),
   fits(d,len){if(!len)len={bars:Math.round(d*S.bpm/240),bpm:S.bpm};if(!len.bars||Math.abs(len.bars*240/len.bpm-d)>.01)return false;S.bpm=len.bpm;fixed=len.bars;return true}});
 const pick=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){f(b.dataset.v);draw()}});
