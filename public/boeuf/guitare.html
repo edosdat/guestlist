@@ -57,7 +57,7 @@ function tick(){
   if(tn0<ac.currentTime-.2){say('La lecture a été interrompue.');return stop()}
   while(on&&tn0<ac.currentTime+.16){
     const sp=15/S.bpm;
-    if(cnt>0){if(cnt%4===0&&!lp.quiet(true))clic(tn0,cnt===16);fx.push({t:tn0,c:16-cnt});cnt--;tn0+=sp;continue}
+    if(cnt>0){if(cnt%4===0)clic(tn0,cnt===16);fx.push({t:tn0,c:16-cnt});cnt--;tn0+=sp;continue}
     let T=nb()*16;
     if(T&&pos>=T)pos=0;
     if(!T&&pos>=16&&pos%16===0&&lp.state==='armed')pos=0; // libre : la prise part au début d'une mesure

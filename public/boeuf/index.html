@@ -394,7 +394,7 @@ function tick(){
   if(tn0<ac.currentTime-.2){tn0=ac.currentTime+.05;pos=0;lp.halt()} // retour de veille
   while(tn0<ac.currentTime+.16){
     const sp=15/S.bpm;
-    if(cnt>0){if(cnt%4===0&&!lp.quiet(true))clic(tn0,cnt===16);fx.push({t:tn0,c:16-cnt});cnt--;tn0+=sp;continue}
+    if(cnt>0){if(cnt%4===0)clic(tn0,cnt===16);fx.push({t:tn0,c:16-cnt});cnt--;tn0+=sp;continue}
     const T=total();if(!T){stop();return}
     if(pos>=T){pos=0}
     if(pos===0&&!first&&S.auto){S.key=mod(S.key+S.auto,12);voicings();fx.push({t:tn0,key:1})}

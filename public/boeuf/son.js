@@ -32,8 +32,8 @@ const clic=(t,a)=>tn(t,'square',a?1600:1100,a?1500:1050,.01,.16,.05);
 const me={ROWS,STY,drums,HIT,clic,track,live,bus:null,open(){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-  const out=ac.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=4;out.attack.value=.004;out.release.value=.18;
-  const mg=ac.createGain();mg.gain.value=.85;out.connect(mg).connect(ac.destination);
+  const out=ac.createGain(),cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=4;cp.attack.value=.004;cp.release.value=.18;out.connect(cp);
+  const mg=ac.createGain();mg.gain.value=.85;cp.connect(mg).connect(ac.destination);
   const sr=ac.sampleRate,ir=ac.createBuffer(2,sr*1.6,sr);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<d.length;i++){l+=((Math.random()*2-1)-l)*.45;d[i]=l*Math.exp(-i/sr*4.2)}}
   const rv=ac.createConvolver();rv.buffer=ir;rv.connect(out);

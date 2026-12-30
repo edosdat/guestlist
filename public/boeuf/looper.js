@@ -5,6 +5,27 @@
 const COLS = ['#d9531e', '#e3a62f', '#58a884', '#f3e9d7'], MAX = 8, BINS = 360, WH = 70, RH = 112; // hauteur de l'onde, et d'une ligne avec ses poignées
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
+// Retard de y (le micro) sur x (ce que l'appli a joué), en échantillons : corrélation croisée blanchie, via FFT.
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  const C = new Float64Array(n / 2), D = new Float64Array(n / 2); for (let i = 0; i < n / 2; i++) { C[i] = Math.cos(2 * Math.PI * i / n); D[i] = -Math.sin(2 * Math.PI * i / n); }
+  for (let L = 2; L <= n; L <<= 1) { const h = L >> 1, st = n / L; for (let i = 0; i < n; i += L) for (let k = 0, w = 0; k < h; k++, w += st) { const a = i + k, b = a + h, u = re[b] * C[w] - im[b] * D[w], v = re[b] * D[w] + im[b] * C[w]; re[b] = re[a] - u; im[b] = im[a] - v; re[a] += u; im[a] += v; } }
+}
+function delay(x, y, rate, max) {
+  let n = 1; while (n < x.length + y.length) n <<= 1;
+  const A = new Float64Array(n), B = new Float64Array(n); A.set(x); B.set(y); fft(A, B); // les deux signaux réels en une seule FFT
+  const R = new Float64Array(n), I = new Float64Array(n), lo = Math.ceil(300 / rate * n), hi = Math.floor(Math.min(3400, rate * .46) / rate * n), P = []; let top = 0;
+  for (let k = lo; k <= hi; k++) { const j = n - k, xr = (A[k] + A[j]) / 2, xi = (B[k] - B[j]) / 2, yr = (B[k] + B[j]) / 2, yi = (A[j] - A[k]) / 2, c = yr * xr + yi * xi, d = yi * xr - yr * xi, px = xr * xr + xi * xi; P.push(k, c, d, px); if (px > top) top = px; }
+  if (top < 1e-6) return null; // rien n'a été joué
+  for (let i = 0; i < P.length; i += 4) { const [k, c, d, px] = [P[i], P[i + 1], P[i + 2], P[i + 3]]; if (px < top * 1e-4) continue; const g = 1 / (Math.hypot(c, d) ** .75 + 1e-12); R[k] = c * g; I[k] = -d * g; R[n - k] = c * g; I[n - k] = d * g; }
+  fft(R, I); // spectre conjugué : la FFT directe donne l'inverse
+  const m = Math.floor(max * rate), v = new Float64Array(m); let pk = 0; for (let i = 0; i < m; i++) { v[i] = Math.abs(R[i]); if (v[i] > pk) pk = v[i]; }
+  let at = 0; while (v[at] < pk * .8) at++; while (at + 1 < m && v[at + 1] > v[at]) at++; // premier pic franc : un métronome se ressemble d'un temps à l'autre
+  const rest = [...v].filter((_, i) => Math.abs(i - at) > rate * .012).sort((a, b) => a - b), noise = rest[Math.floor(rest.length * .9)] || 1e-12;
+  return { s: at / rate, q: v[at] / noise };
+}
+
 window.Looper = class {
   // host : { id, open(), out(), start(), playing(), beats(), changed(), say(texte) }, et selon l'appli fits(durée, len), save(), regrid(mesures)
   // Une prise : { e: { d, cuts, nudge, trim }, d, ... }. e.d est le son capté, jamais modifié ; d est le rendu (bords, découpes, décalage).
@@ -28,8 +49,8 @@ window.Looper = class {
       <details><summary>Réglages du micro</summary>
         <label class="lab">Entrée<br><select class="dev" id="lp-dev"><option value="">Micro par défaut</option></select></label>
         <label class="lab">Décalage compensé : <span class="ms"></span><input type="range" class="lat" id="lp-lat" min="0" max="600"></label>
-        <p>Si ta prise revient en retard sur le beat, augmente. Si elle revient en avance, diminue. Le mieux est de mesurer, une fois par micro ou casque. En Bluetooth, le retard est grand et peut varier : un casque filaire est plus sûr.</p>
-        <div class="row" style="margin-top:10px"><button type="button" data-a="cal">Mesurer sur haut-parleur</button><button type="button" data-a="clap">Mesurer au casque</button><button type="button" data-a="refit">Recaler mes prises</button></div>
+<p>L’appli se cale toute seule à chaque prise, en s’écoutant pendant le décompte. Il suffit que le micro entende le haut-parleur. Au casque, elle ne s’entend pas : mesure une fois avec tes mains. Déplacer le curseur passe en réglage manuel.</p>
+        <div class="row" style="margin-top:10px"><button type="button" data-a="auto">Revenir à l’automatique</button><button type="button" data-a="cal">Mesurer sur haut-parleur</button><button type="button" data-a="clap">Mesurer au casque</button><button type="button" data-a="refit">Recaler mes prises</button></div>
       </details>
     </div>
     <div class="ed" hidden>
@@ -50,7 +71,7 @@ window.Looper = class {
     root.addEventListener('input', e => {
       const t = e.target;
       if (t.dataset.vol != null) { const l = this.layers[t.dataset.vol]; l.vol = +t.value; this.gain(l); }
-      if (t.className === 'lat') { this.setLat(+t.value / 1000); }
+      if (t.className === 'lat') { this.man = true; this.setLat(+t.value / 1000); }
     });
     root.addEventListener('change', e => { if (e.target.className === 'dev') { this.closeMic(); this.dev = e.target.value; this.mic().catch(x => this.fail(x)); } else if (e.target.dataset.vol != null) this.save(); });
     this.cv = this.q('.disc canvas'); this.ro = new ResizeObserver(() => { this.disc(); this.edit(); }); this.ro.observe(this.cv); this.ro.observe(this.q('.edw'));
@@ -70,17 +91,17 @@ window.Looper = class {
     const mute = ac.createGain(); mute.gain.value = 0; mute.connect(ac.destination);
     try {
       if (!this.wl) { await ac.audioWorklet.addModule('rec-worklet.js'); this.wl = true; }
-      this.node = new AudioWorkletNode(ac, 'rec', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
-      this.node.port.onmessage = e => this.data(e.data.f, e.data.d);
+      this.node = new AudioWorkletNode(ac, 'rec', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'discrete' });
+      this.node.port.onmessage = e => this.data(e.data.f, e.data.d, e.data.r);
     } catch {
-      this.node = ac.createScriptProcessor(1024, 1, 1); let f = null;
-      this.node.onaudioprocess = e => { const n = Math.round(ac.currentTime * ac.sampleRate) - 1024; if (f == null || Math.abs(n - f) > 8192) f = n; this.data(f, new Float32Array(e.inputBuffer.getChannelData(0))); f += 1024; };
+      this.node = ac.createScriptProcessor(1024, 2, 1); let f = null;
+      this.node.onaudioprocess = e => { const n = Math.round(ac.currentTime * ac.sampleRate) - 1024; if (f == null || Math.abs(n - f) > 8192) f = n; this.data(f, new Float32Array(e.inputBuffer.getChannelData(0)), new Float32Array(e.inputBuffer.getChannelData(1))); f += 1024; };
     }
-    src.connect(this.node); this.node.connect(mute);
+    const mix = this.mix = ac.createChannelMerger(2); src.connect(mix, 0, 0); this.ref = this.h.out(); this.ref.connect(mix, 0, 1); mix.connect(this.node); this.node.connect(mute);
     const tr = st.getAudioTracks()[0], s = tr.getSettings ? tr.getSettings() : {};
     tr.onended = () => { this.closeMic(); if (this.state !== 'idle') this.cancel('Le micro a été débranché.'); };
     const old = this.key; this.key = tr.label || 'micro'; const m = this.lats[this.key];
-    if (m) { this.lat = m.v; this.latO = m.o; } else if (old == null && this.lat != null) this.keep(); else this.lat = null;
+    this.man = !!(m && m.m); if (m) { this.lat = m.v; this.latO = m.o; } else if (old == null && this.lat != null) this.keep(); else this.lat = null;
     if (!this.dc) { this.dc = true; navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', () => this.h.say('Casque ou micro changé : refais la mesure du décalage.')); }
     this.guess = (ac.outputLatency || ac.baseLatency || .02) + (s.latency || .01); this.showLat();
     navigator.mediaDevices.enumerateDevices().then(d => {
@@ -91,15 +112,15 @@ window.Looper = class {
   }
   closeMic() {
     if (this.stream) this.stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
-    if (this.src) this.src.disconnect(); if (this.node) { this.node.disconnect(); if (this.node.port) this.node.port.onmessage = null; }
+    if (this.src) this.src.disconnect(); if (this.mix) { try { this.ref.disconnect(this.mix); } catch {} this.mix.disconnect(); this.mix = null; } if (this.node) { this.node.disconnect(); if (this.node.port) this.node.port.onmessage = null; }
     this.stream = this.src = this.node = null; this.chunks = []; this.last = 0; this.q('.lvl i').style.width = '0';
   }
   fail(e) {
     this.state = 'idle'; this.draw();
     this.h.say(e && e.name === 'NotFoundError' ? 'Aucun micro trouvé. Branche un micro ou une carte son.' : e && e.name === 'NotAllowedError' ? 'Micro bloqué. Autorise-le dans ton navigateur, puis recommence. Il ne marche pas dans l’appli Claude sur mobile.' : 'Le micro n’a pas démarré. Essaie une autre entrée dans les réglages.');
   }
-  // Beat visuel : l'hôte ne joue rien pendant le décompte et la prise, pour que le micro ne capte que la guitare
-  quiet(count) { return this.vis && (this.state === 'rec' || !!count && this.state === 'armed'); }
+  // Beat visuel : l'hôte ne joue rien pendant la prise. Le décompte reste sonore : c'est lui qui sert à mesurer le décalage
+  quiet() { return this.vis && this.state === 'rec'; }
   // appelé à chaque image pendant le décompte et la prise : b = position dans la mesure, en temps ; now et next = accords
   beat(b, p, now, next) {
     if (this.state !== 'armed' && this.state !== 'rec') return;
@@ -112,25 +133,41 @@ window.Looper = class {
     if (this.lat == null) return this.guess ?? .04;
     const n = this.ac && this.ac.outputLatency, d = n && this.latO ? n - this.latO : 0; return this.lat + (Math.abs(d) > .03 ? d : 0); // autre casque sur le même micro
   }
-  keep() { this.latO = this.ac && this.ac.outputLatency || 0; if (this.key != null) this.lats[this.key] = { v: this.lat, o: this.latO }; try { localStorage.setItem('looper.lats', JSON.stringify(this.lats)); } catch {} }
+  keep() { this.latO = this.ac && this.ac.outputLatency || 0; if (this.key != null) this.lats[this.key] = { v: this.lat, o: this.latO, m: this.man }; try { localStorage.setItem('looper.lats', JSON.stringify(this.lats)); } catch {} }
   setLat(s) { const was = this.latency(); this.layers.forEach(l => { l.e.lat ??= was; }); this.lat = s; this.keep(); if (this.key == null) try { localStorage.setItem('looper.lat', JSON.stringify(s)); } catch {} this.showLat(); }
   off(l) { return l.key == null || this.key == null || l.key === this.key ? Math.round(((l.e.lat ?? this.latency()) - this.latency()) * 1000) : 0; } // écart d'une prise avec le réglage actuel, en ms
-  showLat() { const m = Math.round(this.latency() * 1000); this.q('.ms').textContent = m + ' ms'; this.q('.lat').value = m; this.q('[data-a=refit]').hidden = !this.layers.some(l => Math.abs(this.off(l)) > 4); }
-  data(f, d) {
+  showLat() { const m = Math.round(this.latency() * 1000); this.q('.ms').textContent = m + (this.man ? ' ms, réglé à la main' : ' ms, automatique'); this.q('[data-a=auto]').hidden = !this.man; this.q('.lat').value = m; this.q('[data-a=refit]').hidden = !this.layers.some(l => Math.abs(this.off(l)) > 4); }
+  data(f, d, r) {
     let p = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > p) p = a; }
     this.peak = Math.max(p, this.peak * .85); this.q('.lvl i').style.width = Math.min(100, Math.sqrt(this.peak) * 100) + '%';
     this.q('.lvl').classList.toggle('hot', this.peak > .97);
-    this.chunks.push({ f, d }); this.last = f + d.length;
+    this.chunks.push({ f, d, r }); this.last = f + d.length;
     const sr = this.ac.sampleRate, c = this.cur;
     if (c) { const k = Math.floor((f - (c.T + c.lat) * sr) / (sr * .02)); if (k >= 0) c.pk[k] = Math.max(c.pk[k] || 0, p); }
     // on garde ce dont une prise en cours a besoin, sinon une seconde
-    const from = Math.min(c ? c.T * sr : Infinity, ...this.wait.map(w => w.T * sr), this.cal ? this.cal : Infinity, this.last) - sr;
+    if (c && !c.heard && this.last >= (c.T + .62) * sr) { c.heard = true; this.listen(c, c.T - 4, c.T); }
+    if (this.state === 'armed' || c) this.keepFrom = Math.max(0, (c ? c.T : this.last / sr) - 5) * sr; else if (!this.wait.length) this.keepFrom = null;
+    const from = Math.min(this.keepFrom ?? Infinity, c ? c.T * sr : Infinity, ...this.wait.map(w => w.T * sr), this.cal ? this.cal : Infinity, this.last) - sr;
     while (this.chunks.length && this.chunks[0].f + this.chunks[0].d.length < from) this.chunks.shift();
     for (const w of this.wait.slice()) if (this.last >= w.end) { this.wait.splice(this.wait.indexOf(w), 1); this.finish(w); }
   }
-  read(from, n) {
+  // Se reconnaît-on dans le micro entre a et b (secondes) ? Si oui, c.lat devient le vrai décalage de cette prise.
+  listen(c, a, b) {
+    if (this.man) return c.ok = true;
+    const sr = this.ac.sampleRate, q = Math.round(sr / 8000), rate = sr / q, i = Math.max(Math.round(a * sr), this.chunks[0].f), n = Math.round(b * sr) - i, m = n + Math.round(.6 * sr);
+    if (n < sr * .2) return false;
+    const thin = w => { const o = new Float32Array(Math.floor(w.length / q) - 4); for (let k = 0; k < o.length; k++) { let t = 0; for (let j = 0; j < 4 * q; j++) t += w[k * q + j] * (1 - Math.cos(2 * Math.PI * (j + .5) / (4 * q))); o[k] = t / (4 * q); } return o; };
+    const r = delay(thin(this.read(i, n, 'r')), thin(this.read(i, m)), rate, .58); this.heard = r;
+    if (!r || r.q < 6) return false;
+    c.lat = r.s; c.ok = true; this.setLat(r.s);
+    for (const l of this.layers) if (l.ok === false && l !== c.l && !this.wait.includes(l)) { // prises d'avant, calées au jugé
+      const o = this.off(l); l.ok = true; if (Math.abs(o) > 4) { l.e = { ...l.e, nudge: Math.max(-500, Math.min(500, l.e.nudge + o)), lat: r.s }; this.render(l); this.play(l); }
+    }
+    return true;
+  }
+  read(from, n, ch = 'd') {
     const o = new Float32Array(n);
-    for (const { f, d } of this.chunks) { const a = Math.max(from, f), b = Math.min(from + n, f + d.length); if (b > a) o.set(d.subarray(a - f, b - f), a - from); }
+    for (const { f, [ch]: d } of this.chunks) { const a = Math.max(from, f), b = Math.min(from + n, f + d.length); if (b > a) o.set(d.subarray(a - f, b - f), a - from); }
     return o;
   }
 
@@ -157,6 +194,7 @@ window.Looper = class {
   end(T) { // la prise en cours finit à T ; T peut être déjà passé
     const c = this.cur, sr = this.ac.sampleRate, n = Math.round((T - c.T) * sr), start = Math.round((c.T + c.lat) * sr);
     this.mark(); const l = { guard: this.vis && this.lat == null, key: this.key, e: { d: null, cuts: null, nudge: 0, lat: c.lat }, T: c.T, start, n, end: start + n, vol: 80, mute: false, name: 'Prise ' + (++this.num) };
+    l.ok = !!c.ok; if (!c.ok) l.end = Math.max(l.end, Math.round((T + .62) * sr)); // de quoi réessayer sur la prise elle-même
     this.cur = null; this.T = T; this.layers.push(l); this.fill(l); this.wait.push(l);
     const more = this.chain && this.layers.length < MAX;
     if (more) this.cur = { T, lat: this.latency(), pk: [] }; else this.state = 'idle';
@@ -191,8 +229,10 @@ window.Looper = class {
     l.max = m; if (!l.norm) l.norm = m > .002 ? Math.min(12, .6 / m) : 1; // le niveau ne bouge plus quand on retouche
   }
   finish(l) {
+    if (!l.ok) { const c = { l }; if (this.listen(c, l.T, Math.min(l.T + 5.4, l.T + l.n / this.ac.sampleRate))) { l.start = Math.round((l.T + c.lat) * this.ac.sampleRate); l.e.lat = c.lat; l.guard = false; l.ok = true; } }
     this.fill(l); if (!this.layers.includes(l)) return;
     this.gain(l); this.play(l, true); this.save(); this.draw();
+    if (!l.ok && this.lat == null) this.h.say('Je ne m’entends pas dans le micro, donc le calage est approximatif. Monte le son sans casque, ou choisis « Mesurer au casque » dans les réglages du micro.');
     if (l.max < .004) this.h.say('Cette prise est presque muette. Vérifie l’entrée dans les réglages du micro.');
   }
   gain(l) { if (l.g) l.g.gain.setTargetAtTime(l.mute ? 0 : (l.vol / 80) ** 1.6 * l.norm, this.h.open().currentTime, .01); }
@@ -232,6 +272,7 @@ window.Looper = class {
   act(a, i) {
     const L = this.layers, l = this.ed;
     if (a === 'wav') return this.wav();
+    if (a === 'auto') { this.man = false; this.keep(); return this.showLat(); }
     if (a === 'cal' || a === 'clap') return this.calibrate(a === 'clap');
     if (a === 'chain') { this.chain = !this.chain; return this.draw(); }
     if (a === 'ear' || a === 'eye') { this.vis = a === 'eye'; try { localStorage.setItem('looper.vis', this.vis ? '1' : '0'); } catch {} return this.draw(); }
@@ -362,7 +403,7 @@ window.Looper = class {
     for (let i = skip; i < N; i++) { const w = this.read(Math.round((t0 + i * P - pre) * sr), Math.round(len * sr)); let m = 0; for (const x of w) m = Math.max(m, Math.abs(x)); if (m < Math.max(.004, floor * (clap ? 2 : 3))) continue; r.push(w.findIndex(x => Math.abs(x) > m * .3) / sr - pre); }
     this.cal = null; r.sort((a, b) => a - b); const med = r[r.length >> 1], ok = r.filter(x => Math.abs(x - med) < (clap ? .045 : .006));
     if (ok.length < (clap ? 5 : 4)) return this.h.say(clap ? 'Tes claps sont trop irréguliers ou trop faibles. Recommence près du micro.' : 'Je n’entends pas assez les clics. Monte le son du haut-parleur, ou choisis « Mesurer au casque ».');
-    this.setLat(Math.max(0, clap ? ok.reduce((a, b) => a + b) / ok.length : med)); this.draw();
+    this.man = false; this.setLat(Math.max(0, clap ? ok.reduce((a, b) => a + b) / ok.length : med)); this.draw();
     this.h.say(`Décalage mesuré : ${Math.round(this.lat * 1000)} ms.` + (this.q('[data-a=refit]').hidden ? '' : ' Touche « Recaler mes prises » pour corriger celles déjà faites.'));
   }
 
@@ -395,7 +436,7 @@ window.Looper = class {
     if (st === 'idle' || st === 'open') { this.bt = null; this.q('.num').textContent = ''; }
     this.q('[data-a=ear]').setAttribute('aria-pressed', !this.vis); this.q('[data-a=eye]').setAttribute('aria-pressed', this.vis);
     this.q('.lbl').textContent = { idle: n ? 'Ajouter une prise' : 'Enregistrer', open: 'Micro…', armed: 'Prépare-toi', rec: this.h.free && this.h.free() ? 'Boucler' : 'Ça tourne' }[st]; b.dataset.st = st;
-    this.q('.hint').textContent = { idle: n ? (this.vis ? 'Les prises déjà faites s’entendent encore : mets-les sur Muet, ou prends un casque.' : this.lat == null ? 'Ta prise tombe à côté du beat ? Ouvre « Réglages du micro » et mesure le décalage.' : 'Touche le nom d’une prise pour la retoucher.') : this.vis ? 'Pas besoin de casque : pendant la prise, suis les temps sur le vinyle.' : 'Mets un casque : sinon le micro enregistre aussi le beat.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
+    this.q('.hint').textContent = { idle: n ? (this.vis ? 'Les prises déjà faites s’entendent encore : mets-les sur Muet, ou prends un casque.' : this.lat == null ? 'Calage approximatif : voir « Réglages du micro ».' : 'Touche le nom d’une prise pour la retoucher.') : this.vis ? 'Pas besoin de casque : 4 clics pour te lancer, puis suis les temps sur le vinyle.' : 'Sans casque, le micro enregistre aussi le beat. « Beat visuel » l’évite.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
     const f = document.activeElement, fk = f && this.q('.lays').contains(f) && f.dataset.a ? `[data-a=${f.dataset.a}][data-i="${f.dataset.i}"]` : '';
     this.q('.lays').innerHTML = this.layers.map((l, i) => `<div><b style="background:${COLS[i % 4]}"></b><button type="button" data-a="open" data-i="${i}" aria-expanded="${l === this.ed}" aria-label="Retoucher ${esc(l.name)}">${esc(l.name)}</button><input type="range" id="lp-v${i}" min="0" max="120" value="${l.vol}" data-vol="${i}" aria-label="Volume, ${esc(l.name)}"><button type="button" data-a="mute" data-i="${i}" aria-pressed="${l.mute}">Muet</button><button type="button" data-a="del" data-i="${i}" aria-label="Supprimer ${esc(l.name)}">Suppr.</button></div>`).join('');
     const dis = (a, x) => { this.q(`[data-a=${a}]`).disabled = x; }; const idle = st === 'idle' && !this.wait.length; dis('undo', !idle || !this.past.length); dis('redo', !idle || !this.futur.length); dis('wav', !n); dis('clear', !idle || !n); if (fk && this.q('.lays ' + fk)) this.q('.lays ' + fk).focus({ preventScroll: true }); this.q('[data-a=chain]').setAttribute('aria-pressed', this.chain);
