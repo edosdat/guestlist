@@ -121,3 +121,4 @@ section{margin-top:44px}
 .pdt{margin-top:14px}.pdt span{color:var(--dim);font-size:15px;margin-right:6px}
 @media(max-width:700px){.pdt span{width:100%}}
 .lp [hidden]{display:none}
+#saved b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}#saved small{display:block;font-size:14px;opacity:.8}#saved [data-ok]{background:var(--orange);color:var(--ink);font-weight:600}

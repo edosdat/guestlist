@@ -44,7 +44,7 @@ window.Looper = class {
       <div class="row">
         <button type="button" data-a="undo">Annuler</button><button type="button" data-a="redo">Rétablir</button>
         <button type="button" data-a="chain" aria-pressed="false">Enchaîner les prises</button>
-        <button type="button" data-a="wav">Télécharger en WAV</button><button type="button" data-a="clear">Tout effacer</button>
+        <button type="button" data-a="wav">Télécharger en WAV</button><button type="button" data-a="clear">Recommencer à zéro</button>
       </div>
       <details><summary>Réglages du micro</summary>
         <label class="lab">Entrée<br><select class="dev" id="lp-dev"><option value="">Micro par défaut</option></select></label>
@@ -288,7 +288,7 @@ window.Looper = class {
     if (a === 'undo') return this.go(this.past, this.futur);
     if (a === 'redo') return this.go(this.futur, this.past);
     if (a === 'del') { this.mark(); this.hush(L[i]); L.splice(i, 1); return this.sync(); }
-    if (a === 'clear') { this.mark(); L.forEach(x => this.hush(x)); this.layers = []; return this.sync(); }
+    if (a === 'clear') { this.mark(); L.forEach(x => this.hush(x)); this.layers = []; this.sync(); if (this.h.fresh) this.h.fresh(); return this.h.say('C’est reparti à zéro. « Annuler » ramène tes prises.'); }
     if (!l) return;
     if (a === 'soon' || a === 'late') {
       const v = Math.max(-500, Math.min(500, l.e.nudge + (a === 'soon' ? -5 : 5))); if (v === l.e.nudge) return;
@@ -421,12 +421,31 @@ window.Looper = class {
     const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
   db() { return new Promise((ok, no) => { const r = indexedDB.open('looper', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = no; }); }
-  async save() { try { const d = await this.db(); d.transaction('s', 'readwrite').objectStore('s').put({ num: this.num, len: this.h.save ? this.h.save() : null, l: this.layers.map(({ e, key, sr, vol, mute, name, norm }) => ({ d: e.d, cuts: e.cuts, nudge: e.nudge, trim: e.trim || null, lat: e.lat, key, sr, vol, mute, name, norm })) }, this.h.id); } catch {} }
+  async put(k, v) { const d = await this.db(); await new Promise((ok, no) => { const t = d.transaction('s', 'readwrite'), o = t.objectStore('s'); if (v) o.put(v, k); else o.delete(k); t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); }); d.close(); }
+  async get(k) { const d = await this.db(), r = await new Promise((ok, no) => { const q = d.transaction('s').objectStore('s').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); d.close(); return r; }
+  pack() { return { num: this.num, len: this.h.save ? this.h.save() : null, l: this.layers.map(({ e, key, sr, vol, mute, name, norm }) => ({ d: e.d, cuts: e.cuts, nudge: e.nudge, trim: e.trim || null, lat: e.lat, key, sr, vol, mute, name, norm })) }; }
+  unpack(r) { return r.l.map(({ d, cuts, nudge, trim, lat, ...l }) => { l.e = { d, cuts: cuts || null, nudge: nudge || 0, trim: trim || null, lat }; this.render(l); return l; }); }
+  async save() { try { await this.put(this.h.id, this.pack()); } catch {} }
+  // Boucles nommées : les prises vont dans IndexedDB, la liste et les réglages chez l'hôte
+  async keepAs(name) {
+    if (this.state !== 'idle' || this.wait.length) { this.h.say('Attends la fin de la prise.'); return false; }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); await this.put(this.h.id + ':' + name, this.pack()); return true; }
+    catch { this.h.say('Enregistrement impossible : le navigateur refuse ou manque de place. Télécharge ta boucle en WAV.'); return false; }
+  }
+  forget(name) { return this.put(this.h.id + ':' + name, null).catch(() => {}); }
+  // Remplace les prises par celles d'une boucle enregistrée ; before() remet les réglages de l'hôte
+  async openAs(name, before) {
+    let r; try { r = await this.get(this.h.id + ':' + name); } catch { this.h.say('Cette boucle n’a pas pu être lue.'); return false; }
+    if (this.state !== 'idle' || this.wait.length) { this.h.say('Attends la fin de la prise.'); return false; }
+    this.mark(); this.layers.forEach(l => this.hush(l)); this.layers = []; this.ed = this.r = null; before();
+    if (r && r.l.length && (!this.h.fits || this.h.fits(r.l[0].d.length / r.l[0].sr, r.len))) { this.layers = this.unpack(r); this.num = r.num; }
+    this.sync(); return true;
+  }
   async restore() {
     try {
-      const d = await this.db(), r = await new Promise(ok => { const q = d.transaction('s').objectStore('s').get(this.h.id); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
+      const r = await this.get(this.h.id);
       if (!r || !r.l.length || this.busy) return; if (this.h.fits && !this.h.fits(r.l[0].d.length / r.l[0].sr, r.len)) return;
-      this.num = r.num; this.layers = r.l.map(({ d, cuts, nudge, trim, lat, ...l }) => { l.e = { d, cuts: cuts || null, nudge: nudge || 0, trim: trim || null, lat }; this.render(l); return l; }); this.draw(); this.h.changed();
+      this.num = r.num; this.layers = this.unpack(r); this.draw(); this.h.changed();
     } catch {}
   }
 

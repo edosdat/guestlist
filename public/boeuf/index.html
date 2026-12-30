@@ -504,8 +504,11 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA/.tes
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&e.target.type!=='text'){e.preventDefault();e.shiftKey?step(futur,past):step(past,futur)}});
 addEventListener('keyup',e=>{if(e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault()});
 const store=()=>{try{localStorage.setItem('boeuf.mine',JSON.stringify(mine))}catch{}};
-$('sf').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim()||`${TON[S.mode][S.key]} ${S.prog||'ma grille'}, ${S.bpm}`;const s=JSON.parse(JSON.stringify(S)),i=mine.findIndex(m=>m.n===n);i<0?mine.unshift({n,s}):mine[i]={n,s};store();$('name').value='';draw()};
-pick('saved',d=>{if(d.l!=null)edit(()=>{load(JSON.parse(JSON.stringify(mine[d.l].s)));sel=-1;cur=0;if(!lp.busy)pos=0});else{mine.splice(d.x,1);store();draw()}});
+$('sf').onsubmit=async e=>{e.preventDefault();const n=$('name').value.trim()||`${TON[S.mode][S.key]} ${S.prog||'ma grille'}, ${S.bpm}`;const s=JSON.parse(JSON.stringify(S)),i=mine.findIndex(m=>m.n===n);if(!await lp.keepAs(n))return;i<0?mine.unshift({n,s}):mine[i]={n,s};store();$('name').value='';draw();say(`« ${n} » est enregistrée${lp.layers.length?', avec tes prises':''}.`)};
+pick('saved',async(d,b)=>{
+  if(d.l!=null){const m=mine[d.l];if(on)stop();await lp.openAs(m.n,()=>edit(()=>{load(JSON.parse(JSON.stringify(m.s)));sel=-1;cur=0}));return}
+  if(!d.ok){b.dataset.ok=1;b.textContent='Confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Supprimer'}},4000);return}
+  const[m]=mine.splice(d.x,1);store();draw();lp.forget(m.n)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on&&ac.state!=='running')ac.resume()});
 lp=new Looper($('looper'),{id:'boeuf',open:()=>(audio(),ac),out:()=>master,start:()=>S.ch.length?start():(say('Ajoute au moins un accord.'),false),playing:()=>on,say,changed(){},beats:()=>total()/4,fits:d=>Math.abs(d-secs())<.01});
 const h=window.claude&&window.claude.hot;
