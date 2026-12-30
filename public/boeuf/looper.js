@@ -2,12 +2,12 @@
    L'appli hôte appelle pass(T, durée) à chaque début de tour ; les prises sont calées sur cette horloge,
    latence compensée, puis rejouées à l'échantillon près. */
 {
-const COLS = ['#d9531e', '#e3a62f', '#58a884', '#f3e9d7'], MAX = 8, BINS = 360;
+const COLS = ['#d9531e', '#e3a62f', '#58a884', '#f3e9d7'], MAX = 8, BINS = 360, WH = 70, RH = 112; // hauteur de l'onde, et d'une ligne avec ses poignées
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
 window.Looper = class {
   // host : { id, open(), out(), start(), playing(), beats(), changed(), say(texte) }, et selon l'appli fits(durée, len), save(), regrid(mesures)
-  // Une prise : { e: { d, cuts, nudge }, d, ... }. e.d est le son capté, jamais modifié ; d est le rendu (découpes et décalage).
+  // Une prise : { e: { d, cuts, nudge, trim }, d, ... }. e.d est le son capté, jamais modifié ; d est le rendu (bords, découpes, décalage).
   constructor(root, host) {
     this.h = host; this.root = root; this.layers = []; this.past = []; this.futur = []; this.ed = null; this.r = null; this.fine = false; this.state = 'idle';
     this.chunks = []; this.last = 0; this.wait = []; this.peak = 0; this.chain = false; this.num = 0;
@@ -31,14 +31,16 @@ window.Looper = class {
     </div>
     <div class="ed" hidden>
       <div class="row"><strong class="edn"></strong><span class="eds" aria-live="polite"></span><button type="button" data-a="edx">Fermer</button></div>
-      <div class="edw"><canvas tabindex="0" aria-label="Forme d’onde. Flèches pour choisir un temps, Maj et flèches pour étendre."></canvas><i></i></div>
+      <div class="edw"><canvas tabindex="0" aria-label="Forme d’onde. Flèches pour choisir un temps, Maj et flèches pour étendre."></canvas><i></i>
+        <button type="button" class="hd" data-h="0" role="slider" aria-label="Début de la prise"></button><button type="button" class="hd" data-h="1" role="slider" aria-label="Fin de la prise"></button></div>
       <div class="row">
-        <button type="button" data-a="keep"></button><button type="button" data-a="cut"></button>
+        <span class="gl">Cette prise</span><button type="button" data-a="crop">Rogner à la sélection</button><button type="button" data-a="cut"></button><button type="button" data-a="full">Rendre les bords</button>
         <span class="row seg"><button type="button" data-a="beat">Par temps</button><button type="button" data-a="half">Par croche</button></span>
       </div>
-      <div class="row nud"><span>Calage de la prise</span><button type="button" data-a="soon">Plus tôt</button><output></output><button type="button" data-a="late">Plus tard</button></div>
+      <div class="row all"><span class="gl">Toute la boucle</span><button type="button" data-a="keep"></button><button type="button" data-a="drop"></button></div>
+      <div class="row nud"><span class="gl">Calage</span><button type="button" data-a="soon">Plus tôt</button><output></output><button type="button" data-a="late">Plus tard</button></div>
     </div></div>`;
-    this.wave = root.querySelector('.edw canvas'); this.bindWave();
+    this.wave = root.querySelector('.edw canvas'); this.bindWave(); this.bindGrips();
     this.q = s => root.querySelector(s);
     this.q('.rec').onclick = () => this.rec();
     root.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) this.act(b.dataset.a, +b.dataset.i); });
@@ -145,9 +147,14 @@ window.Looper = class {
     l.e.d = d; l.sr = sr; l.norm = 0; this.render(l);
   }
   render(l) { // applique découpes et décalage au son d'origine
-    const { d, cuts, nudge } = l.e, n = d.length; let o = d;
+    const { d, cuts, nudge, trim } = l.e, n = d.length; let o = d;
+    if (trim) { // crop : silence hors des poignées, avec un court fondu à chaque bord
+      const a = Math.round(trim[0] * n), b = Math.round(trim[1] * n), f = Math.round(l.sr * .006); o = new Float32Array(n); o.set(d.subarray(a, b), a);
+      if (a) for (let k = 1; k <= f && k <= a; k++) o[a - k] = d[a - k] * (1 - k / f);
+      if (b < n) for (let k = 1; k <= f && b - k >= a; k++) o[b - k] *= k / f; // avant la fin : l'attaque suivante ne passe pas
+    }
     if (cuts && cuts.some(x => x)) {
-      o = d.slice(); const f = Math.round(l.sr * .01), N = cuts.length;
+      if (o === d) o = d.slice(); const f = Math.round(l.sr * .01), N = cuts.length;
       for (let i = 0; i < N; i++) if (cuts[i]) {
         const a = Math.round(i * n / N), b = Math.round((i + 1) * n / N), pre = cuts[(i + N - 1) % N], post = cuts[(i + 1) % N];
         for (let k = a; k < b; k++) o[k] *= post ? 0 : Math.max(0, 1 - (b - k) / f);
@@ -217,21 +224,35 @@ window.Looper = class {
       const v = Math.max(-150, Math.min(150, l.e.nudge + (a === 'soon' ? -5 : 5))); if (v === l.e.nudge) return;
       this.mark('n' + L.indexOf(l)); l.e = { ...l.e, nudge: v }; this.render(l); return this.sync();
     }
+    if (a === 'full') return l.e.trim ? this.setTrim([0, 1]) : undefined;
     if (!this.r) return;
     if (a === 'cut') {
       const N = this.cells(), c = l.e.cuts && l.e.cuts.length === N ? l.e.cuts.slice() : new Uint8Array(N), back = this.erased();
       this.mark(); c.fill(back ? 0 : 1, this.r[0], this.r[1]); l.e = { ...l.e, cuts: c }; this.render(l); return this.sync();
     }
-    if (a === 'keep') {
-      const [p, q] = this.bars(), B = this.cells() / 8; if (q - p >= B) return;
-      this.mark();
-      for (const x of L) { // même coupe pour toutes, avec un raccord fondu
-        const at = Math.round(p * x.n / B), n = Math.round((q - p) * x.n / B), d = x.d.slice(at, at + n), f = Math.round(x.sr * .012);
-        for (let k = 0; k < f; k++) { const g = k / f * Math.PI / 2; d[n - f + k] = d[n - f + k] * Math.cos(g) + x.d[(at - f + k + x.n) % x.n] * Math.sin(g); }
-        x.e = { d, cuts: null, nudge: 0 }; this.render(x);
-      }
-      this.r = null; this.h.regrid(q - p); this.sync(); this.h.say(`Boucle réduite à ${q - p} mesure${q - p > 1 ? 's' : ''}.`);
+    if (a === 'crop') {
+      const N = this.cells(), v = this.shiftOf(l), t = [this.r[0] / N, this.r[1] / N]; this.setTrim([t[0] ? t[0] - v : 0, t[1] < 1 ? t[1] - v : 1]); this.r = null; return this.edit();
     }
+    if (a === 'keep' || a === 'drop') {
+      const [p, q] = this.bars(), B = this.cells() / 8, n = a === 'keep' ? q - p : B - q + p; if (q - p >= B) return;
+      this.mark(); this.splice(a === 'keep' ? [[p, q]] : [[0, p], [q, B]].filter(x => x[1] > x[0]), B);
+      this.r = null; this.h.regrid(n); this.sync(); this.h.say(`La boucle fait maintenant ${n} mesure${n > 1 ? 's' : ''}.`);
+    }
+  }
+  splice(segs, B) { // garde ces mesures dans toutes les prises ; chaque raccord est fondu avec ce qui précède la suite
+    for (const x of this.layers) {
+      const f = Math.round(x.sr * .012), S = segs.map(g => g.map(v => Math.round(v * x.n / B))), d = new Float32Array(S.reduce((t, g) => t + g[1] - g[0], 0)); let w = 0;
+      S.forEach(([a, b], i) => {
+        d.set(x.d.subarray(a, b), w); w += b - a; const nx = S[(i + 1) % S.length][0];
+        if (nx % x.n !== b % x.n) for (let k = 0; k < f; k++) { const g = k / f * Math.PI / 2; d[w - f + k] = d[w - f + k] * Math.cos(g) + x.d[(nx - f + k + x.n) % x.n] * Math.sin(g); }
+      });
+      x.e = { d, cuts: null, nudge: 0, trim: null }; this.render(x);
+    }
+  }
+  shiftOf(l) { return l.e.nudge / 1000 * l.sr / l.n; } // le décalage, en fraction de boucle
+  setTrim(t) {
+    const l = this.ed, a = Math.max(0, Math.min(1, t[0])), b = Math.max(0, Math.min(1, t[1]));
+    this.mark(); l.e = { ...l.e, trim: a <= 0 && b >= 1 ? null : [a, b] }; this.render(l); this.sync();
   }
 
   /* ----- Retouche : une case = une croche ----- */
@@ -251,26 +272,47 @@ window.Looper = class {
       const u = this.fine ? 1 : 2; this.cur1 = this.r ? Math.max(0, Math.min(this.cells() - 1, this.cur1 + k * u)) : 0; if (!e.shiftKey || !this.r) this.cur0 = this.cur1; pick(this.cur0, this.cur1);
     };
   }
+  bindGrips() { // poignées du crop : libres, sans aimant
+    const w = this.wave;
+    for (const g of this.root.querySelectorAll('.hd')) {
+      const i = +g.dataset.h; let on = false, dx = 0;
+      const pos = e => { const b = w.getBoundingClientRect(), row = Math.max(0, Math.min(this.rows - 1, Math.floor((e.clientY - b.top) / RH))), x = Math.max(0, Math.min(1, (e.clientX - dx - b.left) / b.width)); return Math.min(1, (row + x) * this.per / this.cells()); };
+      const lim = v => { const o = this.drag[1 - i], m = .03 * this.ed.sr / this.ed.n; return i ? Math.max(o + m, v) : Math.min(o - m, v); };
+      const end = () => { on = false; const t = this.drag; this.drag = null; return t; };
+      g.onpointerdown = e => { if (e.button) return; if (this.state !== 'idle' || this.wait.length) return this.h.say('Attends la fin de la prise.'); on = true; this.drag = this.edges(); const b = g.getBoundingClientRect(); dx = e.clientX - (b.left + b.width / 2); g.setPointerCapture(e.pointerId); };
+      g.onpointermove = e => { if (!on) return; const v = lim(pos(e)); this.drag[i] = v; this.edit(); };
+      g.onpointerup = () => { if (on) this.commit(end()); };
+      g.onpointercancel = () => { if (on) { end(); this.edit(); } };
+      g.onkeydown = e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!k || this.state !== 'idle' || this.wait.length) return; e.preventDefault(); this.drag = this.edges(); this.drag[i] = Math.max(0, Math.min(1, lim(this.drag[i] + k * .01 * this.ed.sr / this.ed.n))); this.commit(end()); };
+    }
+  }
+  edges() { const l = this.ed, t = l.e.trim, v = this.shiftOf(l); return t ? [t[0] ? Math.max(0, t[0] + v) : 0, t[1] < 1 ? Math.min(1, t[1] + v) : 1] : [0, 1]; }
+  commit(t) { const v = this.shiftOf(this.ed), o = this.edges(); if (t[0] === o[0] && t[1] === o[1]) return this.edit(); this.setTrim([t[0] > 0 ? t[0] - v : 0, t[1] < 1 ? t[1] - v : 1]); }
   edit() { // dessine la prise ouverte, quatre ou huit mesures par ligne
     const box = this.q('.ed'), l = this.ed; box.hidden = !l; if (!l || !l.d) return;
     const N = this.cells(), w = this.wave.clientWidth; if (!w || !N) return;
-    const per = this.per = Math.min(N, w < 620 ? 32 : 64), rows = this.rows = Math.ceil(N / per), H = 76, k = Math.min(2, devicePixelRatio || 1), x = this.wave.getContext('2d');
+    const per = this.per = Math.min(N, w < 620 ? 32 : 64), rows = this.rows = Math.ceil(N / per), H = RH, k = Math.min(2, devicePixelRatio || 1), x = this.wave.getContext('2d');
     this.wave.style.height = rows * H + 'px'; this.wave.width = Math.round(w * k); this.wave.height = Math.round(rows * H * k); x.setTransform(k, 0, 0, k, 0, 0);
     const cw = w / per, sub = Math.max(2, Math.floor(cw / 3)), M = N * sub;
     if (!l.wp || l.wp.length !== M) { l.wp = new Float32Array(M); for (let i = 0; i < l.n; i++) { const a = Math.abs(l.d[i]), b = Math.floor(i / l.n * M); if (a > l.wp[b]) l.wp[b] = a; } }
     const col = COLS[this.layers.indexOf(l) % 4], cuts = l.e.cuts && l.e.cuts.length === N ? l.e.cuts : null;
     for (let i = 0; i < N; i++) {
       const X = i % per * cw, Y = Math.floor(i / per) * H, s = this.r && i >= this.r[0] && i < this.r[1];
-      x.fillStyle = s ? '#54463c' : i >> 3 & 1 ? '#1c1613' : '#0f0c0a'; x.fillRect(X, Y, cw + .5, H - 6);
-      if (i % 2 === 0 || this.fine) { x.fillStyle = i % 8 ? '#3a302a' : '#c9bda8'; x.fillRect(X, Y, 1, H - 6); }
-      x.fillStyle = col; for (let j = 0; j < sub; j++) { const v = Math.max(.02, Math.min(1, l.wp[i * sub + j] / (l.max || 1))) * (H - 26) / 2; x.fillRect(X + j * cw / sub, Y + H / 2 + 5 - v, Math.max(1, cw / sub - 1), v * 2); }
-      if (cuts && cuts[i]) { x.strokeStyle = '#c9bda8'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X + 3, Y + H / 2 + 5); x.lineTo(X + cw - 3, Y + H / 2 + 5); x.stroke(); }
+      x.fillStyle = s ? '#54463c' : i >> 3 & 1 ? '#1c1613' : '#0f0c0a'; x.fillRect(X, Y, cw + .5, WH);
+      if (i % 2 === 0 || this.fine) { x.fillStyle = i % 8 ? '#3a302a' : '#c9bda8'; x.fillRect(X, Y, 1, WH); }
+      x.fillStyle = col; for (let j = 0; j < sub; j++) { const v = Math.max(.02, Math.min(1, l.wp[i * sub + j] / (l.max || 1))) * (WH - 20) / 2; x.fillRect(X + j * cw / sub, Y + WH / 2 + 5 - v, Math.max(1, cw / sub - 1), v * 2); }
+      if (cuts && cuts[i]) { x.strokeStyle = '#c9bda8'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X + 3, Y + WH / 2 + 5); x.lineTo(X + cw - 3, Y + WH / 2 + 5); x.stroke(); }
       if (i % 8 === 0) { x.fillStyle = '#c9bda8'; x.font = '600 13px "DM Sans",sans-serif'; x.fillText(i / 8 + 1, X + 5, Y + 14); }
     }
+    const E = this.drag || this.edges(), px = (v, end) => { let c = v * N / per, row = Math.min(rows - 1, Math.floor(c)); if (end && c === row && row) row--; return [(c - row) * w, row]; };
+    x.fillStyle = 'rgba(20,17,16,.78)'; const [ax, ar] = px(E[0]), [bx, br] = px(E[1], 1), last = (N - (rows - 1) * per) * cw;
+    for (let y = 0; y < rows; y++) { const W = y === rows - 1 ? last : w; if (y < ar) x.fillRect(0, y * H, W, WH); if (y === ar) x.fillRect(0, y * H, ax, WH); if (y > br) x.fillRect(0, y * H, W, WH); if (y === br) x.fillRect(bx, y * H, W - bx, WH); }
+    x.fillStyle = '#f3e9d7'; for (const [X, y] of [[ax, ar], [bx, br]]) x.fillRect(Math.max(0, Math.min(w - 3, X - 1.5)), y * H, 3, WH);
+    const dur = l.n / l.sr; this.root.querySelectorAll('.hd').forEach((g, i) => { const [X, y] = i ? [bx, br] : [ax, ar]; g.style.transform = `translate(${X - 22}px,${y * RH + WH}px)`; g.setAttribute('aria-valuemin', 0); g.setAttribute('aria-valuemax', dur.toFixed(2)); g.setAttribute('aria-valuenow', (E[i] * dur).toFixed(2)); g.setAttribute('aria-valuetext', `${(E[i] * dur).toFixed(2)} secondes`); });
     this.q('.edn').textContent = l.name;
-    const B = N / 8, at = c => `mesure ${(c >> 3) + 1}, temps ${(c % 8 >> 1) + 1}${this.fine && c % 2 ? ' et demi' : ''}`, b = this.r && this.bars(), kp = this.q('[data-a=keep]'), ct = this.q('[data-a=cut]');
-    this.q('.eds').textContent = this.r ? (this.r[1] - this.r[0] <= (this.fine ? 1 : 2) ? at(this.r[0]).replace('m', 'M') : `De ${at(this.r[0])}, à ${at(this.r[1] - 1)}`) : 'Glisse sur la prise pour choisir un morceau.';
-    kp.hidden = !this.h.regrid; kp.disabled = !b || b[1] - b[0] >= B; kp.textContent = !b ? 'Garder ces mesures' : b[1] - b[0] === 1 ? `Garder la mesure ${b[1]}` : `Garder les mesures ${b[0] + 1} à ${b[1]}`;
+    const B = N / 8, at = c => `mesure ${(c >> 3) + 1}, temps ${(c % 8 >> 1) + 1}${this.fine && c % 2 ? ' et demi' : ''}`, b = this.r && this.bars(), kp = this.q('[data-a=keep]'), dp = this.q('[data-a=drop]'), ct = this.q('[data-a=cut]');
+    this.q('.eds').textContent = this.r ? (this.r[1] - this.r[0] <= (this.fine ? 1 : 2) ? at(this.r[0]).replace('m', 'M') : `De ${at(this.r[0])}, à ${at(this.r[1] - 1)}`) : 'Tire les poignées pour cropper, ou glisse sur l’onde pour choisir un morceau.';
+    this.q('.all').hidden = !this.h.regrid; dp.disabled = !b || b[1] - b[0] >= B; dp.textContent = !b ? 'Supprimer ces mesures' : b[1] - b[0] === 1 ? `Supprimer la mesure ${b[1]}` : `Supprimer les mesures ${b[0] + 1} à ${b[1]}`; this.q('[data-a=crop]').disabled = !this.r; this.q('[data-a=full]').hidden = !l.e.trim; kp.disabled = !b || b[1] - b[0] >= B; kp.textContent = !b ? 'Garder ces mesures' : b[1] - b[0] === 1 ? `Garder la mesure ${b[1]}` : `Garder les mesures ${b[0] + 1} à ${b[1]}`;
     ct.disabled = !this.r; ct.textContent = this.r && this.erased() ? 'Remettre ce morceau' : 'Effacer ce morceau';
     this.q('[data-a=beat]').setAttribute('aria-pressed', !this.fine); this.q('[data-a=half]').setAttribute('aria-pressed', this.fine);
     const v = l.e.nudge; this.q('.nud output').textContent = v ? `${Math.abs(v)} ms plus ${v < 0 ? 'tôt' : 'tard'}` : 'd’origine';
@@ -306,12 +348,12 @@ window.Looper = class {
     const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
   db() { return new Promise((ok, no) => { const r = indexedDB.open('looper', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = no; }); }
-  async save() { try { const d = await this.db(); d.transaction('s', 'readwrite').objectStore('s').put({ num: this.num, len: this.h.save ? this.h.save() : null, l: this.layers.map(({ e, sr, vol, mute, name, norm }) => ({ d: e.d, cuts: e.cuts, nudge: e.nudge, sr, vol, mute, name, norm })) }, this.h.id); } catch {} }
+  async save() { try { const d = await this.db(); d.transaction('s', 'readwrite').objectStore('s').put({ num: this.num, len: this.h.save ? this.h.save() : null, l: this.layers.map(({ e, sr, vol, mute, name, norm }) => ({ d: e.d, cuts: e.cuts, nudge: e.nudge, trim: e.trim || null, sr, vol, mute, name, norm })) }, this.h.id); } catch {} }
   async restore() {
     try {
       const d = await this.db(), r = await new Promise(ok => { const q = d.transaction('s').objectStore('s').get(this.h.id); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
       if (!r || !r.l.length || this.busy) return; if (this.h.fits && !this.h.fits(r.l[0].d.length / r.l[0].sr, r.len)) return;
-      this.num = r.num; this.layers = r.l.map(({ d, cuts, nudge, ...l }) => { l.e = { d, cuts: cuts || null, nudge: nudge || 0 }; this.render(l); return l; }); this.draw(); this.h.changed();
+      this.num = r.num; this.layers = r.l.map(({ d, cuts, nudge, trim, ...l }) => { l.e = { d, cuts: cuts || null, nudge: nudge || 0, trim: trim || null }; this.render(l); return l; }); this.draw(); this.h.changed();
     } catch {}
   }
 
@@ -326,7 +368,7 @@ window.Looper = class {
     this.showLat(); this.disc(); this.edit();
   }
   disc(p) { // le vinyle : chaque prise est un sillon
-    if (this.ed && this.rows) { const m = this.q('.edw i'), c = (p ?? -1) * this.cells(); m.hidden = p == null; if (p != null) m.style.transform = `translate(${c % this.per / this.per * this.wave.clientWidth}px,${Math.floor(c / this.per) * 76}px)`; }
+    if (this.ed && this.rows) { const m = this.q('.edw i'), c = (p ?? -1) * this.cells(); m.hidden = p == null; if (p != null) m.style.transform = `translate(${c % this.per / this.per * this.wave.clientWidth}px,${Math.floor(c / this.per) * RH}px)`; }
     const w = this.cv.clientWidth; if (!w) return; const r = Math.min(2, devicePixelRatio || 1), W = Math.round(w * r), x = this.cv.getContext('2d');
     if (this.cv.width !== W) this.cv.width = this.cv.height = W;
     x.setTransform(W / 400, 0, 0, W / 400, 0, 0); x.clearRect(0, 0, 400, 400); x.translate(200, 200);

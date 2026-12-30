@@ -107,8 +107,12 @@ section{margin-top:44px}
 .ed[hidden],.ed [hidden]{display:none}
 .ed button{background:var(--ink)}.ed button[aria-pressed=true]{background:var(--cream)}
 .edn{font:900 24px/1 var(--display)}.eds{color:var(--dim);flex:1 1 200px;padding-left:8px}
-.edw{position:relative;margin:10px 0;overflow:hidden}
+.edw{position:relative;margin:10px 0 2px}
+.ed .hd,.ed .hd:hover{position:absolute;left:0;top:0;width:44px;height:36px;min-height:0;padding:0;background:none;border-radius:8px;touch-action:none;cursor:ew-resize}
+.hd::before{content:"";position:absolute;left:8px;right:8px;top:0;bottom:4px;border-radius:0 0 9px 9px;background:var(--cream)}
+.hd::after{content:"";position:absolute;left:18px;width:8px;top:9px;height:13px;border-inline:2px solid var(--ink)}
+.gl{color:var(--dim);font-size:15px;min-width:7.2em}.all{margin-top:8px}
 .edw canvas{display:block;width:100%;cursor:text;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .edw i{position:absolute;left:0;top:0;width:3px;height:70px;background:var(--cream);pointer-events:none}
 .seg{margin-left:auto}.nud{margin-top:10px}.nud output{min-width:9.5em;text-align:center}
-@media(max-width:700px){.seg{margin-left:0}.lays div{gap:6px}.nud>span{width:100%}.nud{gap:4px}.nud output{min-width:0;flex:1;font-size:15px}}
+@media(max-width:700px){.seg{margin-left:0}.ed .gl{width:100%}.lays div{gap:6px}.nud{gap:4px}.nud output{min-width:0;flex:1;font-size:15px}}
