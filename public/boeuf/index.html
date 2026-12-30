@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Le bœuf</title>
-<meta name="claude:search" content="Appli de boucles d'accords pour s'entraîner à improviser. On choisit une tonalité, un tempo et une grille (II-V-I, blues, anatole, funk), on enrichit les accords en 9e ou 13e, on ajoute basse et batterie, puis on joue par-dessus. Un clavier et un manche de guitare montrent les notes de chaque accord. On peut enregistrer sa guitare au micro, en boucle par-dessus la grille. Fond noir, gros blocs verts, moutarde et orange. Looper, backing track, play-along.">
+<meta name="claude:search" content="Appli de boucles d'accords pour s'entraîner à improviser. On choisit une tonalité, un tempo et une grille (II-V-I, blues, anatole, funk), on enrichit les accords en 9e ou 13e, on ajoute basse et batterie, puis on joue par-dessus. Un clavier et un manche de guitare montrent les notes de chaque accord. L'appli montre les notes de l'accord, la gamme à jouer, les tensions et les notes qui mènent à l'accord suivant. On peut enregistrer sa guitare au micro, en boucle par-dessus la grille. Fond noir, gros blocs verts, moutarde et orange. Looper, backing track, play-along.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Fraunces:SOFT,wght@100,900&display=swap">
@@ -25,6 +25,17 @@
   <span id="len" style="--c:transparent"></span>
  </div>
  <div id="edit" hidden></div>
+
+ <section id="play-on" style="margin-top:28px">
+  <h2>Quoi jouer</h2>
+  <div class="row" id="view"></div>
+  <div class="now"><strong id="nowc"></strong><span id="nows"></span></div>
+  <div id="notes"></div>
+  <div id="lead"></div>
+  <svg id="kb" viewBox="0 0 870 120" role="img" aria-label="Notes jouées au clavier"></svg>
+  <div class="scroll" tabindex="0" aria-label="Manche de guitare" style="margin-top:14px"><svg id="neck" viewBox="0 0 900 230" role="img" aria-label="Notes sur le manche de guitare"></svg></div>
+  <div class="legend" id="rl"></div>
+ </section>
 
  <section>
   <h2>Enrichir toute la grille</h2>
@@ -58,14 +69,6 @@
     <div class="lab">Volumes</div><div class="mix" id="mix"></div>
    </div>
   </div>
- </section>
-
- <section>
-  <h2>Sous les doigts</h2>
-  <div class="now"><strong id="nowc"></strong><span id="nows"></span></div>
-  <svg id="kb" viewBox="0 0 870 120" role="img" aria-label="Notes jouées au clavier"></svg>
-  <div class="row" id="view" style="margin:18px 0 10px"></div>
-  <div class="scroll" tabindex="0" aria-label="Manche de guitare"><svg id="neck" viewBox="0 0 900 230" role="img" aria-label="Notes sur le manche de guitare"></svg></div>
  </section>
 
  <section>
@@ -195,13 +198,13 @@ function scale(c,nx){ // gamme conseillée
   if(q==='7♯9')return g('blues mineure et tierce majeure',[0,3,4,5,6,7,10]);
   if(q.includes('♯11')&&c.f!=='maj')return g('lydien ♭7',[0,2,4,6,7,9,10]);
   if(c.f==='domm')return g('phrygien dominant',[0,1,4,5,7,8,10]);
-  if(c.f==='dom'||c.f==='blu')return c.d===1||(c.d===8&&S.mode==='min')?g('lydien ♭7',[0,2,4,6,7,9,10]):g('mixolydien',M.mix);
+  if(c.f==='dom'||c.f==='blu')return !Q[q].n.includes(17)&&(c.d===1||(c.d===8&&S.mode==='min'))?g('lydien ♭7',[0,2,4,6,7,9,10]):g('mixolydien',M.mix);
   if(c.f==='minM')return g('mineure mélodique',[0,2,3,5,7,9,11]);
   if(c.f==='min'){
     if(q==='m13')return g('dorien',M.dor);
-    if(S.mode==='maj'&&c.d===4)return g('phrygien',M.phr);
+    if(S.mode==='maj'&&c.d===4)return Q[q].n.includes(14)?g('éolien',M.aeo):g('phrygien',M.phr); // la 9e de l'accord exclut le phrygien
     if(S.mode==='maj'&&c.d===9)return g('éolien',M.aeo);
-    if(S.mode==='min'&&c.d===0&&!S.ch.some(x=>x.d===5&&x.f==='blu')&&S.ch.length>4)return g('éolien',M.aeo);
+    if(S.mode==='min'&&(c.d===0||c.d===5)&&S.ch.some(x=>x.d===8||(x.d===2&&x.f==='hdim')))return c.d?g('dorien',M.dor):g('éolien',M.aeo); // le ♭6 est dans la grille
     return g('dorien',M.dor)}
   if(q.includes('♯11')||(S.mode==='maj'?[1,3,5,8,10]:[1,8]).includes(c.d))return g('lydien',M.lyd);
   return g('majeure (ionien)',M.ion);
@@ -210,6 +213,39 @@ function letterFor(c,iv){ // degré de lettre d'un intervalle dans l'accord
   const n=Q[c.q].n,i=mod(iv,12),has=x=>n.some(k=>mod(k,12)===x);
   if(i===3&&(has(4)))return 1; if(i===6&&(has(7)||(has(4)&&!c.q.includes('♭5'))))return 3; if(i===8&&/♯5|aug/.test(c.q))return 4; if(i===9&&c.q==='dim7')return 6;
   return[0,1,1,2,2,3,4,4,5,5,6,6][i];
+}
+
+const noteOf=(c,i)=>spell(rootOf(c.d).l+letterFor(c,i),S.key+c.d+i).s;
+// Rôle d'une note (intervalle i) sur un accord : root, guide (tierce, septième), fifth, tens (tension), pass (passage)
+function core(c){
+  const n=Q[c.q].n,h=x=>n.some(k=>k%12===x),q=c.q;
+  return{h,third:h(4)?4:h(3)?3:h(5)?5:h(2)?2:-1,fifth:h(7)?7:/♭5|dim/.test(q)?6:/♯5|aug/.test(q)?8:7,sev:h(10)?10:h(11)?11:h(9)&&/6|dim7/.test(q)?9:-1};
+}
+function role(c,i){
+  i=mod(i,12);const k=core(c),dom=['dom','domm','blu'].includes(c.f),T=['','♭9','9e','♯9','11e','11e','♯11','','♭13','13e','♭7','7M'];
+  if(i===0)return['root','fondamentale'];
+  if(i===k.third)return['guide',{5:'quarte',2:'seconde'}[i]||(i===4?'tierce majeure':'tierce mineure')];
+  if(i===k.sev)return['guide',i===9?(c.q==='dim7'?'7e diminuée':'sixte'):i===11?'7e majeure':'7e'];
+  if(i===k.fifth&&(k.h(i)||i===7))return['fifth',{6:'♭5',7:'quinte',8:'♯5'}[i]];
+  if(k.h(i))return['tens',T[i]];
+  if(i===4)return['pass','tierce majeure'];
+  if(i===3&&!dom)return['pass','note bleue'];
+  if((i===10||i===11)&&k.sev>0)return['pass',T[i]];
+  const above=[0,k.third,k.fifth].some(x=>x>=0&&mod(i-x,12)===1);
+  return[above&&!(dom&&(i===1||i===8))?'pass':'tens',T[i]];
+}
+const RC={root:'#f3e9d7',guide:'#e3a62f',fifth:'#9c8a76',tens:'#d9531e',pass:'#141110'};
+// Les notes de c qui mènent le mieux à l'accord suivant : demi-ton vers sa tierce ou sa septième, note commune, puis ton
+function leads(c,i){
+  let j=i,k=0,wrap=false;do{j++;k++;if(j>=S.ch.length){j=0;wrap=true}}while(k<S.ch.length&&S.ch[j].d===c.d&&S.ch[j].q===c.q&&!(wrap&&S.auto));
+  const nx=S.ch[j],up=wrap?S.auto:0;if(nx.d===c.d&&nx.q===c.q&&!up)return null;
+  const home=S.key,at=f=>{S.key=mod(home+up,12);const v=f();S.key=home;return v},base=mod(home+c.d,12),nb=mod(home+up+nx.d,12);
+  const src=[...new Set(scale(c).s.concat(Q[c.q].n.map(x=>x%12)))].map(x=>({i:x,pc:mod(base+x,12),r:role(c,x)[0]})).filter(x=>x.r!=='pass');
+  const K=core(nx),out=[],used=new Set(),add=(s,g,d)=>{used.add(s.pc);out.push({pc:s.pc,from:noteOf(c,s.i),to:at(()=>noteOf(nx,g)),what:role(nx,g)[1],d})};
+  for(const g of[K.third,K.sev>=0?K.sev:0]){if(g<0)continue;const t=mod(nb+g,12);
+    const b=src.map(s=>({s,d:mod(t-s.pc+6,12)-6})).filter(x=>Math.abs(x.d)<3&&!used.has(x.s.pc)).map(x=>({...x,v:Math.abs(x.d)===1?(x.s.r==='tens'||x.s.r==='guide'?0:1):x.d?3:2})).sort((a,b)=>a.v-b.v||a.d-b.d)[0];if(b)add(b.s,g,b.d)}
+  for(const s of src){if(out.length>2)break;if(s.r!=='tens'||used.has(s.pc))continue;const g=Q[nx.q].n.map(x=>x%12).find(x=>mod(nb+x-s.pc,12)===11);if(g!=null&&!out.some(o=>o.to===at(()=>noteOf(nx,g))))add(s,g,-1)}
+  return{name:at(()=>nameOf(nx).join('')),out};
 }
 
 /* ---------- Voicings : enchaînement au plus proche ---------- */
@@ -276,7 +312,7 @@ function draw(){
   voicings();keep();
   $('keys').innerHTML=TON[S.mode].map((t,i)=>btn(`data-v="${i}"`,(S.lang==='fr'?FR[LET.indexOf(t[0])]:t[0])+t.slice(1),S.key===i)).join('');
   chips('mode',[['maj','Majeur'],['min','Mineur']],'mode');
-  $('grid').innerHTML=S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${roman(c)}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>';
+  $('grid').innerHTML=S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${c.b>1?`<em>${Q[c.q].n.map(i=>noteOf(c,i)).join(' ')}</em>`:''}${roman(c)}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>';
   const T=total()/4,m=Math.floor(T/4),r=T%4;$('len').textContent=`${m} mesure${m>1?'s':''}${r?` et ${r} temps`:''}`;
   drawEdit();
   $('lvl').innerHTML=LV.map((t,i)=>btn(`data-v="${i}"`,t,S.lvl===i)).join('');
@@ -288,7 +324,7 @@ function draw(){
   chips('comp',Object.entries(COMP).map(([k,v])=>[k,v[0]]),'comp');
   chips('voi',[['jazz','Serré'],['ouvert','Ouvert'],['plein','Complet']],'voi');
   chips('bass',Object.entries(BASS),'bass');
-  chips('view',[['gamme','Gamme de l’accord'],['arpege','Arpège'],['penta','Pentatonique'],['blues','Gamme blues']],'view');
+  chips('view',[['arpege','Notes de l’accord'],['gamme','Gamme et notes fortes'],['penta','Pentatonique'],['blues','Gamme blues']],'view');
   chips('unit',[[8,'les croches'],[16,'les doubles']],'u');
   chips('auto',[[0,'Garder la tonalité'],[1,'Monter d’un demi-ton'],[5,'Monter d’une quarte'],[10,'Descendre d’un ton']],'auto');
   chips('count',[[true,'Décompte de 4 temps'],[false,'Départ direct']],'count');
@@ -311,27 +347,34 @@ function drawEdit(){
 const WH=[0,2,4,5,7,9,11];
 function fingers(){
   const c=S.ch[cur];const kb=[],bk=[];let x=0;const on=new Set(c?V[cur]:[]),w=30;
+  const RK={...RC,root:'#58a884'}; // sur les touches blanches, la fondamentale crème ne se verrait pas
   const pcr=c?mod(S.key+c.d,12):-1,nm=m=>c?spell(rootOf(c.d).l+letterFor(c,m-pcr),m).s:'';
-  for(let m=36;m<=84;m++){const wh=WH.includes(m%12),hit=on.has(m),f=hit?(mod(m,12)===pcr?'var(--orange)':'var(--mustard)'):wh?'var(--cream)':'var(--ink)';
+  for(let m=36;m<=84;m++){const wh=WH.includes(m%12),hit=on.has(m),f=hit?RK[role(c,m-pcr)[0]]:wh?'var(--cream)':'var(--ink)';
     if(wh){kb.push(`<rect x="${x+1}" y="0" width="${w-2}" height="118" rx="4" fill="${f}"/>`+(hit?`<text x="${x+w/2}" y="108" text-anchor="middle" font-size="14" font-weight="600" fill="#141110">${nm(m)}</text>`:''));x+=w}
     else bk.push(`<rect x="${x-9}" y="-2" width="18" height="74" rx="3" fill="${f}" stroke="#141110" stroke-width="2"/>`+(hit?`<text x="${x}" y="62" text-anchor="middle" font-size="11" font-weight="600" fill="#141110">${nm(m)}</text>`:''))}
   $('kb').innerHTML=kb.join('')+bk.join('');
-  const N=$('neck');if(!c){N.innerHTML='';$('nowc').textContent='';$('nows').textContent='';return}
+  const N=$('neck');if(!c){N.innerHTML='';$('nowc').textContent=$('nows').textContent=$('notes').textContent=$('lead').textContent=$('rl').textContent='';return}
   $('nowc').innerHTML=label(c);
   const sc=scale(c),kn=spell(tonL(),S.key).s;let set,base=pcr,txt,L;
   if(S.view==='gamme'){set=sc.s;txt=`Gamme : ${rootOf(c.d).s} ${sc.n}`}
-  else if(S.view==='arpege'){set=Q[c.q].n.map(i=>i%12);txt='Notes de l’accord'}
+  else if(S.view==='arpege'){set=Q[c.q].n.map(i=>i%12);txt='Notes de l’accord, de la fondamentale aux tensions'}
   else{base=S.key;const mi=S.view==='blues'||S.mode==='min';set=S.view==='blues'?[0,3,5,6,7,10]:mi?[0,3,5,7,10]:[0,2,4,7,9];txt=S.view==='blues'?`${kn} blues, sur toute la grille`:`${kn} pentatonique ${mi?'mineure':'majeure'}, sur toute la grille`}
   $('nows').textContent=txt;
-  const ct=new Set(Q[c.q].n.map(i=>mod(pcr+i,12))),fw=66,X=f=>f?44+(f-.5)*fw:22,Y=s=>18+s*34;
+  const NM=i=>(S.view==='penta'||S.view==='blues')?spell(tonL()+(i===6?4:STEP[i]),base+i).s:noteOf(c,i),list=S.view==='arpege'?Q[c.q].n:set;
+  const L2=S.view==='gamme'?leads(c,cur):null,hot=new Set(L2?L2.out.map(o=>o.pc):[]);
+  $('notes').innerHTML=list.map(i=>{const pc=mod(base+i,12),[k,t]=role(c,pc-pcr);return`<div class="${k}${hot.has(pc)?' hot':''}"><b>${NM(i)}</b>${t}</div>`}).join('');
+  $('lead').innerHTML=S.view!=='gamme'?'':!L2?'<p>Un seul accord : pose-toi sur la tierce et la septième, et colore avec les tensions.</p>':L2.out.length?`<p>Pour arriver sur <strong>${L2.name}</strong> :</p>`+L2.out.map(o=>`<div><b>${o.from}</b><i>${o.d?(o.d<0?'↘':'↗'):'='}</i><b>${o.to}</b><span>${o.d?`${o.d<0?'descends':'monte'} d’un ${Math.abs(o.d)===1?'demi-ton':'ton'} vers la ${o.what}`:`tiens la note, elle devient la ${o.what}`}</span></div>`).join(''):'';
+  const LG=[['root','Fondamentale'],['guide','Tierce et septième'],['fifth','Quinte'],['tens','Tension'],['pass','Passage']].filter(([k])=>list.some(i=>role(c,base+i-pcr)[0]===k));
+  $('rl').innerHTML=LG.map(([k,t])=>`<span class="${k}" style="--c:${RC[k]}">${t}</span>`).join('')+(hot.size?'<span class="ring" style="--c:transparent">Mène à l’accord suivant</span>':'');
+  const fw=66,X=f=>f?44+(f-.5)*fw:22,Y=s=>18+s*34;
   let h='<rect x="44" y="4" width="858" height="198" fill="#2b211b"/>';
   for(const f of[3,5,7,9,15].filter(f=>f<13))h+=`<circle cx="${X(f)}" cy="103" r="7" fill="#4a3c33"/>`;
   h+=`<circle cx="${X(12)}" cy="69" r="7" fill="#4a3c33"/><circle cx="${X(12)}" cy="137" r="7" fill="#4a3c33"/>`;
   for(let f=0;f<=12;f++)h+=`<line x1="${44+f*fw}" x2="${44+f*fw}" y1="4" y2="202" stroke="${f?'#7d6a5a':'#f3e9d7'}" stroke-width="${f?2:6}"/>`+(f?`<text x="${X(f)}" y="224" text-anchor="middle" font-size="15" fill="#c9bda8">${f}</text>`:'');
   [64,59,55,50,45,40].forEach((o,s)=>{h+=`<line x1="44" x2="900" y1="${Y(s)}" y2="${Y(s)}" stroke="#c9bda8" stroke-width="${1+s*.4}"/>`;
     for(let f=0;f<=12;f++){const pc=(o+f)%12;if(!set.includes(mod(pc-base,12)))continue;
-      const r=pc===pcr,t=ct.has(pc),name=(S.view==='penta'||S.view==='blues')?spell(tonL()+(mod(pc-base,12)===6?4:STEP[mod(pc-base,12)]),pc).s:spell(rootOf(c.d).l+letterFor(c,pc-pcr),pc).s;
-      h+=`<circle cx="${X(f)}" cy="${Y(s)}" r="15" fill="${r?'#d9531e':t?'#e3a62f':'#141110'}" stroke="${r||t?'none':'#f3e9d7'}" stroke-width="1.5"/><text x="${X(f)}" y="${Y(s)+4.5}" text-anchor="middle" font-size="${name.length>3?11:13}" font-weight="600" fill="${r||t?'#141110':'#f3e9d7'}">${name}</text>`}});
+      const k=role(c,pc-pcr)[0],name=NM(mod(pc-base,12)),p=k==='pass';
+      h+=`<circle cx="${X(f)}" cy="${Y(s)}" r="${p?12:15}" fill="${RC[k]}" stroke="${p?'#9c8a76':'none'}" stroke-width="1.5"/>`+(hot.has(pc)?`<circle cx="${X(f)}" cy="${Y(s)}" r="17.5" fill="none" stroke="#fff" stroke-width="3"/>`:'')+`<text x="${X(f)}" y="${Y(s)+4.5}" text-anchor="middle" font-size="${p||name.length>3?11:13}" font-weight="600" fill="${p?'#c9bda8':'#141110'}">${name}</text>`}});
   N.innerHTML=h;
 }
 

@@ -122,3 +122,18 @@ section{margin-top:44px}
 @media(max-width:700px){.pdt span{width:100%}}
 .lp [hidden]{display:none}
 #saved b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}#saved small{display:block;font-size:14px;opacity:.8}#saved [data-ok]{background:var(--orange);color:var(--ink);font-weight:600}
+/* Quoi jouer */
+.ch span em{display:block;font-style:normal;font-weight:600;font-size:15px;line-height:1.2;margin-bottom:6px;word-spacing:.12em}
+.now{margin:16px 0 10px}
+#notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin-bottom:14px}
+#notes div{--c:var(--cream);background:var(--c);color:var(--ink);border-radius:12px;padding:10px 6px;text-align:center;font-size:14px;line-height:1.2}
+#notes b{display:block;font:900 30px/1.1 var(--display);letter-spacing:-.03em}
+#notes .guide{--c:var(--mustard)}#notes .fifth{--c:#9c8a76}#notes .tens{--c:var(--orange)}
+#notes .pass{background:none;box-shadow:inset 0 0 0 2px var(--ink3);color:var(--dim)}
+#notes .hot{outline:3px solid #fff;outline-offset:2px}
+#lead{margin-bottom:16px}#lead strong{color:var(--cream)}
+#lead div{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;padding:4px 0}
+#lead b{font:900 24px/1.2 var(--display)}#lead i{font-style:normal;color:var(--mustard);font-weight:600}#lead span{color:var(--dim)}
+#rl .pass::before{box-shadow:inset 0 0 0 1.5px #9c8a76}#rl .ring::before{box-shadow:inset 0 0 0 2.5px #fff;border-radius:50%}
+@media(max-width:700px){.ch.b2 span em,.ch span em{font-size:13px;margin-bottom:4px}#notes b{font-size:26px}#notes{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}}
+@media(max-width:700px){#notes div{font-size:12px;padding:8px 2px}#view{gap:6px}#view button{padding-inline:11px;font-size:15px}}
