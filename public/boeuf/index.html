@@ -19,6 +19,7 @@
   <div class="keys" id="keys" role="group" aria-label="Tonalité"></div>
   <div class="row" id="mode" role="group" aria-label="Mode"></div>
  </div>
+ <div id="staff"></div>
  <div id="grid" role="group" aria-label="Grille d'accords"></div>
  <div class="legend">
   <span style="--c:var(--green)">Repos</span><span style="--c:var(--mustard)">Départ</span><span style="--c:var(--orange)">Tension</span>
@@ -30,7 +31,6 @@
   <h2>Quoi jouer</h2>
   <div class="row" id="view"></div>
   <div class="now"><strong id="nowc"></strong><span id="nows"></span></div>
-  <div id="notes"></div>
   <div id="lead"></div>
   <svg id="kb" viewBox="0 0 870 120" role="img" aria-label="Notes jouées au clavier"></svg>
   <div class="scroll" tabindex="0" aria-label="Manche de guitare" style="margin-top:14px"><svg id="neck" viewBox="0 0 900 230" role="img" aria-label="Notes sur le manche de guitare"></svg></div>
@@ -241,7 +241,7 @@ function leads(c,i){
   const nx=S.ch[j],up=wrap?S.auto:0;if(nx.d===c.d&&nx.q===c.q&&!up)return null;
   const home=S.key,at=f=>{S.key=mod(home+up,12);const v=f();S.key=home;return v},base=mod(home+c.d,12),nb=mod(home+up+nx.d,12);
   const src=[...new Set(scale(c).s.concat(Q[c.q].n.map(x=>x%12)))].map(x=>({i:x,pc:mod(base+x,12),r:role(c,x)[0]})).filter(x=>x.r!=='pass');
-  const K=core(nx),out=[],used=new Set(),add=(s,g,d)=>{used.add(s.pc);out.push({pc:s.pc,from:noteOf(c,s.i),to:at(()=>noteOf(nx,g)),what:role(nx,g)[1],d})};
+  const K=core(nx),out=[],used=new Set(),add=(s,g,d)=>{used.add(s.pc);out.push({pc:s.pc,from:noteOf(c,s.i),to:at(()=>noteOf(nx,g)),what:role(nx,g)[1],k:role(nx,g)[0],d})};
   for(const g of[K.third,K.sev>=0?K.sev:0]){if(g<0)continue;const t=mod(nb+g,12);
     const b=src.map(s=>({s,d:mod(t-s.pc+6,12)-6})).filter(x=>Math.abs(x.d)<3&&!used.has(x.s.pc)).map(x=>({...x,v:Math.abs(x.d)===1?(x.s.r==='tens'||x.s.r==='guide'?0:1):x.d?3:2})).sort((a,b)=>a.v-b.v||a.d-b.d)[0];if(b)add(b.s,g,b.d)}
   for(const s of src){if(out.length>2)break;if(s.r!=='tens'||used.has(s.pc))continue;const g=Q[nx.q].n.map(x=>x%12).find(x=>mod(nb+x-s.pc,12)===11);if(g!=null&&!out.some(o=>o.to===at(()=>noteOf(nx,g))))add(s,g,-1)}
@@ -345,6 +345,44 @@ function drawEdit(){
   <label class="lab" for="slash" style="display:block">Basse différente</label><select id="slash"><option value="">Fondamentale</option>${[...Array(12).keys()].filter(d=>d!==c.d).map(d=>`<option value="${d}" ${c.o===d?'selected':''}>/ ${rootOf(d).s}</option>`).join('')}</select>`;
 }
 const WH=[0,2,4,5,7,9,11];
+/* Portée : l'accord empilé, sa gamme, puis les notes qui glissent vers l'accord suivant */
+const small=matchMedia('(max-width:700px)');small.addEventListener('change',()=>staff(S.ch[cur]));
+function staff(c){
+  const box=$('staff');if(!c){box.innerHTML='<p>Ajoute un accord pour voir ses notes sur la portée.</p>';return}
+  const E=5,pcr=mod(S.key+c.d,12),txt=(x,y,t,a='')=>`<text x="${x}" y="${y}" ${a}>${t}</text>`;
+  const at=(name,m)=>{const b=name.replace(/[♭♯]/g,''),l=(S.lang==='fr'?FR:LET).indexOf(b),alt=mod(m-WH[l]+6,12)-6;return{d:7*((m-alt-WH[l])/12-1)+l,acc:name.slice(b.length)}}; // hauteur écrite : 30 = mi de la ligne du bas
+  const head=(x,yb,n,k,hot)=>{const y=yb-(n.d-30)*E,p=k==='pass';let h='';
+    for(let d=28;d>=n.d;d-=2)h+=`<path d="M${x-10} ${yb-(d-30)*E}h20" class="ln"/>`;for(let d=40;d<=n.d;d+=2)h+=`<path d="M${x-10} ${yb-(d-30)*E}h20" class="ln"/>`;
+    return h+(hot?`<circle cx="${x}" cy="${y}" r="9.5" fill="none" stroke="#fff" stroke-width="1.8"/>`:'')+`<ellipse cx="${x}" cy="${y}" rx="6.2" ry="4.5" transform="rotate(-20 ${x} ${y})" fill="${RC[k]}" stroke="${p?'#c9bda8':'none'}" stroke-width="1.3"/>`};
+  const acc=(x,yb,n)=>n.acc?txt(x,yb-(n.d-30)*E+5.5,n.acc,'font-size="17" text-anchor="end"'):'';
+  const sys=(yb,w)=>{let h='';for(let i=0;i<5;i++)h+=`<path d="M0 ${yb-i*10}H${w}" class="ln"/>`;
+    return h+`<g transform="translate(17 ${yb-10}) scale(.84)" fill="none" stroke="#f3e9d7" stroke-linecap="round" stroke-width="2.6"><path d="M1 5C-5 4-5-6 2-7C11-8 14 2 9 8C4 14-10 13-12 2C-14-12 4-20 8-33C10-41 8-50 4-49C-2-47-2-34 0-24L6 17C8 26-2 29-5 23"/><circle cx="-3.500" cy="22" r="1.800" fill="#f3e9d7"/></g>`};
+  const bar=(x,yb)=>`<path d="M${x} ${yb-40}v40" class="ln"/>`,abr=t=>({fondamentale:'fond.','note bleue':'bleue','7e diminuée':'7e dim','7e majeure':'7M'})[t]||t.replace(/ m(aj|in)eure/,'');
+  const under=(x,y,n,t,b='')=>txt(x,y,n,`class="nm" ${b}`)+txt(x,y+13,t,'class="ro"');
+  const L=leads(c,cur),hot=new Set(L?L.out.map(o=>o.pc):[]),two=small.matches,W=two?366:850,yb=100,ly=yb+44;
+  // 1. l'accord
+  let h='',root=pcr;while(root<55)root+=12;
+  const ns=Q[c.q].n.map(i=>({...at(noteOf(c,i),root+i),k:role(c,i)[0],i})).sort((a,b)=>a.d-b.d),cx=two?68:84;let off=false,last=-9;
+  for(const n of ns){off=n.d-last<2&&!off;last=n.d;h+=head(cx+(off?11:0),yb,n,n.k,false)}
+  const col=[];for(const n of[...ns].reverse())if(n.acc){let k=0;while(col[k]!=null&&col[k]-n.d<5)k++;col[k]=n.d;h+=acc(cx-9-k*8,yb,n)}
+  h+=txt(two?2:cx,16,nameOf(c).join(''),`class="ti" ${two?'':'text-anchor="middle"'}`);
+  // 2. la gamme
+  const tonal=S.view==='penta'||S.view==='blues',base=tonal?S.key:pcr,mi=S.view==='blues'||S.mode==='min',sc=scale(c);
+  const set=tonal?(S.view==='blues'?[0,3,5,6,7,10]:mi?[0,3,5,7,10]:[0,2,4,7,9]):[...sc.s].sort((a,b)=>a-b),nm=i=>tonal?spell(tonL()+(i===6?4:STEP[i]),base+i).s:noteOf(c,i);
+  let lo=base;while(lo<59)lo+=12;const x0=two?92:120,x1=two?W:475,st=(x1-x0)/set.length,said=[];
+  const title=tonal?`${spell(tonL(),S.key).s} ${S.view==='blues'?'blues':'pentatonique '+(mi?'mineure':'majeure')}`:`${rootOf(c.d).s} ${sc.n}`;
+  h+=bar(x0,yb)+txt(x0+8,16,title,'class="ti"');
+  set.forEach((i,j)=>{const x=x0+st*(j+.5)+4,n=at(nm(i),lo+i),pc=mod(base+i,12),[k,t]=role(c,pc-pcr);h+=acc(x-(hot.has(pc)?11:9),yb,n)+head(x,yb,n,k,hot.has(pc))+under(x,ly,nm(i),abr(t));said.push(nm(i))});
+  // 3. les transitions
+  const y2=two?78:yb,l2=two?y2+30:ly,a0=two?34:475;let g='';
+  if(!two)h+=bar(a0,yb);
+  g+=txt(two?2:a0+8,16,L?`Transition vers ${L.name}`:'Pas de changement d’accord','class="ti"');
+  if(L)L.out.forEach((o,j)=>{const p=(W-a0)/3,x=a0+p*j+p*.27+3,z=x+p*.48;let m=o.pc;while(m<64)m+=12;const a=at(o.from,m),b=at(o.to,m+o.d),nat=a.d===b.d&&a.acc&&!b.acc&&(b.acc='♮'),ya=y2-(Math.max(a.d,b.d)-30)*E-12;
+    g+=acc(x-11,y2,a)+head(x,y2,a,role(c,o.pc-pcr)[0],true)+acc(z-9,y2,b)+head(z,y2,b,o.k,false)+`<path d="M${x+5} ${ya}Q${(x+z)/2} ${ya-11} ${z-3} ${ya}m-6-5l6 5l-7 1" fill="none" stroke="#e3a62f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`+under(x,l2,o.from,abr(role(c,o.pc-pcr)[1]))+under(z,l2,o.to,abr(o.what))});
+  const svg=(H,b,l)=>`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${l}">${b}</svg>`;
+  const l1=`${nameOf(c).join('')} : ${ns.map(n=>noteOf(c,n.i)).join(' ')}. ${title} : ${said.join(' ')}.`,l3=L?`Transition vers ${L.name} : ${L.out.map(o=>`${o.from} vers ${o.to}`).join(', ')}.`:'';
+  box.innerHTML=two?svg(ly+18,sys(yb,W)+h,l1)+svg(l2+18,sys(y2,W)+g,l3):svg(ly+18,sys(yb,W)+h+g,l1+' '+l3);
+}
 function fingers(){
   const c=S.ch[cur];const kb=[],bk=[];let x=0;const on=new Set(c?V[cur]:[]),w=30;
   const RK={...RC,root:'#58a884'}; // sur les touches blanches, la fondamentale crème ne se verrait pas
@@ -352,8 +390,8 @@ function fingers(){
   for(let m=36;m<=84;m++){const wh=WH.includes(m%12),hit=on.has(m),f=hit?RK[role(c,m-pcr)[0]]:wh?'var(--cream)':'var(--ink)';
     if(wh){kb.push(`<rect x="${x+1}" y="0" width="${w-2}" height="118" rx="4" fill="${f}"/>`+(hit?`<text x="${x+w/2}" y="108" text-anchor="middle" font-size="14" font-weight="600" fill="#141110">${nm(m)}</text>`:''));x+=w}
     else bk.push(`<rect x="${x-9}" y="-2" width="18" height="74" rx="3" fill="${f}" stroke="#141110" stroke-width="2"/>`+(hit?`<text x="${x}" y="62" text-anchor="middle" font-size="11" font-weight="600" fill="#141110">${nm(m)}</text>`:''))}
-  $('kb').innerHTML=kb.join('')+bk.join('');
-  const N=$('neck');if(!c){N.innerHTML='';$('nowc').textContent=$('nows').textContent=$('notes').textContent=$('lead').textContent=$('rl').textContent='';return}
+  $('kb').innerHTML=kb.join('')+bk.join('');staff(c);
+  const N=$('neck');if(!c){N.innerHTML='';$('nowc').textContent=$('nows').textContent=$('lead').textContent=$('rl').textContent='';return}
   $('nowc').innerHTML=label(c);
   const sc=scale(c),kn=spell(tonL(),S.key).s;let set,base=pcr,txt,L;
   if(S.view==='gamme'){set=sc.s;txt=`Gamme : ${rootOf(c.d).s} ${sc.n}`}
@@ -362,7 +400,6 @@ function fingers(){
   $('nows').textContent=txt;
   const NM=i=>(S.view==='penta'||S.view==='blues')?spell(tonL()+(i===6?4:STEP[i]),base+i).s:noteOf(c,i),list=S.view==='arpege'?Q[c.q].n:set;
   const L2=S.view==='gamme'?leads(c,cur):null,hot=new Set(L2?L2.out.map(o=>o.pc):[]);
-  $('notes').innerHTML=list.map(i=>{const pc=mod(base+i,12),[k,t]=role(c,pc-pcr);return`<div class="${k}${hot.has(pc)?' hot':''}"><b>${NM(i)}</b>${t}</div>`}).join('');
   $('lead').innerHTML=S.view!=='gamme'?'':!L2?'<p>Un seul accord : pose-toi sur la tierce et la septième, et colore avec les tensions.</p>':L2.out.length?`<p>Pour arriver sur <strong>${L2.name}</strong> :</p>`+L2.out.map(o=>`<div><b>${o.from}</b><i>${o.d?(o.d<0?'↘':'↗'):'='}</i><b>${o.to}</b><span>${o.d?`${o.d<0?'descends':'monte'} d’un ${Math.abs(o.d)===1?'demi-ton':'ton'} vers la ${o.what}`:`tiens la note, elle devient la ${o.what}`}</span></div>`).join(''):'';
   const LG=[['root','Fondamentale'],['guide','Tierce et septième'],['fifth','Quinte'],['tens','Tension'],['pass','Passage']].filter(([k])=>list.some(i=>role(c,base+i-pcr)[0]===k));
   $('rl').innerHTML=LG.map(([k,t])=>`<span class="${k}" style="--c:${RC[k]}">${t}</span>`).join('')+(hot.size?'<span class="ring" style="--c:transparent">Mène à l’accord suivant</span>':'');
