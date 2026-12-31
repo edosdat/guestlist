@@ -80,3 +80,9 @@ Le groupe s'appelle **Les Sidemen** (anciennement The Guest List) : nom affiché
 - `npm run dev` : serveur local
 - `npm run build` : build de production (à lancer avant chaque push)
 - `npm run lint`
+
+## Le bœuf (appli à part, hors Sidemen)
+- Appli statique sans build dans `public/boeuf/` (`index.html`, `looper.js`, `son.js`, `rec-worklet.js`, `style.css`, `logo.svg`) : grilles d'accords, impro, looper « La boucle »
+- En ligne : https://le-boeuf.vercel.app (projet Vercel `le-boeuf`, équipe culture-connect, racine `public/boeuf`, relié à ce dépôt)
+- Partage d'une grille : lien `?g=…` (toute la grille est dans le lien, pas de serveur)
+- Scripts : `scripts/boeuf-stats.py` (statistiques d'enchaînements, comptages seulement) et `scripts/boeuf-logo.py` (dessin du logo)
