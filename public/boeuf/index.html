@@ -9,35 +9,46 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Fraunces:SOFT,wght@100,900&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="bf">
 <header>
  <h1>Le bœuf</h1>
- <p>Compose ta boucle, lance-la, joue par-dessus.</p>
+ <p>Fabrique une boucle d’accords, puis joue par-dessus.</p>
+ <button id="gohome">Accueil</button>
 </header>
+<div id="home" hidden>
+ <div id="h0">
+  <p class="hq">Par quoi tu commences ?</p>
+  <button class="door s" id="hready"><b>Une grille toute prête</b><span>II-V-I, blues, bossa, funk… Tu choisis, puis tu modifies ce que tu veux.</span><em id="hcount"></em></button>
+  <button class="door t" id="hnew"><b>Ma propre grille</b><span>Tu choisis un premier accord. L’appli te propose la suite, tu écoutes, tu gardes.</span><em>Partir de zéro →</em></button>
+  <button class="door" id="hback"><b>Reprendre ma dernière grille</b><span id="hlast"></span></button>
+  <div id="hmine"></div>
+  <p class="hs">Ensuite, toujours les mêmes étapes, en bas de l’écran :</p>
+  <ol class="steps"><li><span>1</span>La grille</li><li><span>2</span>Le son</li><li><span>3</span>Je joue, je m’enregistre</li></ol>
+ </div>
+ <div id="h1" hidden>
+  <button id="hret">← Retour</button>
+  <h2>Choisis une grille</h2>
+  <p style="margin-bottom:6px">Touche-en une : tu pourras tout modifier ensuite.</p>
+  <div class="two" id="hprogs"></div>
+ </div>
+</div>
 <main>
- <div class="top">
+ <div class="top" data-t="grille">
   <div class="keys" id="keys" role="group" aria-label="Tonalité"></div>
   <div class="row" id="mode" role="group" aria-label="Mode"></div>
  </div>
- <div id="staff"></div>
- <div class="row" id="por" role="group" aria-label="Affichage de la portée"></div>
  <div id="grid" role="group" aria-label="Grille d'accords"></div>
- <div class="legend">
+ <div class="legend" data-t="grille">
   <span style="--c:var(--green)">Repos</span><span style="--c:var(--mustard)">Départ</span><span style="--c:var(--orange)">Tension</span>
   <span id="len" style="--c:transparent"></span>
  </div>
- <div id="edit" hidden></div>
+ <div data-t="grille"><div id="edit" hidden></div></div>
+ <div data-t="jouer" id="stw">
+ <div id="staff"></div>
+ <div class="row" id="por" role="group" aria-label="Affichage de la portée"></div>
+ </div>
 
- <section id="piano">
-  <h2>Piano</h2>
-  <div class="row pno-top"><div class="row" id="pm" role="group" aria-label="Façon de jouer"></div><button id="plat" aria-pressed="false">Tenir les notes</button><button id="pgo">Lancer la grille</button><button id="pfull">Plein écran</button></div>
-  <div class="now" aria-live="polite"><strong id="pn"></strong><span id="pt"></span><em id="pkey"></em></div>
-  <div id="keyb" role="application" aria-label="Piano, jouable au doigt ou avec les touches A à M du clavier"></div>
-  <div class="row pno-oct"><button id="po-">Plus grave</button><button id="po+">Plus aigu</button></div>
-  <div id="ph"></div>
- </section>
-
- <section id="play-on">
+ <section id="play-on" data-t="jouer">
   <h2>Quoi jouer</h2>
   <div class="row" id="view"></div>
   <div class="now"><strong id="nowc"></strong><span id="nows"></span></div>
@@ -47,7 +58,16 @@
   <div class="legend" id="rl"></div>
  </section>
 
- <section>
+ <section id="piano" data-t="jouer">
+  <h2>Piano</h2>
+  <div class="row pno-top"><div class="row" id="pm" role="group" aria-label="Façon de jouer"></div><button id="plat" aria-pressed="false">Tenir les notes</button><button id="pgo">Lancer la grille</button><button id="pfull">Plein écran</button></div>
+  <div class="now" aria-live="polite"><strong id="pn"></strong><span id="pt"></span><em id="pkey"></em></div>
+  <div id="keyb" role="application" aria-label="Piano, jouable au doigt ou avec les touches A à M du clavier"></div>
+  <div class="row pno-oct"><button id="po-">Plus grave</button><button id="po+">Plus aigu</button></div>
+  <div id="ph"></div>
+ </section>
+
+ <section data-t="grille" id="cmps">
   <h2>Composer ma grille</h2>
   <div id="cmp"></div>
   <div class="row" style="margin-top:14px">
@@ -56,17 +76,17 @@
   <details style="margin-top:14px"><summary>Tous les accords, même hors de la tonalité</summary><div class="row pal" id="pal" style="margin-top:10px"></div></details>
  </section>
 
- <section>
+ <section data-t="grille">
   <h2>Enrichir toute la grille</h2>
   <div class="row" id="lvl"></div>
  </section>
 
- <section>
+ <section data-t="grille">
   <h2>Grilles toutes prêtes</h2>
   <div class="two" id="progs"></div>
  </section>
 
- <section>
+ <section data-t="son">
   <h2>Ambiance</h2>
   <div class="row" id="styles"></div>
   <div class="two">
@@ -82,12 +102,12 @@
   </div>
  </section>
 
- <section>
+ <section data-t="rec">
   <h2>Enregistrer ta guitare</h2>
   <div id="looper"></div>
  </section>
 
- <section>
+ <section data-t="son">
   <h2>Beat</h2>
   <p style="margin-bottom:12px">Touche une case : fort, doux, rien.</p>
   <div class="scroll"><div class="seq" id="seq"></div></div>
@@ -97,14 +117,14 @@
   </div>
  </section>
 
- <section class="two">
-  <div>
+ <section class="two" id="last">
+  <div data-t="son">
    <h2>Pour travailler</h2>
    <div class="lab">À chaque tour de grille</div><div class="row" id="auto"></div>
    <div class="lab">Au départ</div><div class="row" id="count"></div>
    <div class="lab">Noms des notes</div><div class="row" id="lang"></div>
   </div>
-  <div id="savebox">
+  <div id="savebox" data-t="grille">
    <h2>Mes boucles</h2>
    <form class="row" id="sf"><input type="text" id="name" maxlength="60" placeholder="Nom de la boucle" aria-label="Nom de la boucle" style="flex:1"><button>Enregistrer</button></form>
    <div id="saved"></div>
@@ -121,6 +141,7 @@
  <output id="bpmv"></output>
  <button id="tap" title="Tape le tempo">Tap</button>
 </div></div>
+<nav id="tabs" aria-label="Parties de l’appli"><button data-tab="grille">Grille</button><button data-tab="son">Son</button><button data-tab="jouer">Quoi jouer</button><button data-tab="rec">Enregistrer</button></nav>
 <div id="msg" role="status"></div>
 <script src="son.js"></script>
 <script src="looper.js"></script>
@@ -551,7 +572,7 @@ function fingers(){
   for(let m=36;m<=84;m++){const wh=WH.includes(m%12),hit=on.has(m),f=hit?RK[role(c,m-pcr)[0]]:wh?'var(--cream)':'var(--ink)';
     if(wh){kb.push(`<rect x="${x+1}" y="0" width="${w-2}" height="118" rx="4" fill="${f}"/>`+(hit?`<text x="${x+w/2}" y="108" text-anchor="middle" font-size="14" font-weight="600" fill="#141110">${nm(m)}</text>`:''));x+=w}
     else bk.push(`<rect x="${x-9}" y="-2" width="18" height="74" rx="3" fill="${f}" stroke="#141110" stroke-width="2"/>`+(hit?`<text x="${x}" y="62" text-anchor="middle" font-size="11" font-weight="600" fill="#141110">${nm(m)}</text>`:''))}
-  $('kb').innerHTML=kb.join('')+bk.join('');staff(c);pready&&plight();
+  $('kb').innerHTML=kb.join('')+bk.join('');staff(c);{const g=$('grid'),e=g.children[cur];if(e&&g.scrollWidth>g.clientWidth+4)g.scrollTo({left:e.offsetLeft-g.offsetLeft-40,behavior:'auto'})}pready&&plight();
   const N=$('neck');if(!c){N.innerHTML='';$('nowc').textContent=$('nows').textContent=$('lead').textContent=$('rl').textContent='';return}
   $('nowc').innerHTML=label(c);
   const sc=scale(c),kn=loc(c,()=>spell(tonL(),S.key).s),[tk,tm]=keyOf(c),where=S.ch.some(x=>x.tk!=null)?'tant que la tonalité dure':'sur toute la grille';let set,base=pcr,txt,L;
@@ -725,7 +746,7 @@ pick('keys',d=>edit(()=>S.key=+d.v));
 pick('mode',d=>{if(d.v!==S.mode)edit(()=>{const A=PAL[S.mode],B=PAL[d.v];S.ch.forEach(c=>{if(c.tk!=null)return;const i=A.findIndex((x,k)=>k<7&&x[0]===c.d&&x[1]===c.f);if(i>=0){[c.d,c.f]=B[i];c.q=RICH[c.f][S.lvl]}});S.mode=d.v;S.prog=''})});
 pick('por',d=>{por=d.v;porK='';try{localStorage.setItem('boeuf.portee',por)}catch{}staff(S.ch[cur])});
 pick('staff',d=>{if(on)return;cur=+d.i;fingers();hear(cur)});
-pick('grid',d=>{const i=+d.i;sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
+pick('grid',d=>{const i=+d.i;if(!ALL&&tab!=='grille'){if(!on){cur=i;fingers();mark(i)}return hear(i)}sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
 pick('lvl',d=>edit(()=>{cl=null;S.lvl=+d.v;S.ch.forEach(c=>c.q=RICH[c.f][S.lvl])}));
 const addAfter=(...l)=>{if(S.ch.length+l.length>48)return say('La grille est pleine : 48 accords au maximum.');const n=S.ch.length,i=sel>=0?sel+1:n;edit(()=>{S.ch.splice(i,0,...l);S.prog='';if(sel>=0)sel=i+l.length-1;if(!on)cur=i+l.length-1});if(S.ch.length>n)l.forEach((_,j)=>hear(i+j,j*.8))};
 pick('cmp',d=>{
@@ -758,7 +779,7 @@ function tryOut(c,l){
 pick('pal',d=>{const[g,f]=PAL[S.mode][d.i];addAfter({d:g,f,q:RICH[f][S.lvl],b:4,o:null})});
 $('undo').onclick=()=>step(past,futur);$('redo').onclick=()=>step(futur,past);
 $('clear').onclick=()=>{if(!lp.busy&&on)stop();edit(()=>{S.ch=[];S.prog='';sel=-1})};
-pick('progs',d=>{const[a,b]=d.p.split(',');const p=P[a][1][b];edit(()=>{S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0})});
+pick('progs',d=>{preset(d)});
 pick('styles',d=>edit(()=>{const s=STY[d.v];S.sty=d.v;S.comp=s.comp;S.bass=s.bass;S.sw=s.sw;S.u=s.u;S.dr=drums(s.d);if(!lp.busy&&(S.bpm<s.bpm[0]||S.bpm>s.bpm[1]))S.bpm=s.bpm[2]}));
 for(const[id,k,num]of[['snd','snd'],['comp','comp'],['voi','voi'],['bass','bass'],['view','view'],['unit','u',1],['auto','auto',1],['lang','lang']])pick(id,d=>edit(()=>S[k]=num?+d.v:d.v));
 pick('count',d=>edit(()=>S.count=d.v==='true'));
@@ -876,10 +897,36 @@ pick('saved',async(d,b)=>{
   if(!d.ok){b.dataset.ok=1;b.textContent='Confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Supprimer'}},4000);return}
   const[m]=mine.splice(d.x,1);store();draw();lp.forget(m.n)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on&&ac.state!=='running')ac.resume()});
+/* ---------- Accueil et onglets ---------- */
+const ALL=/#tout\b/.test(location.href); // tout sur une page, sans accueil : pour les vérifications
+let tab='grille';
+const mark=i=>[...$('grid').children].forEach((g,k)=>g.classList.toggle('on',k===i));
+function go(t){
+  tab=t;$('home').hidden=true;document.body.classList.remove('home');
+  document.querySelectorAll('[data-t]').forEach(e=>e.hidden=!ALL&&e.dataset.t!==t);
+  document.querySelector('main').dataset.tab=t;$('tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  porK='';pk='';fingers();pdraw();if(!on&&t!=='grille')mark(cur);scrollTo(0,0);
+}
+function home(){
+  if(lp.state!=='idle')return say('Attends la fin de la prise.');if(on)stop();
+  document.body.classList.add('home');$('home').hidden=false;$('h0').hidden=false;$('h1').hidden=true;
+  $('hback').hidden=!S.ch.length;$('hlast').textContent=S.ch.slice(0,6).map(c=>nameOf(c).join('')).join(' · ')+(S.ch.length>6?' …':'');
+  $('hcount').textContent=`${P.reduce((a,g)=>a+g[1].length,0)} grilles →`;
+  $('hmine').innerHTML=mine.length?`<div class="lab">Mes boucles enregistrées</div><div class="row">${mine.map((m,i)=>btn(`data-l="${i}"`,esc(m.n))).join('')}</div>`:'';
+  $('hprogs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0])).join('')}</div></div>`).join('');scrollTo(0,0);
+}
+const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];edit(()=>{S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
+$('gohome').onclick=home;$('hback').onclick=()=>go('grille');
+$('hready').onclick=()=>{$('h0').hidden=true;$('h1').hidden=false;scrollTo(0,0);$('hret').focus()};$('hret').onclick=()=>{$('h1').hidden=true;$('h0').hidden=false;$('hready').focus()};
+$('hnew').onclick=()=>{edit(()=>{S.ch=[];S.prog='';sel=-1});go(S.ch.length?'rec':'grille')}; // refusé tant qu'il reste des prises
+pick('hprogs',d=>go(preset(d)?'grille':'rec'));
+pick('hmine',async d=>{const m=mine[d.l];await lp.openAs(m.n,()=>edit(()=>{load(JSON.parse(JSON.stringify(m.s)));sel=-1;cur=0}));go('grille')});
+pick('tabs',d=>go(d.tab));
 lp=new Looper($('looper'),{id:'boeuf',open:()=>(audio(),ac),out:()=>master,start:()=>S.ch.length?start():(say('Ajoute au moins un accord.'),false),playing:()=>on,say,changed(){},beats:()=>total()/4,fits:d=>Math.abs(d-secs())<.01});
 const h=window.claude&&window.claude.hot;
 if(h&&h.snapshot)h.snapshot(()=>({S}));
 draw();if(h&&h.ready)h.ready(d=>{if(d&&d.S){load(d.S);draw()}});
+if(ALL){document.body.classList.add('all');go('grille')}else home();
 }
 </script>
 </body>

@@ -198,3 +198,36 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
 .nxw.t .vq button{background:rgb(20 17 16/.35)}
 .vq button[aria-pressed=true],.nxw.t .vq button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
 .nxw{grid-template-rows:1fr auto}.vq{align-items:flex-start;align-content:flex-start}
+/* Le bœuf : accueil à deux portes et onglets */
+.bf [hidden]{display:none!important}
+body.bf{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))}
+.bf #bar{bottom:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:0}
+.bf #msg{bottom:172px}
+#tabs{position:fixed;inset:auto 0 0;z-index:5;display:flex;gap:1px;background:var(--ink);padding-bottom:env(safe-area-inset-bottom,0px);border-top:1px solid var(--ink3)}
+#tabs button{flex:1;min-height:58px;border-radius:0;background:var(--ink2);color:var(--cream);font-weight:600;font-size:15px;padding:4px 2px}
+#tabs button[aria-current]{background:var(--cream);color:var(--ink)}
+#tabs :focus-visible{outline-offset:-4px}
+.bf header{align-items:center}.bf header p{flex:1 1 100%;order:3}
+body:not(.home) header p,.home #gohome,.home main,.home #bar,.home #tabs,.all #tabs,.all #gohome{display:none}
+.bf:not(.home):not(.all) header{padding-block:14px 10px}.bf:not(.home):not(.all) h1{font-size:28px}
+.all.bf{padding-bottom:104px}.all #bar{bottom:0}
+#home{max-width:720px;margin:auto;padding:6px max(16px,4vw) 40px}
+#h0{display:flex;flex-direction:column;gap:12px}
+.hq{font-weight:600;color:var(--cream)}.hs{margin-top:22px;font-size:15px}
+.door,.door:hover{display:flex;flex-direction:column;gap:6px;text-align:left;padding:20px;border-radius:18px;background:var(--ink2);color:var(--cream)}
+.door.s,.door.s:hover{background:var(--mustard);color:var(--ink)}.door.t,.door.t:hover{background:var(--green)}
+.door b{font:900 27px/1.1 var(--display);letter-spacing:-.03em}.door em{font-style:normal;font-weight:600}
+#hback b{font:600 16px/1.4 "DM Sans",system-ui,sans-serif;letter-spacing:0}#hback span{color:var(--dim)}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px}
+.steps li{flex:1;background:var(--ink2);border-radius:10px;padding:10px;font-weight:600;font-size:15px;line-height:1.3}.steps span{display:block;font-size:13px;color:var(--dim)}
+#h1 h2{margin-top:16px}#h1 .two{display:block}
+main>[data-t]>section:first-child,main>section[data-t]{margin-top:30px}
+/* hors de l'onglet Grille, la grille devient un bandeau fin qui reste en haut */
+.bf:not(.all) main:not([data-tab=grille]) #grid{display:flex;overflow-x:auto;gap:4px;position:sticky;top:0;z-index:4;background:var(--ink);padding:6px 0;scrollbar-width:none}
+.bf:not(.all) main:not([data-tab=grille]) .ch{flex:none;height:58px;width:96px;padding:8px 10px}
+.bf:not(.all) main:not([data-tab=grille]) .ch.b1{width:52px}.bf:not(.all) main:not([data-tab=grille]) .ch.b2{width:70px}.bf:not(.all) main:not([data-tab=grille]) .ch.b6{width:130px}.bf:not(.all) main:not([data-tab=grille]) .ch.b8{width:160px}
+.bf:not(.all) main:not([data-tab=grille]) .ch b{font-size:20px}.bf:not(.all) main:not([data-tab=grille]) .ch span{display:none}
+.bf:not(.all) main:not([data-tab=grille]) .ch.on{box-shadow:inset 0 0 0 3px var(--cream)}
+#stw{margin-top:10px}
+@media(max-width:700px){#last{display:block}}
+@media(max-width:700px){.bf:not(.all) main[data-tab=grille] .ch{height:96px;padding:9px 10px}.bf:not(.all) main[data-tab=grille] .ch span em{margin-bottom:2px}}
