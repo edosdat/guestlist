@@ -574,7 +574,7 @@ function draw(){
   voicings();keep();
   $('keys').innerHTML=TON[S.mode].map((t,i)=>btn(`data-v="${i}"`,(S.lang==='fr'?FR[LET.indexOf(t[0])]:t[0])+t.slice(1),S.key===i)).join('');
   chips('mode',[['maj','Majeur'],['min','Mineur']],'mode');
-  $('ton').innerHTML=`Tonalité : <b>${keyName(S.key,S.mode)}</b> <span>changer</span>`;
+  $('ton').innerHTML=`Tonalité : <b>${keyName(S.key,S.mode)}</b> <span>Changer de tonalité</span>`;
   $('gmini').innerHTML=S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===(sel>=0?sel:S.ch.length-1)?'sel':''}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}"><b>${label(c)}</b></button>`).join('');{const e=$('gmini').querySelector('.sel');if(e)$('gmini').scrollLeft=e.offsetLeft-$('gmini').clientWidth/2+e.offsetWidth/2}
   $('grid').innerHTML=S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${c.b>1?`<em>${Q[c.q].n.map(i=>noteOf(c,i)).join(' ')}</em>`:''}${roman(c)}${sameKey(c,S.ch[i-1]||{})?'':`<mark>en ${keyName(...keyOf(c),1)}</mark>`}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>';
   const T=total()/4,m=Math.floor(T/4),r=T%4;$('len').textContent=`${m} mesure${m>1?'s':''}${r?` et ${r} temps`:''}`;
