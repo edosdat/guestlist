@@ -35,7 +35,7 @@
  </div>
 </div>
 <main id="app">
- <div data-t="grille" id="tonw"><button type="button" id="ton" aria-expanded="false" aria-controls="tonp"></button>
+ <div data-t="grille" id="tonw"><div class="row" id="tonr"><span id="tonl"></span><button type="button" id="tdn" aria-label="Transposer toute la grille un demi-ton plus bas">− ½ ton</button><button type="button" id="tup" aria-label="Transposer toute la grille un demi-ton plus haut">+ ½ ton</button><button type="button" id="ton" aria-expanded="false" aria-controls="tonp">Autre tonalité</button></div>
   <div class="top" id="tonp" hidden>
    <p style="grid-column:1/-1">Changer la tonalité transpose toute la grille.</p>
    <div class="keys" id="keys" role="group" aria-label="Tonalité"></div>
@@ -48,6 +48,7 @@
   <span style="--c:var(--green)">Repos</span><span style="--c:var(--mustard)">Départ</span><span style="--c:var(--orange)">Tension</span>
   <span id="len" style="--c:transparent"></span>
  </div>
+ <div data-t="grille" id="vuew"><button type="button" id="vue"></button></div>
  <div data-t="grille"><div id="edit" hidden></div></div>
  <div data-t="grille" id="impw"><button id="impro">Improviser dessus →</button></div>
  <div id="shared" class="off"><p><b>Grille partagée</b> <span id="shn"></span></p><p>Touche « Jouer » pour l’écouter. Elle remplace ta grille en cours : « Annuler » la ramène.</p><div class="row"><button type="button" id="shk">L’enregistrer chez moi</button><button type="button" id="shh">Découvrir l’appli</button><button type="button" id="shx">Fermer</button></div></div>
@@ -102,7 +103,7 @@
   <div class="row" id="styles"></div>
   <div class="two">
    <div>
-    <div class="lab">Son du clavier</div><div class="row" id="snd"></div><p style="font-size:13px;margin-top:6px;color:var(--dim)">Piano : Salamander Grand Piano V3, Alexander Holm, licence CC BY 3.0.</p>
+    <div class="lab">Son du clavier</div><div class="row" id="snd"></div><p style="font-size:13px;margin-top:6px;color:var(--dim)">Piano : Salamander Grand Piano V3, Alexander Holm, licence CC BY 3.0. Guitare et basse : Karoryfer Samples, via tonejs-instruments, licence CC BY 3.0. Batterie : échantillons de Sonic Pi, CC0.</p>
     <div class="lab">Rythme du clavier</div><div class="row" id="comp"></div>
     <div class="lab">Disposition des accords</div><div class="row" id="voi"></div>
    </div>
@@ -573,7 +574,7 @@ function draw(){
   voicings();keep();
   $('keys').innerHTML=TON[S.mode].map((t,i)=>btn(`data-v="${i}"`,(S.lang==='fr'?FR[LET.indexOf(t[0])]:t[0])+t.slice(1),S.key===i)).join('');
   chips('mode',[['maj','Majeur'],['min','Mineur']],'mode');
-  $('ton').innerHTML=`Tonalité : <b>${keyName(S.key,S.mode)}</b> <span>Changer de tonalité</span>`;
+  $('tonl').innerHTML=`Tonalité : <b>${keyName(S.key,S.mode)}</b>`;$('grid').classList.toggle('g4',g4);$('vue').textContent=g4?'Voir le détail des accords':'Voir 4 mesures par ligne';
   $('gmini').innerHTML=S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===(sel>=0?sel:S.ch.length-1)?'sel':''}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}"><b>${label(c)}</b></button>`).join('');{const e=$('gmini').querySelector('.sel');if(e)$('gmini').scrollLeft=e.offsetLeft-$('gmini').clientWidth/2+e.offsetWidth/2}
   $('grid').innerHTML=(TR&&document.querySelector('main').dataset.tab==='jouer'?wr:f=>f())(()=>S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${c.b>1?`<em>${Q[c.q].n.map(i=>noteOf(c,i)).join(' ')}</em>`:''}${roman(c)}${sameKey(c,S.ch[i-1]||{})?'':`<mark>en ${keyName(...keyOf(c),1)}</mark>`}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>');
   const T=total()/4,m=Math.floor(T/4),r=T%4;$('len').textContent=`${m} mesure${m>1?'s':''}${r?` et ${r} temps`:''}`;
@@ -584,7 +585,7 @@ function draw(){
   $('undo').disabled=!past.length;$('redo').disabled=!futur.length;$('clear').disabled=!S.ch.length;
   $('progs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0],S.prog===p[0])).join('')}</div></div>`).join('');
   $('styles').innerHTML=Object.entries(STY).map(([k,s])=>btn(`data-v="${k}"`,s.n,S.sty===k)).join('');
-  chips('snd',[['piano','Piano à queue'],['rhodes','Piano électrique'],['guitare','Guitare funk'],['orgue','Orgue']],'snd');
+  chips('snd',[['piano','Piano à queue'],['rhodes','Piano électrique'],['guitare','Guitare électrique'],['orgue','Orgue']],'snd');
   chips('comp',Object.entries(COMP).map(([k,v])=>[k,v[0]]),'comp');
   chips('voi',[['jazz','Serré'],['ouvert','Ouvert'],['plein','Complet']],'voi');
   chips('bass',Object.entries(BASS),'bass');
@@ -724,6 +725,7 @@ function audio(){
   Son.bus=bus.drums;
   pout=ac.createGain();pout.gain.value=.75;pout.connect(e.out);{const w=ac.createGain();w.gain.value=.22;pout.connect(w).connect(e.rv)}
   mixer();{const q=[60,48,72,54,66,42,57,63,51,69,45,75,36,39,78,81,84,33,30,87,90,27,24,93,96,21,99,102,105,108];let n=0;const more=()=>{if(n<q.length&&(real.ko||0)<6)grand(q[n++]).then(()=>setTimeout(more,n<4?0:60))};more();more()}
+  BANK.basse.forEach((k,i)=>setTimeout(()=>grand(k,'basse'),150+i*90));BANK.guitare.forEach((k,i)=>setTimeout(()=>grand(k,'guitare'),(S.snd==='guitare'?300:2500)+i*110));
 }
 function mixer(){if(!ac)return;for(const k in bus)bus[k].gain.setTargetAtTime(S.mute[k]?0:(S.vol[k]/100)**1.6*({piano:.95,bass:1.1,drums:1.1})[k],ac.currentTime,.02)}
 // Une note rendue une fois en mémoire : partiels légèrement inharmoniques pour le piano, FM pour le Rhodes
@@ -757,17 +759,21 @@ function sample(kind,m){
 let wave;
 // Piano à queue : vrais enregistrements (Salamander Grand Piano), une note sur trois, transposés pour les autres. Le piano fabriqué reste en secours.
 const real={},asked={};
-function grand(k){
-  if(asked[k]||!ac)return Promise.resolve();asked[k]=1;
-  return fetch(`piano/${k}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>ac.decodeAudioData(a)).then(b=>{
+function grand(k,dir='piano'){ // un enregistrement : piano/60.mp3, basse/40.mp3…
+  const id=dir==='piano'?k:dir+k;if(asked[id]||!ac)return Promise.resolve();asked[id]=1;
+  return fetch(`${dir}/${k}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>ac.decodeAudioData(a)).then(b=>{
     // la crête est dans l'attaque : on ne regarde que la première seconde, pour ne pas bloquer la lecture en cours
     let pk=0,d=b.getChannelData(0),n=Math.min(d.length,b.sampleRate);for(let i=0;i<n;i+=3)pk=Math.max(pk,Math.abs(d[i]));
     let i0=0;while(i0<n&&Math.abs(d[i0])<pk*.02)i0++;
-    real[k]={b,off:Math.max(0,i0/b.sampleRate-.002),g:Math.min(4,.8/(pk||1))}}).catch(()=>{asked[k]=0;real.ko=(real.ko||0)+1});
+    real[id]={b,off:Math.max(0,i0/b.sampleRate-.002),g:Math.min(4,.8/(pk||1))}}).catch(()=>{asked[id]=0;real.ko=(real.ko||0)+1});
 }
+// Guitare et basse électriques enregistrées (une note sur trois, les autres sont transposées)
+const BANK={guitare:[40,42,45,48,51,54,57,60,63,66,69,72,75,78,81,84],basse:[28,31,34,37,40,43,46,49,52,55]};
+function smp(dir,m){let k=BANK[dir][0];for(const x of BANK[dir])if(Math.abs(x-m)<Math.abs(k-m))k=x;const r=real[dir+k];if(r)return{b:r.b,rate:2**((m-k)/12),off:r.off,g:r.g};if((real.ko||0)<6)grand(k,dir);return null}
 const near=m=>Math.max(21,Math.min(108,21+3*Math.round((m-21)/3)));
 function tone(kind,m){ // {b, rate, off} pour une note de piano ou de Rhodes
   if(kind==='piano'){const k=near(m),r=real[k];if(r)return{b:r.b,rate:2**((m-k)/12),off:r.off,g:r.g};if((real.ko||0)<6)grand(k)}
+  if(kind==='guitare'){const r=smp('guitare',m);if(r)return r}
   return{b:sample(kind,m),rate:1,off:0,g:1};
 }
 function key(m,t,len,v,kind=S.snd){
@@ -793,6 +799,7 @@ function hold(m,v=.8){
   return()=>{const n=ac.currentTime;g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,.07);s.stop(n+.6)};
 }
 function low(m,t,len,v){
+  const r=smp('basse',m);if(r){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=r.b;s.playbackRate.value=r.rate;g.gain.setValueAtTime(.8*v*r.g,t);g.gain.setTargetAtTime(0,t+len,.05);s.connect(g).connect(bus.bass);s.start(t,r.off);s.stop(t+len+.4);track(s);return}
   const f=440*2**((m-69)/12),g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=1;
   lp.frequency.setValueAtTime(f*9*v+250,t);lp.frequency.setTargetAtTime(f*2.6+80,t,.09);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55*v,t+.006);g.gain.setTargetAtTime(.32*v,t+.02,.35);g.gain.setTargetAtTime(0,t+len,.035);
@@ -888,6 +895,9 @@ pick('trs',d=>{TR=+d.v;try{localStorage.setItem('boeuf.transpo',TR)}catch{}porK=
 pick('por',d=>{por=d.v;porK='';try{localStorage.setItem('boeuf.portee',por)}catch{}staff(S.ch[cur])});
 pick('staff',d=>{if(on)return;cur=+d.i;fingers();hear(cur)});
 pick('grid',d=>{const i=+d.i;if(!ALL&&tab!=='grille'){if(!on){cur=i;fingers();mark(i)}return hear(i)}sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
+let g4=true;try{g4=localStorage.getItem('boeuf.vue')!=='detail'}catch{}
+$('vue').onclick=()=>{g4=!g4;try{localStorage.setItem('boeuf.vue',g4?'4':'detail')}catch{}draw()};
+$('tdn').onclick=()=>edit(()=>S.key=mod(S.key-1,12));$('tup').onclick=()=>edit(()=>S.key=mod(S.key+1,12));
 $('ton').onclick=()=>{const o=$('tonp').hidden;$('tonp').hidden=!o;$('ton').setAttribute('aria-expanded',o)};
 pick('gmini',d=>{const i=+d.i;sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
 pick('lvl',d=>edit(()=>{cl=null;S.lvl=+d.v;S.ch.forEach(c=>c.q=RICH[c.f][S.lvl])}));
