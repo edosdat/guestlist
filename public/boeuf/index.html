@@ -18,7 +18,7 @@
 <div id="home" hidden>
  <div id="h0">
   <p class="hq">Par quoi tu commences ?</p>
-  <a class="door o" id="hloop" href="guitare.html"><b>La boucle</b><span>Enregistre ta guitare ou ta voix en boucle, calée sur un beat. Sans grille d’accords.</span><em>Ouvrir le looper →</em></a>
+  <button class="door o" id="hloop"><b>La boucle</b><span>Enregistre ta guitare ou ta voix en boucle, calée sur un beat. Sans grille d’accords.</span><em>Ouvrir le looper →</em></button>
   <button class="door s" id="hready"><b>Une grille toute prête</b><span>II-V-I, blues, bossa, funk… Tu choisis, puis tu modifies ce que tu veux.</span><em id="hcount"></em></button>
   <button class="door t" id="hnew"><b>Ma propre grille</b><span>Tu choisis un premier accord. L’appli te propose la suite, tu écoutes, tu gardes.</span><em>Partir de zéro →</em></button>
   <button class="door" id="hback"><b>Reprendre ma dernière grille</b><span id="hlast"></span></button>
@@ -33,7 +33,7 @@
   <div class="two" id="hprogs"></div>
  </div>
 </div>
-<main>
+<main id="app">
  <div class="top" data-t="grille">
   <div class="keys" id="keys" role="group" aria-label="Tonalité"></div>
   <div class="row" id="mode" role="group" aria-label="Mode"></div>
@@ -143,6 +143,32 @@
  <button id="fast" aria-label="Accélérer de 1">+</button>
  <output id="bpmv"></output>
  <button id="tap" title="Tape le tempo">Tap</button>
+</div></div>
+<div id="b-view" class="bmain" hidden>
+ <h2>La boucle</h2>
+ <p style="margin-bottom:16px">Enregistre ta guitare ou ta voix, elle tourne pile sur la mesure.</p>
+
+ <div id="b-looper"></div>
+ <section class="two" style="margin-top:28px">
+  <div><h2>Longueur de la boucle</h2><div class="row" id="b-bars"></div><p style="margin-top:8px;font-size:15px" id="b-bh"></p></div>
+  <div><h2>Beat</h2><div class="row" id="b-beat"></div>
+   <label class="lab" for="b-vol" style="display:block">Volume du beat</label><input type="range" id="b-vol" min="0" max="100"></div>
+ </section>
+ <section>
+  <h2>Mes boucles</h2>
+  <form class="row" id="b-sf" style="max-width:640px"><input type="text" id="b-name" maxlength="60" placeholder="Nom de la boucle" aria-label="Nom de la boucle" autocomplete="off" style="flex:1"><button>Enregistrer la boucle</button></form>
+  <div id="b-saved" style="max-width:640px"></div>
+  <p style="margin-top:10px;font-size:15px">Tes boucles restent dans ce navigateur, sur cet appareil. Pour garder une copie ailleurs, télécharge-la en WAV.</p>
+ </section>
+</div>
+<div id="b-bar" hidden><div>
+ <button id="b-play" aria-pressed="false">Jouer</button>
+ <div id="b-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+ <button id="b-slow" aria-label="Ralentir de 1">−</button>
+ <input type="range" id="b-bpm" min="40" max="240" aria-label="Tempo en BPM">
+ <button id="b-fast" aria-label="Accélérer de 1">+</button>
+ <output id="b-bpmv"></output>
+ <button id="b-tap" title="Tape le tempo">Tap</button>
 </div></div>
 <nav id="tabs" aria-label="Parties de l’appli"><button data-tab="grille">Grille</button><button data-tab="jouer">Impro</button><button data-tab="son">Son</button><button data-tab="rec">Enregistrer</button></nav>
 <div id="msg" role="status"></div>
@@ -773,7 +799,7 @@ function play1(p,t,sp,T){
   for(const[k]of ROWS){const v=S.dr[k][bar];if(v)HIT[k](t+Math.random()*.003,v===2?.95:.45)}
 }
 function start(){
-  audio();ac.resume();V.flat().forEach(m=>S.snd!=='orgue'&&sample(S.snd,m));
+  audio();Son.bus=bus.drums;ac.resume();V.flat().forEach(m=>S.snd!=='orgue'&&sample(S.snd,m));
   if(!S.ch.length)return;
   on=true;pos=0;first=true;last=null;cnt=cn=lp.state==='armed'?32:S.count?16:0;fx=[];tn0=ac.currentTime+.08;
   if(!wk){try{wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),30)'])));wk.onmessage=tick;wk.onerror=()=>{wk=1;setInterval(tick,30)}}catch{wk=1;setInterval(tick,30)}}
@@ -870,9 +896,9 @@ $('bpm').oninput=e=>setB(+e.target.value);$('slow').onclick=()=>setB(S.bpm-1);$(
 $('swing').oninput=e=>{S.sw=+e.target.value;sliders();keep()};
 let taps=[];$('tap').onclick=()=>{const n=performance.now();if(n-taps[taps.length-1]>2000)taps=[];taps.push(n);taps=taps.slice(-6);if(taps.length>1)setB(60000*(taps.length-1)/(n-taps[0]))};
 $('play').onclick=()=>on?stop():start();
-addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.code==='Space'&&e.target.type==='range'){e.preventDefault();if(!e.repeat)on?stop():start()}
+addEventListener('keydown',e=>{if(document.body.classList.contains('loop'))return;if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.code==='Space'&&e.target.type==='range'){e.preventDefault();if(!e.repeat)on?stop():start()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&e.target.type!=='text'){e.preventDefault();e.shiftKey?step(futur,past):step(past,futur)}});
-addEventListener('keyup',e=>{if(e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault()});
+addEventListener('keyup',e=>{if(!document.body.classList.contains('loop')&&e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault()});
 /* ---------- Piano jouable ---------- */
 let pm='notes',latch=false,po=60,pk='',plast=null,phist=[],pw=0,ptimer;
 const press=new Map(),lit=new Map(); // press : doigt ou touche -> {k, c, ms} ; lit : note -> {n, off}
@@ -942,7 +968,7 @@ addEventListener('pointermove',e=>{const p=press.get(e.pointerId);if(!p||latch)r
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>pup(e.pointerId));
 $('keyb').addEventListener('contextmenu',e=>e.preventDefault());$('keyb').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 const KC=['KeyA','KeyW','KeyS','KeyE','KeyD','KeyF','KeyT','KeyG','KeyY','KeyH','KeyU','KeyJ','KeyK','KeyO','KeyL','KeyP','Semicolon'];
-addEventListener('keydown',e=>{
+addEventListener('keydown',e=>{if(document.body.classList.contains('loop'))return;
   if(e.key==='Escape'&&$('piano').classList.contains('full'))return pbig(false);
   const i=KC.indexOf(e.code);if(i<0||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.type==='text'||e.target.tagName==='SELECT')return;pdown(e.code,po+i)});
 addEventListener('keyup',e=>pup(e.code));addEventListener('blur',()=>{if(!latch)pfree()});document.addEventListener('visibilitychange',()=>{if(document.hidden)pfree()});
@@ -976,6 +1002,7 @@ function go(t){
   porK='';pk='';fingers();pdraw();if(!on&&t!=='grille')mark(cur);scrollTo(0,0);
 }
 function home(){
+  if(document.body.classList.contains('loop')&&!Boucle.hide())return;
   if(lp.state!=='idle')return say('Attends la fin de la prise.');if(on)stop();
   document.body.classList.add('home');$('home').hidden=false;$('h0').hidden=false;$('h1').hidden=true;
   $('hback').hidden=!S.ch.length;$('hlast').textContent=S.ch.slice(0,6).map(c=>nameOf(c).join('')).join(' · ')+(S.ch.length>6?' …':'');
@@ -984,7 +1011,7 @@ function home(){
   $('hprogs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0])).join('')}</div></div>`).join('');scrollTo(0,0);
 }
 const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];edit(()=>{S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
-$('gohome').onclick=home;$('impro').onclick=()=>{if(!S.ch.length)return say('Ajoute d’abord un accord.');go('jouer');if(!on)$('play').click()};$('hback').onclick=()=>go('grille');
+$('gohome').onclick=home;const loop=()=>{$('home').hidden=true;document.body.classList.remove('home');Boucle.show();scrollTo(0,0)};$('hloop').onclick=loop;$('impro').onclick=()=>{if(!S.ch.length)return say('Ajoute d’abord un accord.');go('jouer');if(!on)$('play').click()};$('hback').onclick=()=>go('grille');
 $('hready').onclick=()=>{$('h0').hidden=true;$('h1').hidden=false;scrollTo(0,0);$('hret').focus()};$('hret').onclick=()=>{$('h1').hidden=true;$('h0').hidden=false;$('hready').focus()};
 $('hnew').onclick=()=>{edit(()=>{S.ch=[];S.prog='';sel=-1});go(S.ch.length?'rec':'grille')}; // refusé tant qu'il reste des prises
 pick('hprogs',d=>go(preset(d)?'grille':'rec'));
@@ -995,6 +1022,112 @@ const h=window.claude&&window.claude.hot;
 if(h&&h.snapshot)h.snapshot(()=>({S}));
 draw();if(h&&h.ready)h.ready(d=>{if(d&&d.S){load(d.S);draw()}});
 if(ALL){document.body.classList.add('all');go('grille')}else home();
+addEventListener('load',()=>{if(/[?]boucle\b/.test(location.href))loop()});
+}
+</script>
+<script>{
+const $=id=>document.getElementById(id==='msg'?'msg':'b-'+id),{ROWS,STY,drums,HIT,clic,live}=Son;
+const BEATS=['clic','rien','funk','swing','blues','bossa','boom','disco','afro'],BARS=[0,1,2,4,8,12,16],MAXBARS=32;
+let S={v:1,bpm:100,bars:0,beat:'clic',vol:65,m:1},fixed=0; // fixed : mesures de la boucle quand une prise existe
+try{const o=JSON.parse(localStorage.getItem('boucle.v1'));if(o&&o.v===1&&STY[o.beat]&&o.bpm>=40&&o.bpm<=240&&BARS.includes(o.bars))S={...S,...o,...(o.m?{}:{beat:'clic',m:1})}}catch{} // m : passage au métronome par défaut, une seule fois
+let dr=drums(STY[S.beat].d),ac,master,bus,lp,mt;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',5000)};
+const keep=()=>{try{localStorage.setItem('boucle.v1',JSON.stringify(S))}catch{}};
+let mine=[],open=null; // boucles enregistrées ; open : nom de celle qu'on a sous les yeux
+try{mine=JSON.parse(localStorage.getItem('boucle.mine')||'[]').filter(m=>m&&m.n&&m.s&&STY[m.s.beat])}catch{}
+const nb=()=>fixed||S.bars; // 0 : longueur libre
+function audio(){if(!ac){const e=Son.open();ac=e.ac;master=e.out;bus=Son.bus=ac.createGain();bus.connect(master);const w=ac.createGain();w.gain.value=.07;bus.connect(w).connect(e.rv);vol()}return ac}
+const vol=()=>{if(bus)bus.gain.setTargetAtTime((S.vol/100)**1.6*1.1,ac.currentTime,.02)};
+function draw(){
+  const b=lp.busy;
+  $('bars').innerHTML=BARS.map(n=>`<button type="button" data-v="${n}" aria-pressed="${(b?nb():S.bars)===n}" ${b?'disabled':''}>${n?n+(n>1?' mesures':' mesure'):'Libre'}</button>`).join('');
+  $('bh').textContent=b&&fixed?`Boucle de ${fixed} mesure${fixed>1?'s':''} à ${S.bpm} BPM. Efface tes prises pour changer.`:S.bars?'La prise s’arrête toute seule au bout.':'Tu lances, tu joues, tu touches « Boucler » : la longueur se cale sur la mesure.';
+  $('beat').innerHTML=BEATS.map(k=>`<button type="button" data-v="${k}" aria-pressed="${S.beat===k}">${k==='rien'?'Sans beat':STY[k].n}</button>`).join('');
+  $('saved').innerHTML=mine.map((m,i)=>`<div><button type="button" data-l="${i}" aria-pressed="${m.n===open}"><b>${esc(m.n)}</b><small>${m.k} prise${m.k>1?'s':''}, ${m.b} mesure${m.b>1?'s':''}, ${m.s.bpm} BPM</small></button><button type="button" data-x="${i}" aria-label="Supprimer ${esc(m.n)}">Supprimer</button></div>`).join('');
+  $('bpm').value=S.bpm;$('bpmv').textContent=S.bpm;$('vol').value=S.vol;for(const i of['bpm','slow','fast','tap'])$(i).disabled=b;keep();
+}
+let on=false,pos=0,tn0=0,cnt=0,cn=0,fx=[],wk,lock,last,startT=0;
+const shift=p=>{const s=STY[S.beat],m=s.sw/600;return s.u===8?[0,m/2,m,m/2][p]:p%2?m/2:0};
+function tick(){
+  if(!on)return;
+  if(tn0<ac.currentTime-.2){say('La lecture a été interrompue.');return stop()}
+  while(on&&tn0<ac.currentTime+.16){
+    const sp=15/S.bpm;
+    if(cnt>0){if(cnt%4===0)clic(tn0,cnt%16===0);fx.push({t:tn0,c:cn-cnt});cnt--;tn0+=sp;continue}
+    let T=nb()*16;
+    if(T&&pos>=T)pos=0;
+    if(!T&&pos>=16&&pos%16===0&&lp.state==='armed')pos=0; // libre : la prise part au début d'une mesure
+    if(!T&&lp.state==='rec'&&pos>=MAXBARS*16){fixed=MAXBARS;T=fixed*16;pos=0}
+    if(pos===0){startT=tn0;lp.pass(tn0,T?T*sp:null)}
+    if(!lp.quiet())for(const[k]of ROWS){const v=dr[k][pos%16];if(v)HIT[k](tn0+shift(pos%4)*sp*4+Math.random()*.003,v===2?.95:.45)}
+    fx.push({t:tn0,p:pos});pos++;tn0+=sp;
+  }
+}
+// « Boucler » en longueur libre. Touché pendant le premier temps, il vise la barre de mesure qu'on vient de passer.
+function closeFree(){
+  if(nb())return false;
+  const sp=15/S.bpm,t=ac.currentTime-(ac.outputLatency||0)-startT,bar=16*sp;
+  if(t<0)return false;
+  const past=Math.floor(t/bar),n=t-past*bar<4*sp&&past>0?past:past+1;fixed=n;
+  if(pos>n*16){ // la barre est déjà jouée : on repart de là, en route
+    pos-=n*16;const T=startT+n*bar;startT=T;lp.pass(T,n*bar);fx=fx.map(x=>x.p>=n*16?{...x,p:x.p-n*16}:x);
+  }
+  draw();return true;
+}
+function start(){
+  audio();Son.bus=bus;ac.resume();on=true;pos=0;fx=[];last=null;cnt=cn=lp.state==='armed'?32:lp.layers.length?0:16; // 8 temps avant une prise, 4 pour une simple lecture
+  tn0=ac.currentTime+.08;
+  if(!wk){try{wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),30)'])));wk.onmessage=tick;wk.onerror=()=>{wk=1;setInterval(tick,30)}}catch{wk=1;setInterval(tick,30)}}
+  tick();$('play').textContent='Stop';$('play').setAttribute('aria-pressed','true');requestAnimationFrame(frame);
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>lock=l,()=>{})}catch{}
+}
+function stop(){
+  on=false;fx=[];for(const n of live)try{n.stop()}catch{}live.clear();lp.halt();if(!lp.layers.length)fixed=0;
+  $('play').textContent='Jouer';$('play').setAttribute('aria-pressed','false');lock&&lock.release().catch(()=>{});lock=null;[...$('dots').children].forEach(d=>d.classList.remove('on'));draw();
+}
+function frame(){
+  if(!on)return;const now=ac.currentTime-(ac.outputLatency||0);let e;while(fx.length&&fx[0].t<=now)e=last=fx.shift();
+  if(e){const s=e.p??e.c;[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i===(s>>2)%4));$('play').textContent=e.p==null?String((e.c>>2)+1):'Stop';if(e.p!=null)lp.disc(nb()?e.p%(nb()*16)/(nb()*16):(e.p%16)/16)}
+  if(last&&on){const N=nb()*16||16;lp.beat((last.p==null?last.c:last.p%16)/4+Math.min(.25,(now-last.t)*S.bpm/60),last.p==null?null:last.p%N/N)}
+  requestAnimationFrame(frame);
+}
+lp=new Looper($('looper'),{id:'boucle',open:audio,out:()=>master,start,playing:()=>on,say,free:()=>!nb(),close:closeFree,
+  changed(){if(!lp)return;if(!lp.busy){if(fixed){fixed=0;pos%=(S.bars||1)*16}}else if(lp.layers.length&&!fixed)fixed=S.bars;draw()},
+  beats:()=>(nb()||1)*4,
+  regrid(n){ // nouvelle longueur, ou nouveau contenu : on continue au même endroit de la mesure
+    if(n)fixed=n;if(!on||cnt>0||pos===0)return;const N=nb()*16,sp=15/S.bpm;
+    pos=(pos-1)%N+1;startT=tn0-pos*sp;fx=fx.map(x=>x.p==null?x:{...x,p:x.p%N});lp.pass(startT,N*sp)},
+  fresh(){if(on)stop();S.bars=0;open=null;$('name').value='';draw()},
+  save:()=>({bars:fixed||S.bars,bpm:S.bpm}),
+  fits(d,len){if(!len)len={bars:Math.round(d*S.bpm/240),bpm:S.bpm};if(!len.bars||Math.abs(len.bars*240/len.bpm-d)>.01)return false;S.bpm=len.bpm;fixed=len.bars;return true}});
+const pick=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){f(b.dataset.v);draw()}});
+pick('bars',v=>{S.bars=+v;pos%=16});
+pick('beat',v=>{S.beat=v;dr=drums(STY[v].d);const b=STY[v].bpm;if(!lp.busy&&(S.bpm<b[0]||S.bpm>b[1]))S.bpm=b[2]});
+const list=()=>{try{localStorage.setItem('boucle.mine',JSON.stringify(mine))}catch{}};
+$('sf').onsubmit=async e=>{e.preventDefault();
+  if(!lp.layers.length)return say('Enregistre d’abord une prise.');
+  let n=$('name').value.trim();if(!n){let i=1;while(mine.some(m=>m.n==='Boucle '+i))i++;n='Boucle '+i}
+  if(n!==open&&mine.some(m=>m.n===n)){let i=2;while(mine.some(m=>m.n===n+' '+i))i++;n+=' '+i} // jamais d'écrasement d'une autre boucle
+  if(!await lp.keepAs(n))return;
+  const m={n,s:{...S},k:lp.layers.length,b:nb()},i=mine.findIndex(x=>x.n===n);i<0?mine.unshift(m):mine[i]=m;
+  open=n;$('name').value=n;list();draw();say(i<0?`« ${n} » est enregistrée.`:`« ${n} » est mise à jour.`)};
+$('saved').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.x!=null){
+    if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Supprimer'}},4000);return}
+    const[m]=mine.splice(b.dataset.x,1);await lp.forget(m.n);if(open===m.n)open=null;list();return draw()}
+  const m=mine[b.dataset.l];if(on)stop();
+  if(await lp.openAs(m.n,()=>{S={...S,...m.s};dr=drums(STY[S.beat].d);fixed=0;vol()})){open=m.n;$('name').value=m.n;draw();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});say(`« ${m.n} » est ouverte.`)}};
+const setB=b=>{if(lp.busy)return;S.bpm=Math.max(40,Math.min(240,Math.round(b)));$('bpm').value=S.bpm;$('bpmv').textContent=S.bpm;keep()};
+$('bpm').oninput=e=>setB(+e.target.value);$('slow').onclick=()=>setB(S.bpm-1);$('fast').onclick=()=>setB(S.bpm+1);
+$('vol').oninput=e=>{S.vol=+e.target.value;vol();keep()};
+let taps=[];$('tap').onclick=()=>{const n=performance.now();if(n-taps[taps.length-1]>2000)taps=[];taps.push(n);taps=taps.slice(-6);if(taps.length>1)setB(60000*(taps.length-1)/(n-taps[0]))};
+$('play').onclick=()=>on?stop():start();
+addEventListener('keydown',e=>{if(!document.body.classList.contains('loop'))return;if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();on?stop():start()}else if(e.key.toLowerCase()==='r')lp.rec()});
+addEventListener('keyup',e=>{if(document.body.classList.contains('loop')&&e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault()});
+draw();
+window.Boucle={show(){document.body.classList.add('loop');$('view').hidden=$('bar').hidden=false;draw()},
+  hide(){if(lp.state!=='idle'){say('Attends la fin de la prise.');return false}if(on)stop();document.body.classList.remove('loop');$('view').hidden=$('bar').hidden=true;return true}};
 }
 </script>
 </body>

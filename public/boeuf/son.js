@@ -29,7 +29,8 @@ const HIT={
  ride:(t,v)=>{nz(t,'bandpass',8600,1.1,.2*v,.42);for(const f of[3130,4420,5870])tn(t,'square',f,f,.01,.011*v,.4);nz(t,'highpass',6000,1,.12*v,.02)},
  conga:(t,v)=>{tn(t,'sine',265,205,.04,.5*v,.17);nz(t,'bandpass',1500,2,.15*v,.02)}};
 const clic=(t,a)=>tn(t,'square',a?1600:1100,a?1500:1050,.01,.16,.05);
-const me={ROWS,STY,drums,HIT,clic,track,live,bus:null,open(){
+const me={ROWS,STY,drums,HIT,clic,track,live,bus:null,eng:null,open(){
+  if(me.eng)return me.eng;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
   const out=ac.createGain(),cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=4;cp.attack.value=.004;cp.release.value=.18;out.connect(cp);
@@ -38,5 +39,5 @@ const me={ROWS,STY,drums,HIT,clic,track,live,bus:null,open(){
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<d.length;i++){l+=((Math.random()*2-1)-l)*.45;d[i]=l*Math.exp(-i/sr*4.2)}}
   const rv=ac.createConvolver();rv.buffer=ir;rv.connect(out);
   noise=ac.createBuffer(1,sr,sr);const n=noise.getChannelData(0);for(let i=0;i<sr;i++)n[i]=Math.random()*2-1;
-  return{ac,out,rv,end:mg}}};
+  return me.eng={ac,out,rv,end:mg}}};
 return me})();

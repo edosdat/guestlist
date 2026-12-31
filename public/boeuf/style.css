@@ -67,19 +67,19 @@ section{margin-top:44px}
 .seq button[data-v="1"]{background:#80602a}
 .seq button.on{box-shadow:inset 0 0 0 2px var(--cream)}
 .mix{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
-#saved{display:grid;gap:6px;margin-top:10px}
-#saved div{display:flex;gap:6px}#saved div button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#saved,#b-saved){display:grid;gap:6px;margin-top:10px}
+:is(#saved,#b-saved) div{display:flex;gap:6px}:is(#saved,#b-saved) div button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Transport */
-#bar{position:fixed;inset:auto 0 0;background:var(--cream);color:var(--ink);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
-#bar>div{max-width:1240px;margin:auto;padding:10px max(16px,4vw);display:flex;gap:12px;align-items:center}
-#play{background:var(--orange);color:var(--ink);min-height:60px;min-width:128px;border-radius:30px;font:900 23px/1 var(--display);letter-spacing:-.02em}
-#bar button:not(#play){background:#dfd1b8;color:var(--ink);min-width:44px}
-#bar :focus-visible{outline-color:var(--ink)}
-#bpm{accent-color:var(--orange);flex:1}
-#bpmv{font:900 30px/1 var(--display);width:2.1em;text-align:right}
-#dots{display:flex;gap:6px}#dots i{width:12px;height:12px;border-radius:50%;background:#cbbb9f}#dots i.on{background:var(--orange)}
-@media(max-width:700px){#dots{display:none}#bar>div{gap:7px;padding-inline:12px}#play{min-width:96px;padding-inline:10px}#bpmv{font-size:24px}#bar button:not(#play){padding-inline:9px}}
+:is(#bar,#b-bar){position:fixed;inset:auto 0 0;background:var(--cream);color:var(--ink);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+:is(#bar,#b-bar)>div{max-width:1240px;margin:auto;padding:10px max(16px,4vw);display:flex;gap:12px;align-items:center}
+:is(#play,#b-play){background:var(--orange);color:var(--ink);min-height:60px;min-width:128px;border-radius:30px;font:900 23px/1 var(--display);letter-spacing:-.02em}
+:is(#bar,#b-bar) button:not(:is(#play,#b-play)){background:#dfd1b8;color:var(--ink);min-width:44px}
+:is(#bar,#b-bar) :focus-visible{outline-color:var(--ink)}
+:is(#bpm,#b-bpm){accent-color:var(--orange);flex:1}
+:is(#bpmv,#b-bpmv){font:900 30px/1 var(--display);width:2.1em;text-align:right}
+:is(#dots,#b-dots){display:flex;gap:6px}:is(#dots,#b-dots) i{width:12px;height:12px;border-radius:50%;background:#cbbb9f}:is(#dots,#b-dots) i.on{background:var(--orange)}
+@media(max-width:700px){:is(#dots,#b-dots){display:none}:is(#bar,#b-bar)>div{gap:7px;padding-inline:12px}:is(#play,#b-play){min-width:96px;padding-inline:10px}:is(#bpmv,#b-bpmv){font-size:24px}:is(#bar,#b-bar) button:not(:is(#play,#b-play)){padding-inline:9px}}
 @media(prefers-reduced-motion:reduce){.ch i{display:none}.ch.on{box-shadow:inset 0 0 0 6px var(--cream)}}
 
 /* Enregistreur */
@@ -121,7 +121,7 @@ section{margin-top:44px}
 .pdt{margin-top:14px}.pdt span{color:var(--dim);font-size:15px;margin-right:6px}
 @media(max-width:700px){.pdt span{width:100%}}
 .lp [hidden]{display:none}
-#saved b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}#saved small{display:block;font-size:14px;opacity:.8}#saved [data-ok]{background:var(--orange);color:var(--ink);font-weight:600}
+:is(#saved,#b-saved) b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}:is(#saved,#b-saved) small{display:block;font-size:14px;opacity:.8}:is(#saved,#b-saved) [data-ok]{background:var(--orange);color:var(--ink);font-weight:600}
 /* Quoi jouer */
 .ch span em{display:block;font-style:normal;font-weight:600;font-size:15px;line-height:1.2;margin-bottom:6px;word-spacing:.12em}
 .now{margin:16px 0 10px}
@@ -201,16 +201,16 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
 /* Le bœuf : accueil à deux portes et onglets */
 .bf [hidden]{display:none!important}
 body.bf{padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))}
-.bf #bar{bottom:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:0}
+.bf :is(#bar,#b-bar){bottom:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:0}
 .bf #msg{bottom:172px}
 #tabs{position:fixed;inset:auto 0 0;z-index:5;display:flex;gap:1px;background:var(--ink);padding-bottom:env(safe-area-inset-bottom,0px);border-top:1px solid var(--ink3)}
 #tabs button{flex:1;min-height:58px;border-radius:0;background:var(--ink2);color:var(--cream);font-weight:600;font-size:15px;padding:4px 2px}
 #tabs button[aria-current]{background:var(--cream);color:var(--ink)}
 #tabs :focus-visible{outline-offset:-4px}
 .bf header{align-items:center}.bf header p{flex:1 1 100%;order:3}
-body:not(.home) header p,.home #gohome,.home main,.home #bar,.home #tabs,.all #tabs,.all #gohome{display:none}
+body:not(.home) header p,.home #gohome,.home main,.home :is(#bar,#b-bar),.home #tabs,.all #tabs,.all #gohome{display:none}
 .bf:not(.home):not(.all) header{padding-block:14px 10px}.bf:not(.home):not(.all) h1{font-size:28px}
-.all.bf{padding-bottom:104px}.all #bar{bottom:0}
+.all.bf{padding-bottom:104px}.all :is(#bar,#b-bar){bottom:0}
 #home{max-width:720px;margin:auto;padding:6px max(16px,4vw) 40px}
 #h0{display:flex;flex-direction:column;gap:12px}
 .hq{font-weight:600;color:var(--cream)}.hs{margin-top:22px;font-size:15px}
@@ -235,5 +235,6 @@ main>[data-t]>section:first-child,main>section[data-t]{margin-top:30px}
 #lvh{margin:10px 0 12px;min-height:3em}#stw h2{margin-bottom:12px}
 #impw{position:sticky;bottom:calc(126px + env(safe-area-inset-bottom,0px));z-index:3;background:linear-gradient(transparent,var(--ink) 30%);padding:14px 0 8px}#impro,#impro:hover{margin-top:0}.all #impw{position:static}
 #svw{margin-top:4px}#svw input{min-width:0}
-a.door{text-decoration:none}.door.o,.door.o:hover{background:var(--orange);color:var(--ink)}
-#back{flex:1 1 100%;color:var(--cream);font-weight:600;text-decoration:none;padding:6px 0;min-height:44px;display:flex;align-items:center}#back[hidden]{display:none}
+.door.o,.door.o:hover{background:var(--orange);color:var(--ink)}
+.bmain{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}.bmain section{margin-top:34px}
+.loop #app,.loop #bar,.loop #tabs{display:none}.bf.loop #b-bar{bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}.bf.loop{padding-bottom:104px}.bf.loop #msg{bottom:104px}
