@@ -239,3 +239,5 @@ main>[data-t]>section:first-child,main>section[data-t]{margin-top:30px}
 .bmain{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}.bmain section{margin-top:34px}
 .loop #app,.loop #bar,.loop #tabs{display:none}.bf.loop #b-bar{bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}.bf.loop{padding-bottom:104px}.bf.loop #msg{bottom:104px}
 h1 img{width:44px;height:44px;vertical-align:-9px;margin-right:10px}
+#shared{border:2px solid var(--mustard);border-radius:16px;padding:14px 16px;margin:0 0 18px}#shared p{margin:0 0 8px}#shl{margin-top:10px}#shu{width:100%}
+#shared.off{display:none}

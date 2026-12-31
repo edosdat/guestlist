@@ -46,7 +46,8 @@
  </div>
  <div data-t="grille"><div id="edit" hidden></div></div>
  <div data-t="grille" id="impw"><button id="impro">Improviser dessus →</button></div>
- <div data-t="grille" id="svw"><form class="row" id="sf"><input type="text" id="name" maxlength="60" placeholder="Nom de ma grille" aria-label="Nom de ma grille" style="flex:1"><button>Enregistrer ma grille</button></form></div>
+ <div id="shared" class="off"><p><b>Grille partagée</b> <span id="shn"></span></p><p>Touche « Jouer » pour l’écouter. Elle remplace ta grille en cours : « Annuler » la ramène.</p><div class="row"><button type="button" id="shk">L’enregistrer chez moi</button><button type="button" id="shh">Découvrir l’appli</button><button type="button" id="shx">Fermer</button></div></div>
+ <div data-t="grille" id="svw"><form class="row" id="sf"><input type="text" id="name" maxlength="60" placeholder="Nom de ma grille" aria-label="Nom de ma grille" style="flex:1"><button>Enregistrer ma grille</button><button type="button" id="share">Partager</button></form><div id="shl" hidden><label class="lab" for="shu">Copie ce lien et envoie-le :</label><input type="text" id="shu" readonly></div></div>
  <div data-t="jouer" id="stw">
   <h2>Improviser</h2>
   <div class="row" id="view" role="group" aria-label="Ce que l’appli te montre"></div>
@@ -1024,6 +1025,43 @@ if(h&&h.snapshot)h.snapshot(()=>({S}));
 draw();if(h&&h.ready)h.ready(d=>{if(d&&d.S){load(d.S);draw()}});
 if(ALL){document.body.classList.add('all');go('grille')}else home();
 addEventListener('load',()=>{if(/[?]boucle\b/.test(location.href))loop()});
+
+/* ---------- Partager une grille par un lien ---------- */
+const PUB='https://le-boeuf.vercel.app/',txt=(v,n)=>String(v==null?'':v).replace(/[<>&"'`\\]/g,'').slice(0,n),word=v=>/^[\w-]{1,16}$/.test(v)?v:null;
+const b64={e:o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+  d:t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))};
+function shareLink(){
+  const n=txt($('name').value.trim()||`${TON[S.mode][S.key]} ${S.prog||'ma grille'}`,60);
+  const o={v:1,n,k:S.key,m:S.mode,t:S.bpm,p:S.prog,y:S.sty,s:S.snd,cp:S.comp,vo:S.voi,ba:S.bass,sw:S.sw,u:S.u,lv:S.lvl,
+    c:S.ch.map(c=>[c.d,c.f,c.q,c.b,c.o??null,c.tk??null,c.tm??null]),dr:Object.fromEntries(ROWS.map(([k])=>[k,S.dr[k].map(v=>'.ox'[v]||'.').join('')]))};
+  const base=/^https?:$/.test(location.protocol)&&/(^localhost$|\.vercel\.app$)/.test(location.hostname)||window.BOEUF_PUB?location.origin+location.pathname:PUB;
+  return{n,url:base+'?g='+b64.e(o)};
+}
+function shared(t){
+  const o=b64.d(t);if(!o||o.v!==1||!Array.isArray(o.c)||!o.c.length||o.c.length>64)throw 0;
+  const D=JSON.parse(DEF),num=(v,a,b,d)=>Number.isFinite(+v)&&+v>=a&&+v<=b?+v:d;
+  const g={...D,vol:S.vol,mute:S.mute,view:S.view,lang:S.lang,count:S.count,auto:0,key:num(o.k,0,11,0)|0,mode:TON[o.m]?o.m:'maj',bpm:Math.round(num(o.t,40,240,D.bpm)),prog:txt(o.p,60),
+    sty:STY[o.y]?o.y:D.sty,snd:word(o.s)||D.snd,comp:word(o.cp)||D.comp,voi:word(o.vo)||D.voi,bass:word(o.ba)||D.bass,sw:num(o.sw,0,100,D.sw),u:o.u===16?16:8,lvl:num(o.lv,0,6,D.lvl)|0,
+    ch:o.c.map(c=>{const x={d:c[0]|0,f:String(c[1]),q:String(c[2]),b:+c[3]};if(c[4]!=null)x.o=((c[4]|0)%12+12)%12;if(c[5]!=null){x.tk=c[5]|0;x.tm=String(c[6])}return x}),
+    dr:drums(Object.fromEntries(ROWS.map(([k])=>[k,/^[.ox]{16}$/.test(o.dr&&o.dr[k])?o.dr[k]:'................'])))};
+  if(!good(g))throw 0;return{g,n:txt(o.n,60)};
+}
+$('share').onclick=async()=>{
+  if(!S.ch.length)return say('Ajoute d’abord un accord.');
+  const{n,url}=shareLink();
+  try{if(navigator.share){await navigator.share({title:'Le bœuf',text:`Une grille à jouer : ${n}`,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);say('Lien copié. Colle-le dans un message.')}catch{$('shl').hidden=false;$('shu').value=url;$('shu').focus();$('shu').select()}
+};
+$('shx').onclick=()=>$('shared').remove();$('shh').onclick=()=>{$('shared').remove();home()};
+$('shk').onclick=()=>{$('name').value=$('shn').dataset.n||'';$('sf').requestSubmit();$('shared').remove()};
+{const m=/[?&]g=([\w-]+)/.exec(location.search);
+ if(m)lp.ready.then(()=>{
+  let r;try{r=shared(m[1])}catch{go('grille');return say('Ce lien de partage est abîmé : la grille n’a pas pu être lue.')}
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch{}
+  const b=JSON.stringify(S);go('grille');
+  if(!held(()=>{S=r.g;sel=-1;cur=0}))return say('Tu as des prises en cours : enregistre ou efface-les, puis rouvre le lien.');
+  if(JSON.stringify(S.ch)!==JSON.stringify(JSON.parse(b).ch)){past.push(b);futur=[]}
+  draw();$('shn').textContent=r.n?`« ${r.n} »`:'';$('shn').dataset.n=r.n;$('shared').dataset.t='grille';$('shared').classList.remove('off')})}
 }
 </script>
 <script>{

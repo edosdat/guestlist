@@ -75,7 +75,7 @@ window.Looper = class {
     });
     root.addEventListener('change', e => { if (e.target.className === 'dev') { this.closeMic(); this.dev = e.target.value; this.mic().catch(x => this.fail(x)); } else if (e.target.dataset.vol != null) this.save(); });
     this.cv = this.q('.disc canvas'); this.ro = new ResizeObserver(() => { this.disc(); this.edit(); }); this.ro.observe(this.cv); this.ro.observe(this.q('.edw'));
-    this.draw(); this.restore();
+    this.draw(); this.ready = this.restore();
   }
   get busy() { return this.layers.length > 0 || this.state !== 'idle' || this.wait.length > 0; }
 
