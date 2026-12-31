@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>La boucle</h1><p>Enregistre ta guitare, elle tourne pile sur la mesure.</p></header>
+<header><a id="back" href="index.html" hidden>← Le bœuf</a><h1>La boucle</h1><p>Enregistre ta guitare, elle tourne pile sur la mesure.</p></header>
 <main>
  <div id="looper"></div>
  <section class="two" style="margin-top:28px">
@@ -35,6 +35,7 @@
  <output id="bpmv"></output>
  <button id="tap" title="Tape le tempo">Tap</button>
 </div></div>
+<script>if(/guitare\.html$/.test(location.pathname))document.getElementById("back").hidden=false</script>
 <script src="son.js"></script>
 <script src="looper.js"></script>
 <script>
