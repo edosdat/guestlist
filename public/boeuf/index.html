@@ -44,6 +44,7 @@
  </div>
  <div data-t="grille"><div id="edit" hidden></div></div>
  <div data-t="grille" id="impw"><button id="impro">Improviser dessus →</button></div>
+ <div data-t="grille" id="svw"><form class="row" id="sf"><input type="text" id="name" maxlength="60" placeholder="Nom de ma grille" aria-label="Nom de ma grille" style="flex:1"><button>Enregistrer ma grille</button></form></div>
  <div data-t="jouer" id="stw">
   <h2>Improviser</h2>
   <div class="row" id="view" role="group" aria-label="Ce que l’appli te montre"></div>
@@ -69,7 +70,7 @@
   <details style="margin-top:14px"><summary>Tous les accords, même hors de la tonalité</summary><div class="row pal" id="pal" style="margin-top:10px"></div></details>
  </section>
 
- <section id="piano" data-t="grille">
+ <section id="piano" data-t="grille jouer">
   <h2>Piano</h2>
   <div class="row pno-top"><div class="row" id="pm" role="group" aria-label="Façon de jouer"></div><button id="plat" aria-pressed="false">Tenir les notes</button><button id="pgo">Lancer la grille</button><button id="pfull">Plein écran</button></div>
   <div class="now" aria-live="polite"><strong id="pn"></strong><span id="pt"></span><em id="pkey"></em></div>
@@ -127,10 +128,9 @@
    <div class="lab">Noms des notes</div><div class="row" id="lang"></div>
   </div>
   <div id="savebox" data-t="grille">
-   <h2>Mes boucles</h2>
-   <form class="row" id="sf"><input type="text" id="name" maxlength="60" placeholder="Nom de la boucle" aria-label="Nom de la boucle" style="flex:1"><button>Enregistrer</button></form>
+   <h2>Mes grilles</h2>
    <div id="saved"></div>
-   <p style="margin-top:10px;font-size:15px">Les boucles restent dans ce navigateur, sur cet appareil.</p>
+   <p style="margin-top:10px;font-size:15px">Tes grilles restent dans ce navigateur, sur cet appareil. Pour en enregistrer une, donne-lui un nom sous la grille.</p>
   </div>
  </section>
 </main>
@@ -907,7 +907,8 @@ let tab='grille';
 const mark=i=>[...$('grid').children].forEach((g,k)=>g.classList.toggle('on',k===i));
 function go(t){
   tab=t;$('home').hidden=true;document.body.classList.remove('home');
-  document.querySelectorAll('[data-t]').forEach(e=>e.hidden=!ALL&&e.dataset.t!==t);
+  document.querySelectorAll('[data-t]').forEach(e=>e.hidden=!ALL&&!e.dataset.t.split(' ').includes(t));
+  if(!ALL){const P=$('piano');t==='jouer'?$('play-on').before(P):t==='grille'&&$('cmps').after(P)}
   document.querySelector('main').dataset.tab=t;$('tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   porK='';pk='';fingers();pdraw();if(!on&&t!=='grille')mark(cur);scrollTo(0,0);
 }
@@ -916,7 +917,7 @@ function home(){
   document.body.classList.add('home');$('home').hidden=false;$('h0').hidden=false;$('h1').hidden=true;
   $('hback').hidden=!S.ch.length;$('hlast').textContent=S.ch.slice(0,6).map(c=>nameOf(c).join('')).join(' · ')+(S.ch.length>6?' …':'');
   $('hcount').textContent=`${P.reduce((a,g)=>a+g[1].length,0)} grilles →`;
-  $('hmine').innerHTML=mine.length?`<div class="lab">Mes boucles enregistrées</div><div class="row">${mine.map((m,i)=>btn(`data-l="${i}"`,esc(m.n))).join('')}</div>`:'';
+  $('hmine').innerHTML=mine.length?`<div class="lab">Mes grilles enregistrées</div><div class="row">${mine.map((m,i)=>btn(`data-l="${i}"`,esc(m.n))).join('')}</div>`:'';
   $('hprogs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0])).join('')}</div></div>`).join('');scrollTo(0,0);
 }
 const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];edit(()=>{S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
