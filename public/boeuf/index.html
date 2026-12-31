@@ -267,7 +267,7 @@ const GEN={tous:{n:'Tous les styles'},
  blues:{n:'Blues',d:'Trois accords de septième, le I, le IV et le V, sur douze mesures. Tout est dans la tension qui ne se résout jamais vraiment.',lv:1,lf:{maj:0,min:0,dom:1},ok:(a,b)=>[0,5,7].includes(b),c:['','6','7','9','13','7♯9','7♭9','m','m7','m9','m6','dim7','m7♭5']},
  funk:{n:'Funk',d:'Peu d’accords, souvent un ou deux, en septième ou en neuvième. C’est le rythme qui fait le travail.',lv:2,lf:{maj:0,min:1,dom:1},ok:(a,b,m)=>(m==='maj'?[0,2,5,7]:[0,3,5,7,10]).includes(b),c:['','7','9','13','7♯9','m','m7','m9','m11','maj7','maj9','9sus4','13sus4','m7♭5','m11♭5']}};
 const ALL0=/#tout\b/.test(location.href); // page de vérification : tout visible, style neutre
-let gen=ALL0?'tous':'jazz',more=false,deep=ALL0;try{const g=localStorage.getItem('boeuf.genre');if(GEN[g]&&(ALL0||g!=='tous'))gen=g}catch{}
+let gen=ALL0?'tous':'jazz',more=false,deep=ALL0?'all':'';try{const g=localStorage.getItem('boeuf.genre');if(GEN[g]&&(ALL0||g!=='tous'))gen=g}catch{}
 const fits=(x,d)=>!GEN[gen].ok||loc(x,c=>GEN[gen].ok(c.d,d,S.mode));
 const typical=x=>{const a=nexts(x),f=a.filter(([d])=>fits(x,d));return f.length?f:a};
 const shown=n=>{const a=colors(n),g=GEN[gen].c;if(!g)return a;const f=a.filter(q=>g.includes(q)||q===n.q);return f.length>1?f:a};
@@ -390,11 +390,9 @@ function composer(){
   ${!few&&rest.length?`<div class="row" style="margin-bottom:14px">${btn('data-more="1"',more?'Moins de pistes':`Voir aussi ${rest.length>1?`les ${rest.length} autres pistes`:'l’autre piste'} de la tonalité`)}</div>`:''}
   ${top.length?`<p class="src">Classement d’après ${STATN[gen]} grilles ${st} du répertoire (playlists et forum publics d’iReal Pro).</p>`:''}
   ${CQ}
-  <details id="deep"${deep?' open':''}><summary>Aller plus loin : basse, changement de tonalité, composition automatique</summary>
-  ${W}
-  ${M}
-  <h3>Laisser l’appli composer</h3><div class="lab" style="margin-top:0">À partir de ${nameOf(S.ch[0]).join('')}</div><div class="row">${btn('data-g="4"','4 mesures')}${btn('data-g="8"','8 mesures')}${btn('data-g="mod"','8 mesures avec modulation')}</div>
-  </details>`;
+  <h3 class="dh">Aller plus loin</h3>
+  <div class="deep">${[['w','La basse se promène','Des accords renversés pour une basse qui monte ou descend note par note',wk.length],['m','Changer de tonalité','Partir ailleurs en cours de grille, puis revenir',1],['g','L’appli compose','Elle écrit 4 ou 8 mesures à partir de ton premier accord',1]].filter(x=>x[3]).map(([k,t,x])=>`<button type="button" data-dp="${k}" aria-expanded="${deep===k||deep==='all'}"><b>${t}</b><span>${x}</span></button>`).join('')}</div>
+  <div id="deepp">${deep==='w'||deep==='all'?W:''}${deep==='m'||deep==='all'?M:''}${deep==='g'||deep==='all'?`<h3>Laisser l’appli composer</h3><div class="lab" style="margin-top:0">À partir de ${nameOf(S.ch[0]).join('')}</div><div class="row">${btn('data-g="4"','4 mesures')}${btn('data-g="8"','8 mesures')}${btn('data-g="mod"','8 mesures avec modulation')}</div>`:''}</div>`;
   $('cmp').innerHTML=h;
 }
 // Marche au hasard dans NEXT, qui doit ramener au premier accord
@@ -883,6 +881,7 @@ pick('lvl',d=>edit(()=>{cl=null;S.lvl=+d.v;S.ch.forEach(c=>c.q=RICH[c.f][S.lvl])
 const addAfter=(...l)=>{if(S.ch.length+l.length>48)return say('La grille est pleine : 48 accords au maximum.');const n=S.ch.length,i=sel>=0?sel+1:n;edit(()=>{S.ch.splice(i,0,...l);S.prog='';if(sel>=0)sel=i+l.length-1;if(!on)cur=i+l.length-1});if(S.ch.length>n)l.forEach((_,j)=>hear(i+j,j*.8))};
 $('cmp').addEventListener('toggle',e=>{if(e.target.id==='deep')deep=e.target.open},true);
 pick('cmp',d=>{
+  if(d.dp){deep=deep===d.dp?'':d.dp;composer();const b=$('cmp').querySelector(`[data-dp="${d.dp}"]`);b?.focus({preventScroll:true});if(deep)b?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
   if(d.ge){gen=d.ge;more=false;tint={};heard='';cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}if(gen!=='tous'){edit(()=>setSty(AMB[gen]));say(on?`Ambiance ${STY[AMB[gen]].n}.`:`Ambiance ${STY[AMB[gen]].n} : touche « Jouer » pour l’entendre.`)}return draw()}
   if(d.more){more=!more;return composer()}
   if(d.k){ck=d.k;return composer()}

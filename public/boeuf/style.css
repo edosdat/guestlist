@@ -252,3 +252,9 @@ h1 img{width:44px;height:44px;vertical-align:-9px;margin-right:10px}
 .nx.one[data-p] b{font-size:28px;grid-column:auto}.nx.one[data-p] span{color:inherit}.nx .pc{color:inherit;font-size:13px;font-weight:600}
 #ton span{text-decoration:none;margin-left:10px;padding:8px 14px;border-radius:10px;background:var(--ink2);color:var(--cream);font-weight:600;display:inline-block}
 .gd{margin:0 0 18px;padding:12px 14px;border-radius:12px;background:var(--ink2);font-size:15px;line-height:1.45}.gd span{display:block;margin-top:6px;color:var(--dim);font-size:14px}
+.dh{margin-top:26px}.deep{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:10px 0 6px}
+.deep button,.deep button:hover{display:block;text-align:left;padding:14px 16px;border-radius:14px;background:var(--ink2);color:var(--cream);border:2px solid var(--ink3);scroll-margin-top:76px}
+.deep button b{display:block;font:900 20px/1.15 var(--display);letter-spacing:-.02em}.deep button b::after{content:" +";color:var(--mustard)}
+.deep button span{display:block;margin-top:4px;font-size:14px;line-height:1.35;color:var(--dim);font-weight:400}
+.deep button[aria-expanded=true]{border-color:var(--mustard)}.deep button[aria-expanded=true] b::after{content:" −"}
+#deepp:not(:empty){margin-top:8px;padding:2px 14px 6px;border-radius:14px;background:rgb(255 255 255/.03)}
