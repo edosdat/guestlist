@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Le bœuf">
+<clipPath id="k"><circle cx="100" cy="100" r="98"/></clipPath>
+<circle cx="100" cy="100" r="98" fill="#fff"/>
+<g clip-path="url(#k)">
+<path d="M34 96C30-6 170-6 166 96" fill="none" stroke="#111" stroke-width="9" stroke-linecap="round"/>
+<g id="c">
+ <path d="M68 66C46 64 30 46 34 20c9 19 24 28 44 29z" fill="#fff" stroke="#fff" stroke-width="15" stroke-linejoin="round"/>
+ <path d="M68 66C46 64 30 46 34 20c9 19 24 28 44 29z" fill="#fff" stroke="#111" stroke-width="6" stroke-linejoin="round"/>
+ <rect x="17" y="76" width="31" height="50" rx="13" fill="#111"/>
+ <rect x="23" y="84" width="13" height="34" rx="6.5" fill="none" stroke="#fff" stroke-width="2.5"/>
+ <path d="M44 82v38" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+</g>
+<use href="#c" transform="matrix(-1 0 0 1 200 0)"/>
+<path fill="#111" d="M100 46c36 0 51 22 49 51-1 16 5 24 5 39 0 25-23 38-54 38s-54-13-54-38c0-15 6-23 5-39-2-29 13-51 49-51z"/>
+<path fill="#111" d="M80 54c-1-18 12-18 15-7 0-15 14-14 12 0 6-10 17-5 12 8z"/>
+<ellipse cx="100" cy="141" rx="43" ry="27" fill="#fff"/>
+<ellipse cx="84" cy="133" rx="5.5" ry="7.5" fill="#111"/><ellipse cx="116" cy="133" rx="5.5" ry="7.5" fill="#111"/>
+<path d="M80 151q20 13 40 0" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+<path d="M76 148l5 4M124 148l-5 4" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M66 120q-5 6-3 14M134 120q5 6 3 14" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/>
+<circle cx="77" cy="95" r="13.5" fill="#fff"/><circle cx="123" cy="95" r="13.5" fill="#fff"/>
+<circle cx="79" cy="97" r="7" fill="#111"/><circle cx="121" cy="97" r="7" fill="#111"/>
+<circle cx="81.5" cy="94.5" r="2.4" fill="#fff"/><circle cx="123.5" cy="94.5" r="2.4" fill="#fff"/>
+<path d="M63 78q12-9 26-3M137 78q-12-9-26-3" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<g fill="#fff"><ellipse cx="96.500" cy="74" rx="5" ry="3.8" transform="rotate(-20 96.500 74)"/><path d="M99.800 73.500V57c4 1 8 4 8 10-2-3-5-4-6-4v10.500z"/></g>
+<path d="M28 124q-4 34 30 42" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+<rect x="54" y="158" width="20" height="15" rx="7.500" fill="#111" stroke="#fff" stroke-width="2.5"/>
+<path d="M60 162v7M64 162v7M68 162v7" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+</svg>
