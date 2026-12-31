@@ -262,7 +262,7 @@ const colors=x=>loc(x,c=>VARS[c.f].filter(q=>c.d===7||famAt(c.d)!==c.f||inScale(
 const GEN={tous:{n:'Tous les styles'},
  jazz:{n:'Jazz',lv:2,lf:{maj:1,min:1,dom:1},ok:(a,b)=>mod(b-a,12)===5||b===2||b===7||(a===0&&b===9),c:['6','maj7','maj9','6/9','maj13','maj9♯11','m7','m9','m11','m6','m6/9','m(maj7)','m9(maj7)','7','9','13','7♭9','7♯9','7alt','7♭13','7♭9♭13','m7♭5','m9♭5','m11♭5','dim7','9sus4']},
  bossa:{n:'Bossa',lv:2,lf:{maj:1,min:1,dom:1},ok:(a,b)=>mod(b-a,12)===5||mod(b-a,12)===11||b===2||b===7||(a===0&&[9,5].includes(b)),c:['','6','6/9','maj7','maj9','m7','m9','m6','m6/9','m(maj7)','7','9','13','7♭9','7♭13','7♯9','m7♭5','dim7']},
- soul:{n:'Soul',lv:2,lf:{maj:0,min:1,dom:1},ok:(a,b,m)=>[1,2,10,11].includes(mod(b-a,12))||(m==='maj'?[5,2,4,9]:[5,8,3,10]).includes(b),c:['','6','maj7','maj9','6/9','maj13','m','m7','m9','m11','7','9','13','9sus4','13sus4','7♯9','7♭9','m7♭5','m11♭5']},
+ soul:{n:'Soul',lv:2,lf:{maj:2,min:2,dom:2},ok:(a,b,m)=>[1,2,10,11].includes(mod(b-a,12))||(m==='maj'?[5,2,4,9]:[5,8,3,10]).includes(b),c:['','6','maj7','maj9','6/9','maj13','m','m7','m9','m11','7','9','13','9sus4','13sus4','7♯9','7♭9','m7♭5','m11♭5']},
  pop:{n:'Pop',lv:0,lf:{maj:0,min:0,dom:0},ok:(a,b,m)=>(m==='maj'?[0,5,7,9]:[0,3,5,7,8,10]).includes(b),c:['','6','maj7','m','m7','7','sus4','7sus4','dim','m7♭5']},
  blues:{n:'Blues',lv:1,lf:{maj:0,min:0,dom:1},ok:(a,b)=>[0,5,7].includes(b),c:['','6','7','9','13','7♯9','7♭9','m','m7','m9','m6','dim7','m7♭5']},
  funk:{n:'Funk',lv:2,lf:{maj:0,min:1,dom:1},ok:(a,b,m)=>(m==='maj'?[0,2,5,7]:[0,3,5,7,10]).includes(b),c:['','7','9','13','7♯9','m','m7','m9','m11','maj7','maj9','9sus4','13sus4','m7♭5','m11♭5']}};
@@ -272,6 +272,7 @@ const fits=(x,d)=>!GEN[gen].ok||loc(x,c=>GEN[gen].ok(c.d,d,S.mode));
 const typical=x=>{const a=nexts(x),f=a.filter(([d])=>fits(x,d));return f.length?f:a};
 const shown=n=>{const a=colors(n),g=GEN[gen].c;if(!g)return a;const f=a.filter(q=>g.includes(q)||q===n.q);return f.length>1?f:a};
 const bluesy=d=>gen==='blues'&&S.mode==='maj'&&(d===0||d===5); // en blues, le I et le IV sont des accords de septième
+const INSTR={funk:'guitare',soul:'rhodes'}; // l'instrument qui va avec le style
 let cl=GEN[gen].lv??null; // niveau de secours quand le style n'en dit rien ; null : celui de la grille
 // La couleur vient du style, famille par famille (0 simple, 1 septième, 2 neuvième), d'après les accords les plus écrits dans ses grilles
 const FAM=f=>({domm:'dom',blu:'dom'})[f]||f,LVF=f=>{const g=GEN[gen].lf;return g?g[{maj:'maj',min:'min',minM:'min',hdim:'min',dim:'min'}[f]||'dom']:cl??S.lvl};
@@ -583,7 +584,7 @@ function draw(){
   $('undo').disabled=!past.length;$('redo').disabled=!futur.length;$('clear').disabled=!S.ch.length;
   $('progs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0],S.prog===p[0])).join('')}</div></div>`).join('');
   $('styles').innerHTML=Object.entries(STY).map(([k,s])=>btn(`data-v="${k}"`,s.n,S.sty===k)).join('');
-  chips('snd',[['piano','Piano à queue'],['rhodes','Piano électrique'],['orgue','Orgue']],'snd');
+  chips('snd',[['piano','Piano à queue'],['rhodes','Piano électrique'],['guitare','Guitare funk'],['orgue','Orgue']],'snd');
   chips('comp',Object.entries(COMP).map(([k,v])=>[k,v[0]]),'comp');
   chips('voi',[['jazz','Serré'],['ouvert','Ouvert'],['plein','Complet']],'voi');
   chips('bass',Object.entries(BASS),'bass');
@@ -727,6 +728,13 @@ function sample(kind,m){
         for(let i=0;i<L;i++){const y=c1*y1-c2*y2;y2=y1;y1=y;d[i]+=y}}
     }
     let l=0;for(let i=0;i<sr*.05;i++){l+=((Math.random()*2-1)-l)*.16;d[i]+=l*.35*Math.exp(-i/sr*110)}
+  }else if(kind==='guitare'){ // corde pincée près du chevalet, micro simple : claire, sèche, vite éteinte
+    const N=Math.min(26,Math.floor(9500/f)),slow=1.5*2**((52-m)/20);
+    for(let k=1;k<=N;k++){
+      const A=Math.abs(Math.sin(Math.PI*k*.17))*Math.abs(Math.sin(Math.PI*k*.24)+.25)/k**.85,w=2*Math.PI*k*f*Math.sqrt(1+.00004*k*k)/sr,r=Math.exp(-1/(slow/(1+.2*k)*sr)),c1=2*r*Math.cos(w),c2=r*r;let y1=0,y2=-Math.sin(w)*A/r;
+      for(let i=0;i<L;i++){const y=c1*y1-c2*y2;y2=y1;y1=y;d[i]+=y}
+    }
+    let l=0;for(let i=0;i<sr*.02;i++){l+=((Math.random()*2-1)-l)*.5;d[i]+=l*.3*Math.exp(-i/sr*400)}
   }else{
     const w=2*Math.PI*f/sr,z=2*Math.PI*Math.min(f*7.1,7000)/sr;
     for(let i=0;i<L;i++){const t=i/sr;d[i]=Math.sin(w*i+(1.35*Math.exp(-t*2.6)+.15)*Math.sin(w*i))*Math.exp(-t*(.75+m/110))+.1*Math.sin(z*i)*Math.exp(-t*16)}
@@ -769,7 +777,7 @@ function hold(m,v=.8){
   if(S.snd==='orgue'){
     wave=wave||ac.createPeriodicWave(new Float32Array(17),Float32Array.from({length:17},(_,i)=>({1:.7,2:1,3:.75,4:.45,6:.18,8:.22,12:.06,16:.05})[i]||0));
     s=ac.createOscillator();s.setPeriodicWave(wave);s.frequency.value=220*2**((m-69)/12);f.frequency.value=3800;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.008);
-  }else{s=ac.createBufferSource();tn=tone(S.snd,m);s.buffer=tn.b;s.playbackRate.value=tn.rate;f.frequency.value=S.snd==='piano'?7500:4000;g.gain.value=.36*v*tn.g}
+  }else{s=ac.createBufferSource();tn=tone(S.snd,m);s.buffer=tn.b;s.playbackRate.value=tn.rate;f.frequency.value=S.snd==='piano'?7500:S.snd==='guitare'?6000:4000;g.gain.value=.36*v*tn.g}
   s.connect(f).connect(g).connect(pout);tn?s.start(t,tn.off):s.start(t);
   return()=>{const n=ac.currentTime;g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,.07);s.stop(n+.6)};
 }
@@ -874,7 +882,7 @@ pick('lvl',d=>edit(()=>{cl=null;S.lvl=+d.v;S.ch.forEach(c=>c.q=RICH[c.f][S.lvl])
 const addAfter=(...l)=>{if(S.ch.length+l.length>48)return say('La grille est pleine : 48 accords au maximum.');const n=S.ch.length,i=sel>=0?sel+1:n;edit(()=>{S.ch.splice(i,0,...l);S.prog='';if(sel>=0)sel=i+l.length-1;if(!on)cur=i+l.length-1});if(S.ch.length>n)l.forEach((_,j)=>hear(i+j,j*.8))};
 $('cmp').addEventListener('toggle',e=>{if(e.target.id==='deep')deep=e.target.open},true);
 pick('cmp',d=>{
-  if(d.ge){gen=d.ge;more=false;tint={};heard='';cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}return composer()}
+  if(d.ge){gen=d.ge;more=false;tint={};heard='';cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}if(gen!=='tous'){S.snd=INSTR[gen]||'piano';keep()}return draw()}
   if(d.more){more=!more;return composer()}
   if(d.k){ck=d.k;return composer()}
   if(d.t){cb=+d.t;return composer()}
@@ -904,7 +912,7 @@ pick('pal',d=>{const[g,f]=PAL[S.mode][d.i];addAfter({d:g,f,q:RICH[f][LVF(f)],b:4
 $('undo').onclick=()=>step(past,futur);$('redo').onclick=()=>step(futur,past);
 $('clear').onclick=()=>{if(!lp.busy&&on)stop();edit(()=>{S.ch=[];S.prog='';sel=-1})};
 pick('progs',d=>{preset(d)});
-pick('styles',d=>edit(()=>{const s=STY[d.v];S.sty=d.v;S.comp=s.comp;S.bass=s.bass;S.sw=s.sw;S.u=s.u;S.dr=drums(s.d);if(!lp.busy&&(S.bpm<s.bpm[0]||S.bpm>s.bpm[1]))S.bpm=s.bpm[2]}));
+pick('styles',d=>edit(()=>{const s=STY[d.v];S.sty=d.v;S.comp=s.comp;S.bass=s.bass;S.sw=s.sw;S.u=s.u;S.dr=drums(s.d);S.snd=/funk/.test(d.v)?'guitare':/soul/.test(d.v)?'rhodes':'piano';if(!lp.busy&&(S.bpm<s.bpm[0]||S.bpm>s.bpm[1]))S.bpm=s.bpm[2]}));
 for(const[id,k,num]of[['snd','snd'],['comp','comp'],['voi','voi'],['bass','bass'],['view','view'],['unit','u',1],['auto','auto',1],['lang','lang']])pick(id,d=>edit(()=>S[k]=num?+d.v:d.v));
 pick('count',d=>edit(()=>S.count=d.v==='true'));
 pick('mix',d=>d.m&&edit(()=>S.mute[d.m]=!S.mute[d.m]));
@@ -1042,7 +1050,7 @@ function home(){
   $('hmine').innerHTML=ALL?'':'';if(ALL)$('hmine').innerHTML=mine.length?`<div class="lab">Mes grilles enregistrées</div><div class="row">${mine.map((m,i)=>btn(`data-l="${i}"`,esc(m.n))).join('')}</div>`:'';
   $('hprogs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0])).join('')}</div></div>`).join('');scrollTo(0,0);
 }
-const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];if(!ALL0){gen=/bossa/i.test(p[0])?'bossa':/^(I-V-VI-IV|Doo-wop|Ballade)/.test(p[0])?'pop':['jazz','blues','funk','soul'][a]||gen;cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}}edit(()=>{S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
+const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];if(!ALL0){gen=/bossa/i.test(p[0])?'bossa':/^(I-V-VI-IV|Doo-wop|Ballade)/.test(p[0])?'pop':['jazz','blues','funk','soul'][a]||gen;cl=GEN[gen].lv??null;S.snd=INSTR[gen]||'piano';try{localStorage.setItem('boeuf.genre',gen)}catch{}}edit(()=>{S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
 if(ALL)$('tonp').hidden=false;else{const b=$('savebox');b.removeAttribute('data-t');b.hidden=false;$('h0').append(b);new IntersectionObserver(e=>$('gmini').classList.toggle('show',!e[0].isIntersecting&&e[0].boundingClientRect.top<0)).observe($('grid'))}
 $('gohome').onclick=home;const loop=()=>{$('home').hidden=true;document.body.classList.remove('home');Boucle.show();scrollTo(0,0)};$('hloop').onclick=loop;$('impro').onclick=()=>{if(!S.ch.length)return say('Ajoute d’abord un accord.');go('jouer');if(!on)$('play').click()};$('hback').onclick=()=>go('grille');
 $('hready').onclick=()=>{$('h0').hidden=true;$('h1').hidden=false;scrollTo(0,0);$('hret').focus()};$('hret').onclick=()=>{$('h1').hidden=true;$('h0').hidden=false;$('hready').focus()};
