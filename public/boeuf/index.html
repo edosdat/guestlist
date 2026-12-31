@@ -559,14 +559,15 @@ function portee(c,at0,mini){
   set.forEach((i,j)=>{const x=x0+st*(j+.5)+4,n=at(nm(i),lo+i),pc=mod(base+i,12),[k,t]=role(c,pc-pcr);h+=acc(x-(hot.has(pc)?11:9),yb,n)+head(x,yb,n,k,hot.has(pc))+under(x,ly,nm(i),abr(t));said.push(nm(i))});
   // 3. les transitions
   const y2=two?78:yb,l2=two?y2+30:ly,a0=mini?x1:two?34:475;let g='';
-  if(!two&&!(mini&&!L))h+=bar(a0+(mini?4:0),yb).replace('class','stroke-dasharray="3 4" class');
-  if(mini)h+=bar(W-.5,yb)+(L?txt(a0+12,32,`vers ${L.name}`,'class="su"'):'');else g+=txt(two?2:a0+8,16,L?`Transition vers ${L.name}`:'Pas de changement d’accord','class="ti"');
+  const lvl=S.view==='arpege'||S.view==='gamme';
+  if(!two&&!lvl&&!(mini&&!L))h+=bar(a0+(mini?4:0),yb).replace('class','stroke-dasharray="3 4" class');
+  if(mini)h+=bar(W-.5,yb)+(L?txt(a0+12,32,`vers ${L.name}`,'class="su"'):'');else if(!lvl)g+=txt(two?2:a0+8,16,L?`Transition vers ${L.name}`:'Pas de changement d’accord','class="ti"');
   if(L)L.out.forEach((o,j)=>{const p=mini?pw:(W-a0)/3,x=(mini?8:0)+a0+p*j+p*.27+3,z=x+p*.48;let m=o.pc;while(m<64)m+=12;const a=at(o.from,m),b=at(o.to,m+o.d),nat=a.d===b.d&&a.acc&&!b.acc&&(b.acc='♮'),ya=y2-(Math.max(a.d,b.d)-30)*E-12;
     g+=acc(x-11,y2,a)+head(x,y2,a,role(c,o.pc-pcr)[0],true)+acc(z-9,y2,b)+head(z,y2,b,o.k,false)+`<path d="M${x+5} ${ya}Q${(x+z)/2} ${ya-11} ${z-3} ${ya}m-6-5l6 5l-7 1" fill="none" stroke="#e3a62f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`+under(x,l2,o.from,abr(role(c,o.pc-pcr)[1]))+under(z,l2,o.to,abr(o.what))});
   const svg=(H,b,l)=>`<svg viewBox="${mini?`0 -6 ${W} ${H+6}`:`0 0 ${W} ${H}`}" role="img" aria-label="${l}"${mini?` style="--w:${W}"`:''}>${b}</svg>`;
   const l1=`${nameOf(c).join('')} : ${ns.map(n=>noteOf(c,n.i)).join(' ')}. ${title} : ${said.join(' ')}.`,l3=L?`Transition vers ${L.name} : ${L.out.map(o=>`${o.from} vers ${o.to}`).join(', ')}.`:'';
   if(mini)return svg(ly+18,lines(yb,W)+h+g,l1+' '+l3);
-  return two?svg(ly+18,sys(yb,W)+h,l1)+svg(l2+18,sys(y2,W)+g,l3):svg(ly+18,sys(yb,W)+h+g,l1+' '+l3);
+  return two?svg(ly+18,sys(yb,W)+h,l1)+(lvl?'':svg(l2+18,sys(y2,W)+g,l3)):svg(ly+18,sys(yb,W)+h+g,l1+' '+l3);
 }
 function fingers(){
   const c=S.ch[cur];const kb=[],bk=[];let x=0;const on=new Set(c?V[cur]:[]),w=30;
