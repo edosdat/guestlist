@@ -231,3 +231,6 @@ main>[data-t]>section:first-child,main>section[data-t]{margin-top:30px}
 #stw{margin-top:10px}
 @media(max-width:700px){#last{display:block}}
 @media(max-width:700px){.bf:not(.all) main[data-tab=grille] .ch{height:96px;padding:9px 10px}.bf:not(.all) main[data-tab=grille] .ch span em{margin-bottom:2px}}
+#impro,#impro:hover{display:block;width:100%;margin-top:12px;min-height:56px;border-radius:28px;background:var(--orange);color:var(--ink);font:900 21px/1 var(--display);letter-spacing:-.02em}
+#lvh{margin:10px 0 12px;min-height:3em}#stw h2{margin-bottom:12px}
+#impw{position:sticky;bottom:calc(126px + env(safe-area-inset-bottom,0px));z-index:3;background:linear-gradient(transparent,var(--ink) 30%);padding:14px 0 8px}#impro,#impro:hover{margin-top:0}.all #impw{position:static}

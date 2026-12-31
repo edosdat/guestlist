@@ -23,7 +23,7 @@
   <button class="door" id="hback"><b>Reprendre ma dernière grille</b><span id="hlast"></span></button>
   <div id="hmine"></div>
   <p class="hs">Ensuite, toujours les mêmes étapes, en bas de l’écran :</p>
-  <ol class="steps"><li><span>1</span>La grille</li><li><span>2</span>Le son</li><li><span>3</span>Je joue, je m’enregistre</li></ol>
+  <ol class="steps"><li><span>1</span>Je fais ma grille</li><li><span>2</span>J’improvise dessus</li><li><span>3</span>Je m’enregistre</li></ol>
  </div>
  <div id="h1" hidden>
   <button id="hret">← Retour</button>
@@ -43,28 +43,21 @@
   <span id="len" style="--c:transparent"></span>
  </div>
  <div data-t="grille"><div id="edit" hidden></div></div>
+ <div data-t="grille" id="impw"><button id="impro">Improviser dessus →</button></div>
  <div data-t="jouer" id="stw">
+  <h2>Improviser</h2>
+  <div class="row" id="view" role="group" aria-label="Ce que l’appli te montre"></div>
+  <p id="lvh"></p>
  <div id="staff"></div>
  <div class="row" id="por" role="group" aria-label="Affichage de la portée"></div>
  </div>
 
  <section id="play-on" data-t="jouer">
-  <h2>Quoi jouer</h2>
-  <div class="row" id="view"></div>
   <div class="now"><strong id="nowc"></strong><span id="nows"></span></div>
   <div id="lead"></div>
   <svg id="kb" viewBox="0 0 870 120" role="img" aria-label="Notes jouées au clavier"></svg>
   <div class="scroll" tabindex="0" aria-label="Manche de guitare" style="margin-top:14px"><svg id="neck" viewBox="0 0 900 230" role="img" aria-label="Notes sur le manche de guitare"></svg></div>
   <div class="legend" id="rl"></div>
- </section>
-
- <section id="piano" data-t="jouer">
-  <h2>Piano</h2>
-  <div class="row pno-top"><div class="row" id="pm" role="group" aria-label="Façon de jouer"></div><button id="plat" aria-pressed="false">Tenir les notes</button><button id="pgo">Lancer la grille</button><button id="pfull">Plein écran</button></div>
-  <div class="now" aria-live="polite"><strong id="pn"></strong><span id="pt"></span><em id="pkey"></em></div>
-  <div id="keyb" role="application" aria-label="Piano, jouable au doigt ou avec les touches A à M du clavier"></div>
-  <div class="row pno-oct"><button id="po-">Plus grave</button><button id="po+">Plus aigu</button></div>
-  <div id="ph"></div>
  </section>
 
  <section data-t="grille" id="cmps">
@@ -74,6 +67,15 @@
    <button id="undo">Annuler</button><button id="redo">Rétablir</button><button id="clear">Repartir d’un autre accord</button>
   </div>
   <details style="margin-top:14px"><summary>Tous les accords, même hors de la tonalité</summary><div class="row pal" id="pal" style="margin-top:10px"></div></details>
+ </section>
+
+ <section id="piano" data-t="grille">
+  <h2>Piano</h2>
+  <div class="row pno-top"><div class="row" id="pm" role="group" aria-label="Façon de jouer"></div><button id="plat" aria-pressed="false">Tenir les notes</button><button id="pgo">Lancer la grille</button><button id="pfull">Plein écran</button></div>
+  <div class="now" aria-live="polite"><strong id="pn"></strong><span id="pt"></span><em id="pkey"></em></div>
+  <div id="keyb" role="application" aria-label="Piano, jouable au doigt ou avec les touches A à M du clavier"></div>
+  <div class="row pno-oct"><button id="po-">Plus grave</button><button id="po+">Plus aigu</button></div>
+  <div id="ph"></div>
  </section>
 
  <section data-t="grille">
@@ -141,7 +143,7 @@
  <output id="bpmv"></output>
  <button id="tap" title="Tape le tempo">Tap</button>
 </div></div>
-<nav id="tabs" aria-label="Parties de l’appli"><button data-tab="grille">Grille</button><button data-tab="son">Son</button><button data-tab="jouer">Quoi jouer</button><button data-tab="rec">Enregistrer</button></nav>
+<nav id="tabs" aria-label="Parties de l’appli"><button data-tab="grille">Grille</button><button data-tab="jouer">Impro</button><button data-tab="son">Son</button><button data-tab="rec">Enregistrer</button></nav>
 <div id="msg" role="status"></div>
 <script src="son.js"></script>
 <script src="looper.js"></script>
@@ -446,13 +448,13 @@ const {ROWS,STY,drums,HIT,clic,track,live}=Son;
 
 /* ---------- État ---------- */
 let S={v:1,key:0,mode:'maj',bpm:130,lvl:2,ch:[],prog:'II-V-I majeur',sty:'swing',snd:'piano',comp:'swing',voi:'jazz',bass:'walking',sw:75,u:8,dr:drums(STY.swing.d),
- vol:{piano:80,bass:75,drums:65},mute:{piano:false,bass:false,drums:false},view:'gamme',auto:0,count:true,lang:'en'};
+ vol:{piano:80,bass:75,drums:65},mute:{piano:false,bass:false,drums:false},view:'arpege',auto:0,count:true,lang:'en'};
 S.ch=parse(P[0][1][0][2]);
 const DEF=JSON.stringify(S);
 let pready=false,sel=-1,cur=0,past=[],futur=[],mine=[];
 const good=o=>o&&o.v===1&&Array.isArray(o.ch)&&o.ch.every(c=>Q[c.q]&&RICH[c.f]&&c.b>0&&c.b<=8&&c.d>=0&&c.d<12&&(c.tk==null||(c.tk>=0&&c.tk<12&&TON[c.tm])))&&o.dr;
 const load=o=>{if(good(o))S={...JSON.parse(DEF),...o}};
-try{load(JSON.parse(localStorage.getItem('boeuf.v1')));mine=JSON.parse(localStorage.getItem('boeuf.mine')||'[]').filter(m=>good(m.s))}catch{}
+try{load(JSON.parse(localStorage.getItem('boeuf.v1')));mine=JSON.parse(localStorage.getItem('boeuf.mine')||'[]').filter(m=>good(m.s));if(!localStorage.getItem('boeuf.niv')){localStorage.setItem('boeuf.niv','1');if(localStorage.getItem('boeuf.v1')&&S.view==='gamme')S.view='trans'}}catch{}
 const keep=()=>{try{localStorage.setItem('boeuf.v1',JSON.stringify(S))}catch{}};
 let lp,mt;const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',5000)};
 const secs=()=>total()*15/S.bpm;
@@ -485,7 +487,8 @@ function draw(){
   chips('comp',Object.entries(COMP).map(([k,v])=>[k,v[0]]),'comp');
   chips('voi',[['jazz','Serré'],['ouvert','Ouvert'],['plein','Complet']],'voi');
   chips('bass',Object.entries(BASS),'bass');
-  chips('view',[['arpege','Notes de l’accord'],['gamme','Gamme et notes fortes'],['penta','Pentatonique'],['blues','Gamme blues']],'view');
+  chips('view',[['arpege','1. Notes sûres'],['gamme','2. La gamme'],['trans','3. Les transitions'],['penta','Pentatonique'],['blues','Gamme blues']],'view');
+  $('lvh').textContent={arpege:'Les notes de l’accord : elles sonnent toujours juste. Commence par là.',gamme:'Toute la gamme. Les notes en couleur sont les notes fortes et les tensions, les creuses servent de passage.',trans:'En plus : les notes entourées mènent à l’accord suivant. Vise-les juste avant le changement.',penta:'Cinq notes qui marchent sur toute la grille, sans réfléchir aux accords.',blues:'La pentatonique mineure plus la note bleue, pour une couleur blues.'}[S.view];
   chips('unit',[[8,'les croches'],[16,'les doubles']],'u');
   chips('auto',[[0,'Garder la tonalité'],[1,'Monter d’un demi-ton'],[5,'Monter d’une quarte'],[10,'Descendre d’un ton']],'auto');
   chips('count',[[true,'Décompte de 4 temps'],[false,'Départ direct']],'count');
@@ -539,7 +542,7 @@ function portee(c,at0,mini){
   const under=(x,y,n,t,b='')=>txt(x,y,n,`class="nm" ${b}`)+txt(x,y+13,t,'class="ro"');
   if(!c)return`<svg class="clef" viewBox="0 -6 34 168" style="--w:34" aria-hidden="true">${sys(100,34)}</svg>`;
   const nx=S.ch[(at0+1)%S.ch.length],same=mini&&nx.d===c.d&&nx.q===c.q&&!(S.auto&&at0===S.ch.length-1); // accord répété : la transition viendra au dernier
-  const L=same?null:leads(c,at0),hot=new Set(L?L.out.map(o=>o.pc):[]),two=!mini&&small.matches,yb=100,ly=yb+44;
+  const L=same||S.view==='arpege'||S.view==='gamme'?null:leads(c,at0),hot=new Set(L?L.out.map(o=>o.pc):[]),two=!mini&&small.matches,yb=100,ly=yb+44;
   // 1. l'accord
   let h='',root=pcr;while(root<55)root+=12;
   const ns=Q[c.q].n.map(i=>({...at(noteOf(c,i),root+i),k:role(c,i)[0],i})).sort((a,b)=>a.d-b.d),cx=mini?48:two?68:84;let off=false,last=-9;
@@ -548,10 +551,10 @@ function portee(c,at0,mini){
   if(!mini)h+=txt(two?2:cx,16,nameOf(c).join(''),`class="ti" ${two?'':'text-anchor="middle"'}`);
   // 2. la gamme
   const tonal=S.view==='penta'||S.view==='blues',[tk,tm]=keyOf(c),base=tonal?tk:pcr,mi=S.view==='blues'||tm==='min',sc=scale(c);
-  const set=tonal?(S.view==='blues'?[0,3,5,6,7,10]:mi?[0,3,5,7,10]:[0,2,4,7,9]):[...sc.s].sort((a,b)=>a-b),nm=i=>tonal?loc(c,()=>spell(tonL()+(i===6?4:STEP[i]),base+i).s):noteOf(c,i);
+  const set=tonal?(S.view==='blues'?[0,3,5,6,7,10]:mi?[0,3,5,7,10]:[0,2,4,7,9]):S.view==='arpege'?[...new Set(Q[c.q].n.map(i=>i%12))].sort((a,b)=>a-b):[...sc.s].sort((a,b)=>a-b),nm=i=>tonal?loc(c,()=>spell(tonL()+(i===6?4:STEP[i]),base+i).s):noteOf(c,i);
   let lo=base;while(lo<59)lo+=12;const fr=S.lang==='fr',x0=mini?70:two?92:120,x1=mini?x0+6+set.length*(fr?32:28):two?366:475,st=(x1-x0)/set.length,said=[];
   const pw=fr?82:76,W=mini?x1+(L?L.out.length*pw+10:0):two?366:850;
-  const title=tonal?`${loc(c,()=>spell(tonL(),S.key).s)} ${S.view==='blues'?'blues':'pentatonique '+(mi?'mineure':'majeure')}`:`${nameOf(c)[0]} ${sc.n}`;
+  const title=tonal?`${loc(c,()=>spell(tonL(),S.key).s)} ${S.view==='blues'?'blues':'pentatonique '+(mi?'mineure':'majeure')}`:S.view==='arpege'?'notes de l’accord':`${nameOf(c)[0]} ${sc.n}`;
   h+=mini?txt(10,17,`${nameOf(c).join('')}<tspan class="su" dx="9">${title}</tspan>`,'class="ti"'):bar(x0,yb)+txt(x0+8,16,title,'class="ti"');
   set.forEach((i,j)=>{const x=x0+st*(j+.5)+4,n=at(nm(i),lo+i),pc=mod(base+i,12),[k,t]=role(c,pc-pcr);h+=acc(x-(hot.has(pc)?11:9),yb,n)+head(x,yb,n,k,hot.has(pc))+under(x,ly,nm(i),abr(t));said.push(nm(i))});
   // 3. les transitions
@@ -576,13 +579,13 @@ function fingers(){
   const N=$('neck');if(!c){N.innerHTML='';$('nowc').textContent=$('nows').textContent=$('lead').textContent=$('rl').textContent='';return}
   $('nowc').innerHTML=label(c);
   const sc=scale(c),kn=loc(c,()=>spell(tonL(),S.key).s),[tk,tm]=keyOf(c),where=S.ch.some(x=>x.tk!=null)?'tant que la tonalité dure':'sur toute la grille';let set,base=pcr,txt,L;
-  if(S.view==='gamme'){set=sc.s;txt=`Gamme : ${nameOf(c)[0]} ${sc.n}`}
+  if(S.view==='gamme'||S.view==='trans'){set=sc.s;txt=`Gamme : ${nameOf(c)[0]} ${sc.n}`}
   else if(S.view==='arpege'){set=Q[c.q].n.map(i=>i%12);txt='Notes de l’accord, de la fondamentale aux tensions'}
   else{base=tk;const mi=S.view==='blues'||tm==='min';set=S.view==='blues'?[0,3,5,6,7,10]:mi?[0,3,5,7,10]:[0,2,4,7,9];txt=S.view==='blues'?`${kn} blues, ${where}`:`${kn} pentatonique ${mi?'mineure':'majeure'}, ${where}`}
   $('nows').textContent=txt;
   const NM=i=>(S.view==='penta'||S.view==='blues')?loc(c,()=>spell(tonL()+(i===6?4:STEP[i]),base+i).s):noteOf(c,i),list=S.view==='arpege'?Q[c.q].n:set;
-  const L2=S.view==='gamme'?leads(c,cur):null,hot=new Set(L2?L2.out.map(o=>o.pc):[]);
-  $('lead').innerHTML=S.view!=='gamme'?'':!L2?'<p>Un seul accord : pose-toi sur la tierce et la septième, et colore avec les tensions.</p>':L2.out.length?`<p>Pour arriver sur <strong>${L2.name}</strong> :</p>`+L2.out.map(o=>`<div><b>${o.from}</b><i>${o.d?(o.d<0?'↘':'↗'):'='}</i><b>${o.to}</b><span>${o.d?`${o.d<0?'descends':'monte'} d’un ${Math.abs(o.d)===1?'demi-ton':'ton'} vers la ${o.what}`:`tiens la note, elle devient la ${o.what}`}</span></div>`).join(''):'';
+  const L2=S.view==='trans'?leads(c,cur):null,hot=new Set(L2?L2.out.map(o=>o.pc):[]);
+  $('lead').innerHTML=S.view!=='trans'?'':!L2?'<p>Un seul accord : pose-toi sur la tierce et la septième, et colore avec les tensions.</p>':L2.out.length?`<p>Pour arriver sur <strong>${L2.name}</strong> :</p>`+L2.out.map(o=>`<div><b>${o.from}</b><i>${o.d?(o.d<0?'↘':'↗'):'='}</i><b>${o.to}</b><span>${o.d?`${o.d<0?'descends':'monte'} d’un ${Math.abs(o.d)===1?'demi-ton':'ton'} vers la ${o.what}`:`tiens la note, elle devient la ${o.what}`}</span></div>`).join(''):'';
   const LG=[['root','Fondamentale'],['guide','Tierce et septième'],['fifth','Quinte'],['tens','Tension'],['pass','Passage']].filter(([k])=>list.some(i=>role(c,base+i-pcr)[0]===k));
   $('rl').innerHTML=LG.map(([k,t])=>`<span class="${k}" style="--c:${RC[k]}">${t}</span>`).join('')+(hot.size?'<span class="ring" style="--c:transparent">Mène à l’accord suivant</span>':'');
   const fw=66,X=f=>f?44+(f-.5)*fw:22,Y=s=>18+s*34;
@@ -916,7 +919,7 @@ function home(){
   $('hprogs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0])).join('')}</div></div>`).join('');scrollTo(0,0);
 }
 const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];edit(()=>{S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
-$('gohome').onclick=home;$('hback').onclick=()=>go('grille');
+$('gohome').onclick=home;$('impro').onclick=()=>{if(!S.ch.length)return say('Ajoute d’abord un accord.');go('jouer');if(!on)$('play').click()};$('hback').onclick=()=>go('grille');
 $('hready').onclick=()=>{$('h0').hidden=true;$('h1').hidden=false;scrollTo(0,0);$('hret').focus()};$('hret').onclick=()=>{$('h1').hidden=true;$('h0').hidden=false;$('hready').focus()};
 $('hnew').onclick=()=>{edit(()=>{S.ch=[];S.prog='';sel=-1});go(S.ch.length?'rec':'grille')}; // refusé tant qu'il reste des prises
 pick('hprogs',d=>go(preset(d)?'grille':'rec'));
