@@ -272,6 +272,7 @@ const fits=(x,d)=>!GEN[gen].ok||loc(x,c=>GEN[gen].ok(c.d,d,S.mode));
 const typical=x=>{const a=nexts(x),f=a.filter(([d])=>fits(x,d));return f.length?f:a};
 const shown=n=>{const a=colors(n),g=GEN[gen].c;if(!g)return a;const f=a.filter(q=>g.includes(q)||q===n.q);return f.length>1?f:a};
 const bluesy=d=>gen==='blues'&&S.mode==='maj'&&(d===0||d===5); // en blues, le I et le IV sont des accords de septième
+const AMB={jazz:'swing',bossa:'bossa',soul:'soul',pop:'pop',blues:'blues',funk:'funk'}; // l'ambiance sonore de chaque style
 const INSTR={funk:'guitare',soul:'rhodes'}; // l'instrument qui va avec le style
 let cl=GEN[gen].lv??null; // niveau de secours quand le style n'en dit rien ; null : celui de la grille
 // La couleur vient du style, famille par famille (0 simple, 1 septième, 2 neuvième), d'après les accords les plus écrits dans ses grilles
@@ -882,7 +883,7 @@ pick('lvl',d=>edit(()=>{cl=null;S.lvl=+d.v;S.ch.forEach(c=>c.q=RICH[c.f][S.lvl])
 const addAfter=(...l)=>{if(S.ch.length+l.length>48)return say('La grille est pleine : 48 accords au maximum.');const n=S.ch.length,i=sel>=0?sel+1:n;edit(()=>{S.ch.splice(i,0,...l);S.prog='';if(sel>=0)sel=i+l.length-1;if(!on)cur=i+l.length-1});if(S.ch.length>n)l.forEach((_,j)=>hear(i+j,j*.8))};
 $('cmp').addEventListener('toggle',e=>{if(e.target.id==='deep')deep=e.target.open},true);
 pick('cmp',d=>{
-  if(d.ge){gen=d.ge;more=false;tint={};heard='';cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}if(gen!=='tous'){S.snd=INSTR[gen]||'piano';keep()}return draw()}
+  if(d.ge){gen=d.ge;more=false;tint={};heard='';cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}if(gen!=='tous'){edit(()=>setSty(AMB[gen]));say(on?`Ambiance ${STY[AMB[gen]].n}.`:`Ambiance ${STY[AMB[gen]].n} : touche « Jouer » pour l’entendre.`)}return draw()}
   if(d.more){more=!more;return composer()}
   if(d.k){ck=d.k;return composer()}
   if(d.t){cb=+d.t;return composer()}
@@ -912,7 +913,9 @@ pick('pal',d=>{const[g,f]=PAL[S.mode][d.i];addAfter({d:g,f,q:RICH[f][LVF(f)],b:4
 $('undo').onclick=()=>step(past,futur);$('redo').onclick=()=>step(futur,past);
 $('clear').onclick=()=>{if(!lp.busy&&on)stop();edit(()=>{S.ch=[];S.prog='';sel=-1})};
 pick('progs',d=>{preset(d)});
-pick('styles',d=>edit(()=>{const s=STY[d.v];S.sty=d.v;S.comp=s.comp;S.bass=s.bass;S.sw=s.sw;S.u=s.u;S.dr=drums(s.d);S.snd=/funk/.test(d.v)?'guitare':/soul/.test(d.v)?'rhodes':'piano';if(!lp.busy&&(S.bpm<s.bpm[0]||S.bpm>s.bpm[1]))S.bpm=s.bpm[2]}));
+// Une ambiance complète : rythme, basse, batterie et instrument
+const setSty=v=>{const s=STY[v];S.sty=v;S.comp=s.comp;S.bass=s.bass;S.sw=s.sw;S.u=s.u;S.dr=drums(s.d);S.snd=/funk/.test(v)?'guitare':/soul/.test(v)?'rhodes':'piano';if(!lp.busy&&(S.bpm<s.bpm[0]||S.bpm>s.bpm[1]))S.bpm=s.bpm[2]};
+pick('styles',d=>edit(()=>setSty(d.v)));
 for(const[id,k,num]of[['snd','snd'],['comp','comp'],['voi','voi'],['bass','bass'],['view','view'],['unit','u',1],['auto','auto',1],['lang','lang']])pick(id,d=>edit(()=>S[k]=num?+d.v:d.v));
 pick('count',d=>edit(()=>S.count=d.v==='true'));
 pick('mix',d=>d.m&&edit(()=>S.mute[d.m]=!S.mute[d.m]));
@@ -1050,7 +1053,7 @@ function home(){
   $('hmine').innerHTML=ALL?'':'';if(ALL)$('hmine').innerHTML=mine.length?`<div class="lab">Mes grilles enregistrées</div><div class="row">${mine.map((m,i)=>btn(`data-l="${i}"`,esc(m.n))).join('')}</div>`:'';
   $('hprogs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0])).join('')}</div></div>`).join('');scrollTo(0,0);
 }
-const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];if(!ALL0){gen=/bossa/i.test(p[0])?'bossa':/^(I-V-VI-IV|Doo-wop|Ballade)/.test(p[0])?'pop':['jazz','blues','funk','soul'][a]||gen;cl=GEN[gen].lv??null;S.snd=INSTR[gen]||'piano';try{localStorage.setItem('boeuf.genre',gen)}catch{}}edit(()=>{S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
+const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];if(!ALL0){gen=/bossa/i.test(p[0])?'bossa':/^(I-V-VI-IV|Doo-wop|Ballade)/.test(p[0])?'pop':['jazz','blues','funk','soul'][a]||gen;cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}}edit(()=>{if(!ALL0)setSty(AMB[gen]);S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
 if(ALL)$('tonp').hidden=false;else{const b=$('savebox');b.removeAttribute('data-t');b.hidden=false;$('h0').append(b);new IntersectionObserver(e=>$('gmini').classList.toggle('show',!e[0].isIntersecting&&e[0].boundingClientRect.top<0)).observe($('grid'))}
 $('gohome').onclick=home;const loop=()=>{$('home').hidden=true;document.body.classList.remove('home');Boucle.show();scrollTo(0,0)};$('hloop').onclick=loop;$('impro').onclick=()=>{if(!S.ch.length)return say('Ajoute d’abord un accord.');go('jouer');if(!on)$('play').click()};$('hback').onclick=()=>go('grille');
 $('hready').onclick=()=>{$('h0').hidden=true;$('h1').hidden=false;scrollTo(0,0);$('hret').focus()};$('hret').onclick=()=>{$('h1').hidden=true;$('h0').hidden=false;$('hready').focus()};
