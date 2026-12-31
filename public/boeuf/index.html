@@ -58,6 +58,7 @@
   <p id="lvh"></p>
  <div id="staff"></div>
  <div class="row" id="por" role="group" aria-label="Affichage de la portée"></div>
+ <div class="lab">Mon instrument</div><div class="row" id="trs" role="group" aria-label="Instrument transpositeur"></div><p id="trh" style="font-size:14px;color:var(--dim);margin-top:6px"></p>
  </div>
 
  <section id="play-on" data-t="jouer">
@@ -574,7 +575,7 @@ function draw(){
   chips('mode',[['maj','Majeur'],['min','Mineur']],'mode');
   $('ton').innerHTML=`Tonalité : <b>${keyName(S.key,S.mode)}</b> <span>Changer de tonalité</span>`;
   $('gmini').innerHTML=S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===(sel>=0?sel:S.ch.length-1)?'sel':''}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}"><b>${label(c)}</b></button>`).join('');{const e=$('gmini').querySelector('.sel');if(e)$('gmini').scrollLeft=e.offsetLeft-$('gmini').clientWidth/2+e.offsetWidth/2}
-  $('grid').innerHTML=S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${c.b>1?`<em>${Q[c.q].n.map(i=>noteOf(c,i)).join(' ')}</em>`:''}${roman(c)}${sameKey(c,S.ch[i-1]||{})?'':`<mark>en ${keyName(...keyOf(c),1)}</mark>`}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>';
+  $('grid').innerHTML=(TR&&document.querySelector('main').dataset.tab==='jouer'?wr:f=>f())(()=>S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${c.b>1?`<em>${Q[c.q].n.map(i=>noteOf(c,i)).join(' ')}</em>`:''}${roman(c)}${sameKey(c,S.ch[i-1]||{})?'':`<mark>en ${keyName(...keyOf(c),1)}</mark>`}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>');
   const T=total()/4,m=Math.floor(T/4),r=T%4;$('len').textContent=`${m} mesure${m>1?'s':''}${r?` et ${r} temps`:''}`;
   drawEdit();
   $('lvl').innerHTML=LV.map((t,i)=>btn(`data-v="${i}"`,t,S.lvl===i)).join('');
@@ -614,11 +615,16 @@ const WH=[0,2,4,5,7,9,11];
 const small=matchMedia('(max-width:700px)');small.addEventListener('change',()=>staff(S.ch[cur]));
 let por='tout',porK='';try{por=localStorage.getItem('boeuf.portee')||por}catch{}
 // « tout » : la grille entière défile, l'accord en cours se cale à gauche ; « un » : l'accord en cours seulement
-function staff(c){
+// Instrument transpositeur : la portée et les noms sont écrits pour lui (demi-tons à ajouter aux notes réelles) ; le son ne change pas
+const TRS=[[0,'En ut','guitare, piano, flûte, voix'],[2,'En si♭','trompette, sax ténor ou soprano, clarinette'],[9,'En mi♭','sax alto ou baryton'],[7,'En fa','cor']];
+let TR=0,inTr=false;try{const t=+localStorage.getItem('boeuf.transpo');if(TRS.some(x=>x[0]===t))TR=t}catch{}
+const wr=f=>{if(!TR||inTr)return f();inTr=true;const K=S.key;S.key=mod(K+TR,12);try{return f()}finally{S.key=K;inTr=false}};
+const staff=c=>wr(()=>staff0(c));
+function staff0(c){
   const box=$('staff');$('por').innerHTML=[['tout','Toute la grille'],['un','Un accord à la fois']].map(([v,t])=>btn(`data-v="${v}"`,t,por===v)).join('');
   if(!c){porK='';box.innerHTML='<p>Ajoute un accord pour voir ses notes sur la portée.</p>';return}
   if(por==='un'){porK='';box.innerHTML=portee(c,cur);return}
-  const k=JSON.stringify([S.ch,S.key,S.mode,S.view,S.lang,S.auto]),fresh=k!==porK;
+  const k=JSON.stringify([S.ch,S.key,S.mode,S.view,S.lang,S.auto,TR]),fresh=k!==porK;
   if(fresh){porK=k;const keep=box.querySelector('.sc')?.scrollLeft||0;box.innerHTML=`<div class="sc" tabindex="0" role="group" aria-label="Partition de la grille">${portee(null)}${S.ch.map((c,i)=>`<button type="button" class="mes" data-i="${i}">${portee(c,i,true)}</button>`).join('')}<i></i></div>`;box.firstChild.scrollLeft=keep}
   const sc=box.firstChild,ms=sc.querySelectorAll('.mes');ms.forEach((m,i)=>{if(i===cur)m.setAttribute('aria-current','true');else m.removeAttribute('aria-current')});
   glide(false,fresh);
@@ -671,13 +677,19 @@ function portee(c,at0,mini){
   return two?svg(ly+18,sys(yb,W)+h,l1)+(lvl?'':svg(l2+18,sys(y2,W)+g,l3)):svg(ly+18,sys(yb,W)+h+g,l1+' '+l3);
 }
 function fingers(){
+  const t=TRS.find(x=>x[0]===TR);$('trs').innerHTML=TRS.map(([v,n])=>btn(`data-v="${v}"`,n,TR===v)).join('');
+  $('trh').textContent=TR?`Écrit pour ${t[2]} : la portée, les accords et les noms de notes sont transposés. Le son et le piano restent en notes réelles.`:`Notes réelles : ${t[2]}.`;
+  $('kb').toggleAttribute('hidden',!!TR);$('neck').parentNode.toggleAttribute('hidden',!!TR);
+  wr(fingers0);pready&&plight();
+}
+function fingers0(){
   const c=S.ch[cur];const kb=[],bk=[];let x=0;const on=new Set(c?V[cur]:[]),w=30;
   const RK={...RC,root:'#58a884'}; // sur les touches blanches, la fondamentale crème ne se verrait pas
   const pcr=c?mod(S.key+c.d,12):-1,nm=m=>c?noteOf(c,mod(m-pcr,12)):'';
   for(let m=36;m<=84;m++){const wh=WH.includes(m%12),hit=on.has(m),f=hit?RK[role(c,m-pcr)[0]]:wh?'var(--cream)':'var(--ink)';
     if(wh){kb.push(`<rect x="${x+1}" y="0" width="${w-2}" height="118" rx="4" fill="${f}"/>`+(hit?`<text x="${x+w/2}" y="108" text-anchor="middle" font-size="14" font-weight="600" fill="#141110">${nm(m)}</text>`:''));x+=w}
     else bk.push(`<rect x="${x-9}" y="-2" width="18" height="74" rx="3" fill="${f}" stroke="#141110" stroke-width="2"/>`+(hit?`<text x="${x}" y="62" text-anchor="middle" font-size="11" font-weight="600" fill="#141110">${nm(m)}</text>`:''))}
-  $('kb').innerHTML=kb.join('')+bk.join('');staff(c);{const g=$('grid'),e=g.children[cur];if(e&&g.scrollWidth>g.clientWidth+4)g.scrollTo({left:e.offsetLeft-g.offsetLeft-40,behavior:'auto'})}pready&&plight();
+  $('kb').innerHTML=kb.join('')+bk.join('');staff(c);{const g=$('grid'),e=g.children[cur];if(e&&g.scrollWidth>g.clientWidth+4)g.scrollTo({left:e.offsetLeft-g.offsetLeft-40,behavior:'auto'})}
   const N=$('neck');if(!c){N.innerHTML='';$('nowc').textContent=$('nows').textContent=$('lead').textContent=$('rl').textContent='';return}
   $('nowc').innerHTML=label(c);
   const sc=scale(c),kn=loc(c,()=>spell(tonL(),S.key).s),[tk,tm]=keyOf(c),where=S.ch.some(x=>x.tk!=null)?'tant que la tonalité dure':'sur toute la grille';let set,base=pcr,txt,L;
@@ -872,6 +884,7 @@ function hear(i,w=0){if(on||!V[i])return;audio();ac.resume();const t=ac.currentT
 const pick=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)f(b.dataset,b)});
 pick('keys',d=>edit(()=>S.key=+d.v));
 pick('mode',d=>{if(d.v!==S.mode)edit(()=>{const A=PAL[S.mode],B=PAL[d.v];S.ch.forEach(c=>{if(c.tk!=null)return;const i=A.findIndex((x,k)=>k<7&&x[0]===c.d&&x[1]===c.f);if(i>=0){[c.d,c.f]=B[i];c.q=RICH[c.f][S.lvl]}});S.mode=d.v;S.prog=''})});
+pick('trs',d=>{TR=+d.v;try{localStorage.setItem('boeuf.transpo',TR)}catch{}porK='';draw();fingers()});
 pick('por',d=>{por=d.v;porK='';try{localStorage.setItem('boeuf.portee',por)}catch{}staff(S.ch[cur])});
 pick('staff',d=>{if(on)return;cur=+d.i;fingers();hear(cur)});
 pick('grid',d=>{const i=+d.i;if(!ALL&&tab!=='grille'){if(!on){cur=i;fingers();mark(i)}return hear(i)}sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
@@ -1041,7 +1054,7 @@ function go(t){
   document.querySelectorAll('[data-t]').forEach(e=>e.hidden=!ALL&&!e.dataset.t.split(' ').includes(t));
   if(!ALL){const P=$('piano');t==='jouer'?$('play-on').before(P):t==='grille'&&$('cmps').after(P)}
   document.querySelector('main').dataset.tab=t;$('tabs').querySelectorAll('button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  porK='';pk='';fingers();pdraw();if(!on&&t!=='grille')mark(cur);scrollTo(0,0);
+  porK='';pk='';if(TR)draw();fingers();pdraw();if(!on&&t!=='grille')mark(cur);scrollTo(0,0);
 }
 function home(){
   if(document.body.classList.contains('loop')&&!Boucle.hide())return;
