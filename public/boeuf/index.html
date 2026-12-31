@@ -243,6 +243,23 @@ function diaChord(d,b,lv=cl??S.lvl){
   if(!(l===4&&d===7)&&f!=='blu')while(l>0&&!inScale(d,RICH[f][l]))l--;
   return{d,f,q:RICH[f][l],b,o:null};
 }
+// Renversements : la basse prend une autre note de l'accord. [intervalle, nom]
+const invs=c=>{const n=Q[c.q].n,f=(...l)=>n.find(i=>l.includes(i)),s=f(9,10,11);return[[0,'Fondamentale'],[f(3,4),'1er : tierce'],[f(6,7,8),'2e : quinte'],[s,s===9?'3e : sixte':'3e : septième']].filter(x=>x[0]!=null)};
+const invAt=c=>c.o==null?0:mod(c.o-c.d,12),invRank=c=>invs(c).findIndex(x=>x[0]===invAt(c)); // 0 : fondamentale, -1 : basse étrangère à l'accord
+// Petites marches de basse après l'accord c, grâce aux renversements
+function walks(c){
+  return loc(c,x=>{
+    const SC=[...Array(12).keys()].filter(d=>famAt(d)),k=SC.indexOf(x.d);if(x.o!=null||SC.length!==7||k<0||famAt(x.d)!==x.f)return[];
+    const part=(n,p)=>{const N=Q[n.q].n,iv=p===3?N.find(i=>i===3||i===4):N.find(i=>i>=6&&i<=8);return iv==null?null:{...n,o:mod(n.d+iv,12)}},ch=j=>diaChord(SC[mod(k+j,7)],cb),ok=n=>n&&!['dim','hdim'].includes(n.f);
+    const me={d:x.d,f:x.f,q:x.q,b:cb,o:null},out=[],a=part(ch(-3),3),b=ch(-2),u=part(me,3),v=ch(3),p=part(ch(3),5);
+    const step=(p,q)=>{const d=mod(p-q,12);return d===1||d===2},s7=Q[me.q].n.includes(10)?{...me,o:mod(me.d+10,12)}:null; // en mineur, le V/3 ferait un saut : on passe par la septième
+    if(ok(a)&&ok(b)&&step(x.d,a.o)&&step(a.o,b.d))out.push(['La basse descend','Elle glisse note par note vers le bas, grâce à un accord renversé',[a,b]]);
+    else if(s7&&ok(b)&&step(s7.o,b.d))out.push(['La basse descend','Le même accord, septième à la basse, puis un pas de plus vers le bas',[s7,b]]);
+    if(u&&ok(v))out.push(['La basse monte','Le même accord, tierce à la basse, puis un pas de plus vers l’accord suivant',[u,v]]);
+    if(ok(p))out.push(['La basse ne bouge pas','L’accord change au-dessus, la basse reste : couleur gospel',[p,me]]);
+    return out;
+  }).map(([n,t,l])=>[n,t,l.map(y=>glob(y,c))]);
+}
 const nexts=x=>loc(x,nexts0); // degrés dans la tonalité de l'accord
 function nexts0(c){
   const N=NEXT[S.mode];if(famAt(c.d)===c.f||(c.f==='blu'&&S.mode==='maj'&&(c.d===0||c.d===5)))return N[c.d];
@@ -289,12 +306,15 @@ function composer(){
   const i=sel>=0?sel:S.ch.length-1,c=S.ch[i],one=S.ch.length===1&&c.tk==null&&kind(c),root=mod(S.key+c.d,12);let h=gens;
   if(one)h+=`<p>On est en <strong>${keyName(S.key,S.mode)}</strong>. ${nameOf(c).join('')} existe aussi dans d’autres tonalités, qui changent la suite :</p><div class="row" style="margin:10px 0 18px">${(bluesy(0)||gen==='blues'&&one==='dom'?[['maj',0],...HOMES[one]]:HOMES[one]).map(([m,d])=>{const k=mod(root-d,12);return btn(`data-h="${m},${d}"`,keyName(k,m),S.mode===m&&c.d===d)}).join('')}</div>`;
   h+=`<div class="lab" style="margin-top:0">Couleur de ${nameOf(c).join('')}</div><div class="row" style="margin-bottom:18px">${shown(c).map(q=>btn(`data-cq="${q}"`,q||'simple',q===c.q)).join('')}</div>`;
+  const M=modulate(c),w0=paths.length,wk=walks(c);paths=[...paths,...wk];
+  const W=wk.length?`<h3>Faire marcher la basse</h3><p>Des accords renversés : une autre note que la fondamentale passe à la basse.</p><div class="nxs" style="margin-top:10px">${wk.map(([n,t,l],j)=>{const i=w0+j;return`<div class="nxw${heard==='p'+i?' heard':''}"><button type="button" class="nx" data-p="${i}" title="Écouter"><b>${l.map(label).join(' <i>→</i> ')}</b><span><strong>${n}.</strong> ${t}.</span></button>${btn(`class="add" data-ap="${i}" aria-label="Ajouter ${esc(l.map(x=>nameOf(x).join('')).join(', '))}"`,'Ajouter')}</div>`}).join('')}</div>`:'';
   const all=nexts(c),fit=all.filter(([d])=>fits(c,d)),cut=GEN[gen].ok&&fit.length&&fit.length<all.length,list=cut&&!more?fit:[...fit,...all.filter(x=>!fit.includes(x))];
   h+=`<p>Après <strong>${nameOf(c).join('')}</strong>, en ${keyName(...keyOf(c))}. Touche une proposition ou une de ses couleurs pour l’écouter :</p><div class="nxs">${list.map(([d,t])=>{const n=offer(c,d),back=S.ch.length>1&&i===S.ch.length-1&&sameKey(c,S.ch[0])&&nexts(n).slice(0,2).some(x=>x[0]===loc(S.ch[0],y=>y.d));return`<div class="nxw ${fn(n)}${heard==='n'+d?' heard':''}"><button type="button" class="nx" data-n="${d}" title="Écouter"><b>${label(n)}</b><em>${roman(n)}</em><span>${t}${back?'. <strong>Ramène bien au début</strong>':''}</span></button>${btn(`class="add" data-an="${d}" aria-label="Ajouter ${esc(nameOf(n).join(''))}"`,'Ajouter')}<div class="vq">${shown(n).map(q=>btn(`data-vd="${d}" data-vq="${q}" aria-label="Écouter ${esc(nameOf({...n,q}).join(''))}"`,q||'simple',q===n.q)).join('')}</div></div>`}).join('')}</div>
   ${cut?`<div class="row" style="margin-bottom:14px">${btn('data-more="1"',more?`Ne garder que les pistes ${GEN[gen].n.toLowerCase()}`:`Voir aussi ${all.length-fit.length>1?`les ${all.length-fit.length} autres pistes`:'l’autre piste'}`)}</div>`:''}
   <div class="row"><span class="lab" style="margin:0 4px 0 0;align-self:center">Durée</span>${[[2,'2 temps'],[4,'1 mesure'],[8,'2 mesures']].map(([v,t])=>btn(`data-t="${v}"`,t,cb===v)).join('')}</div>
   ${lvs()}
-  ${modulate(c)}
+  ${W}
+  ${M}
   <h3>Laisser l’appli composer</h3><div class="lab" style="margin-top:0">À partir de ${nameOf(S.ch[0]).join('')}</div><div class="row">${btn('data-g="4"','4 mesures')}${btn('data-g="8"','8 mesures')}${btn('data-g="mod"','8 mesures avec modulation')}</div>`;
   $('cmp').innerHTML=h;
 }
@@ -416,15 +436,16 @@ function voicings(){
   let prev=null;V=S.ch.map(c=>{
     const r=mod(S.key+c.d,12);let n=Q[c.q].n.slice(),out;
     const left=S.bass==='non'||S.mute.bass;
-    if(S.voi==='plein'){const b=48+mod(r,12);out=n.map(i=>b+i).map(x=>x>79?x-12:x)}
+    const bi=invRank(c)>0?invAt(c):0;
+    if(S.voi==='plein'){const b=48+mod(r,12);out=n.map(i=>b+i+(i<bi?12:0)).map(x=>x>79?x-12:x)}
     else{
       if(n.length>3)n=n.filter(i=>i);
       if(n.length>4)n=n.filter(i=>i!==7);
       while(n.length>4)n.splice(2,1);
-      const pcs=[...new Set(n.map(i=>mod(r+i,12)))].sort((a,b)=>a-b);let best=1e9;
+      const pcs=[...new Set(n.map(i=>mod(r+i,12)))].sort((a,b)=>a-b),low=bi&&pcs.includes(mod(r+bi,12))?mod(r+bi,12):-1;let best=1e9;
       for(let k=0;k<pcs.length;k++)for(let o=48;o<=60;o+=12){
         let p=o+pcs[k];const v=[p];for(let j=1;j<pcs.length;j++){const w=pcs[(k+j)%pcs.length];p+=mod(w-p,12);v.push(p)}
-        if(v[0]<51||v[0]>66)continue;
+        if(v[0]<51||v[0]>66||low>=0&&pcs[k]!==low)continue;
         const mid=v.reduce((a,b)=>a+b)/v.length;let s=Math.abs(mid-62)*.9;
         if(prev)s+=v.reduce((a,x)=>a+Math.min(...prev.map(y=>Math.abs(x-y))),0);
         if(v[v.length-1]-v[v.length-2]===1)s+=5; if(v[1]-v[0]===1)s+=2;
@@ -505,8 +526,9 @@ function drawEdit(){
   e.innerHTML=`<div class="row"><strong style="font:900 28px/1 var(--display);margin-right:auto">${label(c)}</strong>${btn('data-a="l"'+(sel?'':' disabled'),'Plus tôt')}${btn('data-a="r"'+(sel<S.ch.length-1?'':' disabled'),'Plus tard')}${btn('data-a="dup"','Dupliquer')}${btn('data-a="del"','Supprimer')}${btn('data-a="ok"','Fermer')}</div>
   <div class="lab">Fondamentale</div><div class="keys">${[...Array(12).keys()].map(k=>{const d=mod(k-S.key,12);return btn(`data-d="${d}"`,rootOf(d).s,c.d===d)}).join('')}</div>
   <div class="lab">Durée en temps</div><div class="row">${[1,2,3,4,6,8].map(b=>btn(`data-b="${b}"`,b,c.b===b)).join('')}</div>
+  <div class="lab">Renversement : la note à la basse</div><div class="row">${invs(c).map(([iv,t])=>btn(`data-inv="${iv}"`,iv?`${t} (${noteOf(c,iv)})`:t,invAt(c)===iv)).join('')}</div>
   ${FAMS.map(([t,fs])=>`<div class="lab">${t}</div><div class="row q">${Object.keys(Q).filter(q=>fs.includes(Q[q].f)).map(q=>btn(`data-q="${q}"`,nameOf(c)[0]+q,c.q===q)).join('')}</div>`).join('')}
-  <label class="lab" for="slash" style="display:block">Basse différente</label><select id="slash"><option value="">Fondamentale</option>${[...Array(12).keys()].filter(d=>d!==c.d).map(d=>`<option value="${d}" ${c.o===d?'selected':''}>/ ${rootOf(d).s}</option>`).join('')}</select>`;
+  <label class="lab" for="slash" style="display:block">Autre note à la basse</label><select id="slash"><option value="">Fondamentale</option>${[...Array(12).keys()].filter(d=>d!==c.d).map(d=>`<option value="${d}" ${c.o===d?'selected':''}>/ ${rootOf(d).s}</option>`).join('')}</select>`;
 }
 const WH=[0,2,4,5,7,9,11];
 /* Portée : l'accord empilé, sa gamme, puis les notes qui glissent vers l'accord suivant */
@@ -545,7 +567,7 @@ function portee(c,at0,mini){
   const L=same||S.view==='arpege'||S.view==='gamme'?null:leads(c,at0),hot=new Set(L?L.out.map(o=>o.pc):[]),two=!mini&&small.matches,yb=100,ly=yb+44;
   // 1. l'accord
   let h='',root=pcr;while(root<55)root+=12;
-  const ns=Q[c.q].n.map(i=>({...at(noteOf(c,i),root+i),k:role(c,i)[0],i})).sort((a,b)=>a.d-b.d),cx=mini?48:two?68:84;let off=false,last=-9;
+  const bi=invRank(c)>0?invAt(c):0,ns=Q[c.q].n.map(i=>({...at(noteOf(c,i),root+i+(i<bi?12:0)),k:role(c,i)[0],i})).sort((a,b)=>a.d-b.d),cx=mini?48:two?68:84;let off=false,last=-9;
   for(const n of ns){off=n.d-last<2&&!off;last=n.d;h+=head(cx+(off?11:0),yb,n,n.k,false)}
   const col=[];for(const n of[...ns].reverse())if(n.acc){let k=0;while(col[k]!=null&&col[k]-n.d<5)k++;col[k]=n.d;h+=acc(cx-9-k*8,yb,n)}
   if(!mini)h+=txt(two?2:cx,16,nameOf(c).join(''),`class="ti" ${two?'':'text-anchor="middle"'}`);
@@ -583,6 +605,7 @@ function fingers(){
   if(S.view==='gamme'||S.view==='trans'){set=sc.s;txt=`Gamme : ${nameOf(c)[0]} ${sc.n}`}
   else if(S.view==='arpege'){set=Q[c.q].n.map(i=>i%12);txt='Notes de l’accord, de la fondamentale aux tensions'}
   else{base=tk;const mi=S.view==='blues'||tm==='min';set=S.view==='blues'?[0,3,5,6,7,10]:mi?[0,3,5,7,10]:[0,2,4,7,9];txt=S.view==='blues'?`${kn} blues, ${where}`:`${kn} pentatonique ${mi?'mineure':'majeure'}, ${where}`}
+  if(c.o!=null)txt+=` · à la basse : ${nameOf(c)[1].split('/')[1]}${invRank(c)>0?` (${['','1er','2e','3e'][invRank(c)]} renversement)`:''}`;
   $('nows').textContent=txt;
   const NM=i=>(S.view==='penta'||S.view==='blues')?loc(c,()=>spell(tonL()+(i===6?4:STEP[i]),base+i).s):noteOf(c,i),list=S.view==='arpege'?Q[c.q].n:set;
   const L2=S.view==='trans'?leads(c,cur):null,hot=new Set(L2?L2.out.map(o=>o.pc):[]);
@@ -797,6 +820,7 @@ pick('edit',d=>{const c=S.ch[sel];if(!c)return;
     else if(d.a==='dup')S.ch.splice(++sel,0,{...c});
     else if(d.a){const j=sel+(d.a==='l'?-1:1);S.ch[sel]=S.ch[j];S.ch[j]=c;sel=j}
     else if(d.d!=null){c.d=+d.d;if(c.o===c.d)c.o=null}
+    else if(d.inv!=null)c.o=+d.inv?mod(c.d+ +d.inv,12):null;
     else if(d.b)c.b=+d.b;
     else if(d.q!=null){c.q=d.q;c.f=Q[d.q].f}
     if(!on&&sel>=0)cur=sel});
@@ -847,7 +871,7 @@ function plabels(){
 function plight(){
   plabels();
   const c=on?S.ch[cur]:null,pcr=c?mod(S.key+c.d,12):0;$('pgo').textContent=on?'Arrêter la grille':'Lancer la grille';$('pgo').disabled=!S.ch.length;
-  $('keyb').querySelectorAll('.pk').forEach(e=>{const m=+e.dataset.m,i=mod(m-pcr,12),t=c&&Q[c.q].n.some(x=>x%12===i);e.classList.toggle('on',lit.has(m));e.firstChild.style.background=t?i?RC[role(c,i)[0]]:'#58a884':'none'});
+  $('keyb').querySelectorAll('.pk').forEach(e=>{const m=+e.dataset.m,i=mod(m-pcr,12),t=c&&Q[c.q].n.some(x=>x%12===i);e.classList.toggle('on',lit.has(m));const bs=c&&c.o!=null&&mod(m-S.key-c.o,12)===0;e.firstChild.style.background=t?i?RC[role(c,i)[0]]:'#58a884':bs?'#c9bda8':'none';e.firstChild.style.boxShadow=bs?'0 0 0 2px var(--ink),0 0 0 4px var(--orange)':''});
 }
 function pname(){
   const ms=[...lit.keys()].sort((a,b)=>a-b);if(ms.length)clearTimeout(ptimer);if(!ms.length){if(!plast){$('pn').textContent='';$('pt').textContent=pm==='notes'?'Pose plusieurs doigts : le nom de l’accord s’affiche ici.':'Touche une note : l’accord entier sonne.'}return}
