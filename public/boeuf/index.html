@@ -228,6 +228,7 @@ const colors=x=>loc(x,c=>VARS[c.f].filter(q=>c.d===7||famAt(c.d)!==c.f||inScale(
 // Styles : enchaînements (de, vers, mode) et couleurs qui leur sont typiques, et couleur de départ
 const GEN={tous:{n:'Tous les styles'},
  jazz:{n:'Jazz',lv:2,ok:(a,b)=>mod(b-a,12)===5||b===2||b===7||(a===0&&b===9),c:['6','maj7','maj9','6/9','maj13','maj9♯11','m7','m9','m11','m6','m6/9','m(maj7)','m9(maj7)','7','9','13','7♭9','7♯9','7alt','7♭13','7♭9♭13','m7♭5','m9♭5','m11♭5','dim7','9sus4']},
+ bossa:{n:'Bossa',lv:2,ok:(a,b)=>mod(b-a,12)===5||mod(b-a,12)===11||b===2||b===7||(a===0&&[9,5].includes(b)),c:['6','6/9','maj7','maj9','m7','m9','m6','m6/9','m(maj7)','7','9','13','7♭9','7♭13','7♯9','m7♭5','dim7']},
  soul:{n:'Soul',lv:2,ok:(a,b,m)=>[1,2,10,11].includes(mod(b-a,12))||(m==='maj'?[5,2,4,9]:[5,8,3,10]).includes(b),c:['maj7','maj9','6/9','maj13','m7','m9','m11','9','13','9sus4','13sus4','7♯9','7♭9','m7♭5','m11♭5']},
  pop:{n:'Pop',lv:0,ok:(a,b,m)=>(m==='maj'?[0,5,7,9]:[0,3,5,7,8,10]).includes(b),c:['','6','maj7','m','m7','7','sus4','7sus4','dim','m7♭5']},
  blues:{n:'Blues',lv:1,ok:(a,b)=>[0,5,7].includes(b),c:['','6','7','9','13','7♯9','7♭9','m','m7','m9','m6','dim7','m7♭5']},
@@ -259,6 +260,29 @@ function walks(c){
     if(ok(p))out.push(['La basse ne bouge pas','L’accord change au-dessus, la basse reste : couleur gospel',[p,me]]);
     return out;
   }).map(([n,t,l])=>[n,t,l.map(y=>glob(y,c))]);
+}
+// Enchaînements typiques de chaque style après le degré d (dans la tonalité de l'accord) : [nom, effet, [[degré, type]…]]
+const MOVES={
+ jazz:(d,m,q)=>m==='maj'?{0:[['Anatole','Le VI devient septième pour relancer le II-V',[[9,'7♭9'],[2,'m9'],[7,'13']]],['II-V vers le IV','Un II-V de passage emmène vers le IV',[[7,'m9'],[0,'9'],[5,'maj9']]]],
+   2:[['Substitution tritonique','Le V est remplacé par l’accord un demi-ton au-dessus de l’arrivée',[[1,'9'],[0,'maj9']]]],5:[['Porte de derrière','♭VII7 puis I : une arrivée par le dessous, plus douce que le V',[[10,'9'],[0,'maj9']]]],
+   4:[['Diminué de passage','Un diminué glisse du III vers le II',[[3,'dim7'],[2,'m9']]]],7:[['Faux départ','Le V se résout sur le III au lieu du I, et la descente repart',[[4,'m7'],[9,'7♭9'],[2,'m9']]]]}[d]
+  :{0:[['Cliché mineur','L’accord reste, une voix descend par demi-tons',[[0,'m(maj7)'],[0,'m7'],[0,'m6']]],['II-V mineur','La cadence qui ramène à la maison',[[2,'m7♭5'],[7,'7alt']]]],5:[['Vers le relatif majeur','Un II-V bascule vers le ♭III',[[10,'9'],[3,'maj9']]]],8:[['Retour par le V','♭VI puis V altéré : la tension maximale avant le I',[[7,'7alt'],[0,'m9']]]]}[d],
+ bossa:(d,m,q)=>m==='maj'?{0:[['À la Jobim','Le II devient septième, puis le V est remplacé par son substitut : la basse descend par demi-tons',[[2,'9'],[2,'m9'],[1,'9']]],['Diminué de passage','Un diminué glisse entre le I et le II',[[1,'dim7'],[2,'m9']]],['IV mineur','Le IV s’assombrit avant de rentrer : la saudade',[[5,'maj9'],[5,'m6']]]],
+   2:[['Substitution tritonique','♭II7 à la place du V : la basse descend d’un demi-ton vers le I',[[1,'9'],[0,'6/9']]]],5:[['IV mineur','Le IV s’assombrit avant de rentrer',[[5,'m6'],[0,'maj9']]]],7:[['Relance','Le I en 6/9, puis le VI septième renvoie au II',[[0,'6/9'],[9,'7♭9'],[2,'m9']]]],9:[['Chaîne de quintes','VI, II, V : chaque accord tombe sur le suivant',[[2,'m9'],[7,'13']]]]}[d]
+  :{0:[['Cliché mineur','L’accord reste, une voix descend par demi-tons',[[0,'m(maj7)'],[0,'m7'],[0,'m6']]],['II-V mineur','La cadence de la bossa mineure',[[2,'m7♭5'],[7,'7♭9']]],['Napolitain','♭II majeur : une lumière soudaine avant de rentrer',[[1,'maj7'],[0,'m9']]]],5:[['Vers le relatif majeur','IV, ♭VII, ♭III : un II-V vers le majeur',[[10,'9'],[3,'maj9']]]],7:[['Résolution','Le V altéré rentre sur le I avec sa sixte',[[0,'m6']]]]}[d],
+ funk:(d,m,q)=>[['Approche chromatique','Le même accord un demi-ton au-dessus, puis retour : le coup de poignet des rythmiques funk',[[d+1,q],[d,q]]],
+   ...(d?[]:m==='min'?[['Navette dorienne','i7 et IV7 en va-et-vient : la couleur dorienne',[[5,'9'],[0,'m7']]],['Par le dessous','♭VII puis retour : un ton plus bas pour relancer',[[10,'9'],[0,'m9']]]]:[['I7 et IV7','Deux accords de septième en va-et-vient',[[5,'9'],[0,'9']]],['Par le dessous','♭VII7 puis I7 : un ton plus bas pour relancer',[[10,'9'],[0,'9']]]])],
+ soul:(d,m,q)=>m==='maj'?{0:[['Descente néo-soul','IV, III, II : on redescend la gamme en accords de septième',[[5,'maj9'],[4,'m7'],[2,'m9']]],['Porte de derrière','IV mineur puis ♭VII7 : une arrivée douce sur le I',[[5,'m9'],[10,'9'],[0,'maj9']]]],
+   2:[['V suspendu','Le V sans sa tierce : la tension reste douce',[[7,'9sus4'],[0,'maj9']]]],4:[['Accord de passage','Un accord un demi-ton au-dessus de l’arrivée glisse vers le II',[[3,'m7'],[2,'m9']]],['3-6-2-5','La grande descente de quintes',[[9,'m9'],[2,'m9'],[7,'9sus4']]]],
+   5:[['Porte de derrière','♭VII7 puis I',[[10,'13'],[0,'maj9']]],['Descente','IV, III, II, puis V suspendu',[[4,'m7'],[2,'m9'],[7,'9sus4']]]],9:[['2-5 suspendu','II puis V suspendu pour rentrer',[[2,'m9'],[7,'13sus4']]]]}[d]
+  :{0:[['♭VI puis V','Deux accords pour retomber sur le I mineur',[[8,'maj9'],[7,'7♯9']]],['Montée','IV mineur puis ♭VII suspendu',[[5,'m9'],[10,'9sus4']]]],8:[['Retour','♭VII puis I : la boucle néo-soul mineure',[[10,'9'],[0,'m9']]]]}[d],
+ pop:(d,m,q)=>m==='maj'?{0:[['Les quatre accords','I, V, VI, IV : la boucle de centaines de chansons',[[7,''],[9,'m'],[5,'']]],['Années 50','I, VI, IV, V : la boucle doo-wop',[[9,'m'],[5,''],[7,'']]]],9:[['Version mélancolique','VI, IV, I, V : la même boucle, départ en mineur',[[5,''],[0,''],[7,'']]]],5:[['IV mineur','Le pincement au cœur avant de rentrer',[[5,'m'],[0,'']]]],7:[['Fausse arrivée','Le V retombe sur le VI au lieu du I',[[9,'m'],[5,'']]]]}[d]
+  :{0:[['Boucle mineure','I, ♭VI, ♭III, ♭VII',[[8,''],[3,''],[10,'']]],['Descente andalouse','♭VII, ♭VI, puis V majeur',[[10,''],[8,''],[7,'7']]]],8:[['Remontée','♭VI, ♭VII, I : la montée épique',[[10,''],[0,'m']]]]}[d],
+ blues:(d,m,q)=>m==='maj'?{0:[['Turnaround','VI7, II7, V7 : pour relancer le tour',[[9,'7♯9'],[2,'9'],[7,'9']]],['Montée au IV','Le I se tend avant de passer au IV',[[0,'7♯9'],[5,'9']]]],5:[['Diminué de passage','IV, ♯IV diminué, I : la montée gospel',[[6,'dim7'],[0,'9']]]],7:[['Fin du tour','V, IV, I',[[5,'9'],[0,'9']]]]}[d]
+  :{0:[['♭VI puis V','La cadence du blues mineur',[[8,'9'],[7,'7♯9']]]],5:[['Retour','IV mineur puis I mineur',[[0,'m7']]]]}[d]};
+function moves(c){
+  const f=MOVES[gen];if(!f)return[];
+  return loc(c,x=>(x.o!=null?[]:f(x.d,S.mode,x.q)||[]).filter(([,,l])=>l.every(([,q])=>Q[q])).map(([n,t,l])=>[n,t,l.map(([d,q])=>({d:mod(d,12),f:Q[q].f,q,b:cb,o:null}))])).map(([n,t,l])=>[n,t,l.map(y=>glob(y,c))]);
 }
 const nexts=x=>loc(x,nexts0); // degrés dans la tonalité de l'accord
 function nexts0(c){
@@ -306,13 +330,16 @@ function composer(){
   const i=sel>=0?sel:S.ch.length-1,c=S.ch[i],one=S.ch.length===1&&c.tk==null&&kind(c),root=mod(S.key+c.d,12);let h=gens;
   if(one)h+=`<p>On est en <strong>${keyName(S.key,S.mode)}</strong>. ${nameOf(c).join('')} existe aussi dans d’autres tonalités, qui changent la suite :</p><div class="row" style="margin:10px 0 18px">${(bluesy(0)||gen==='blues'&&one==='dom'?[['maj',0],...HOMES[one]]:HOMES[one]).map(([m,d])=>{const k=mod(root-d,12);return btn(`data-h="${m},${d}"`,keyName(k,m),S.mode===m&&c.d===d)}).join('')}</div>`;
   h+=`<div class="lab" style="margin-top:0">Couleur de ${nameOf(c).join('')}</div><div class="row" style="margin-bottom:18px">${shown(c).map(q=>btn(`data-cq="${q}"`,q||'simple',q===c.q)).join('')}</div>`;
-  const M=modulate(c),w0=paths.length,wk=walks(c);paths=[...paths,...wk];
+  const M=modulate(c),m0=paths.length,mv=moves(c),w0=m0+mv.length,wk=walks(c);paths=[...paths,...mv,...wk];
+  const card=([n,t,l],i)=>`<div class="nxw${heard==='p'+i?' heard':''}"><button type="button" class="nx" data-p="${i}" title="Écouter"><b>${l.map(label).join(' <i>→</i> ')}</b><span><strong>${n}.</strong> ${t}.</span></button>${btn(`class="add" data-ap="${i}" aria-label="Ajouter ${esc(l.map(x=>nameOf(x).join('')).join(', '))}"`,'Ajouter')}</div>`;
+  const MV=gen==='tous'?'<p style="margin:4px 0 14px">Choisis un style, tout en haut, pour voir ses enchaînements typiques.</p>':mv.length?`<h3>Typique en ${GEN[gen].n.toLowerCase()}</h3><p>Des enchaînements propres au style, qui sortent parfois de la tonalité.</p><div class="nxs" style="margin-top:10px">${mv.map((x,j)=>card(x,m0+j)).join('')}</div>`:'';
   const W=wk.length?`<h3>Faire marcher la basse</h3><p>Des accords renversés : une autre note que la fondamentale passe à la basse.</p><div class="nxs" style="margin-top:10px">${wk.map(([n,t,l],j)=>{const i=w0+j;return`<div class="nxw${heard==='p'+i?' heard':''}"><button type="button" class="nx" data-p="${i}" title="Écouter"><b>${l.map(label).join(' <i>→</i> ')}</b><span><strong>${n}.</strong> ${t}.</span></button>${btn(`class="add" data-ap="${i}" aria-label="Ajouter ${esc(l.map(x=>nameOf(x).join('')).join(', '))}"`,'Ajouter')}</div>`}).join('')}</div>`:'';
   const all=nexts(c),fit=all.filter(([d])=>fits(c,d)),cut=GEN[gen].ok&&fit.length&&fit.length<all.length,list=cut&&!more?fit:[...fit,...all.filter(x=>!fit.includes(x))];
   h+=`<p>Après <strong>${nameOf(c).join('')}</strong>, en ${keyName(...keyOf(c))}. Touche une proposition ou une de ses couleurs pour l’écouter :</p><div class="nxs">${list.map(([d,t])=>{const n=offer(c,d),back=S.ch.length>1&&i===S.ch.length-1&&sameKey(c,S.ch[0])&&nexts(n).slice(0,2).some(x=>x[0]===loc(S.ch[0],y=>y.d));return`<div class="nxw ${fn(n)}${heard==='n'+d?' heard':''}"><button type="button" class="nx" data-n="${d}" title="Écouter"><b>${label(n)}</b><em>${roman(n)}</em><span>${t}${back?'. <strong>Ramène bien au début</strong>':''}</span></button>${btn(`class="add" data-an="${d}" aria-label="Ajouter ${esc(nameOf(n).join(''))}"`,'Ajouter')}<div class="vq">${shown(n).map(q=>btn(`data-vd="${d}" data-vq="${q}" aria-label="Écouter ${esc(nameOf({...n,q}).join(''))}"`,q||'simple',q===n.q)).join('')}</div></div>`}).join('')}</div>
   ${cut?`<div class="row" style="margin-bottom:14px">${btn('data-more="1"',more?`Ne garder que les pistes ${GEN[gen].n.toLowerCase()}`:`Voir aussi ${all.length-fit.length>1?`les ${all.length-fit.length} autres pistes`:'l’autre piste'}`)}</div>`:''}
   <div class="row"><span class="lab" style="margin:0 4px 0 0;align-self:center">Durée</span>${[[2,'2 temps'],[4,'1 mesure'],[8,'2 mesures']].map(([v,t])=>btn(`data-t="${v}"`,t,cb===v)).join('')}</div>
   ${lvs()}
+  ${MV}
   ${W}
   ${M}
   <h3>Laisser l’appli composer</h3><div class="lab" style="margin-top:0">À partir de ${nameOf(S.ch[0]).join('')}</div><div class="row">${btn('data-g="4"','4 mesures')}${btn('data-g="8"','8 mesures')}${btn('data-g="mod"','8 mesures avec modulation')}</div>`;
