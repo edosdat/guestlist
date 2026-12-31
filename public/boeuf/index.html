@@ -97,7 +97,7 @@
   <div class="row" id="styles"></div>
   <div class="two">
    <div>
-    <div class="lab">Son du clavier</div><div class="row" id="snd"></div>
+    <div class="lab">Son du clavier</div><div class="row" id="snd"></div><p style="font-size:13px;margin-top:6px;color:var(--dim)">Piano : Salamander Grand Piano V3, Alexander Holm, licence CC BY 3.0.</p>
     <div class="lab">Rythme du clavier</div><div class="row" id="comp"></div>
     <div class="lab">Disposition des accords</div><div class="row" id="voi"></div>
    </div>
@@ -571,7 +571,7 @@ function draw(){
   $('undo').disabled=!past.length;$('redo').disabled=!futur.length;$('clear').disabled=!S.ch.length;
   $('progs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0],S.prog===p[0])).join('')}</div></div>`).join('');
   $('styles').innerHTML=Object.entries(STY).map(([k,s])=>btn(`data-v="${k}"`,s.n,S.sty===k)).join('');
-  chips('snd',[['piano','Piano'],['rhodes','Piano électrique'],['orgue','Orgue']],'snd');
+  chips('snd',[['piano','Piano à queue'],['rhodes','Piano électrique'],['orgue','Orgue']],'snd');
   chips('comp',Object.entries(COMP).map(([k,v])=>[k,v[0]]),'comp');
   chips('voi',[['jazz','Serré'],['ouvert','Ouvert'],['plein','Complet']],'voi');
   chips('bass',Object.entries(BASS),'bass');
@@ -699,7 +699,7 @@ function audio(){
   for(const[k,v]of[['piano',.22],['bass',0],['drums',.07]]){const g=bus[k]=ac.createGain();g.connect(e.out);if(v){const w=ac.createGain();w.gain.value=v;g.connect(w).connect(e.rv)}}
   Son.bus=bus.drums;
   pout=ac.createGain();pout.gain.value=.75;pout.connect(e.out);{const w=ac.createGain();w.gain.value=.22;pout.connect(w).connect(e.rv)}
-  mixer();
+  mixer();for(let k=36;k<=84;k+=3)grand(k);setTimeout(()=>{for(let k=21;k<=108;k+=3)grand(k)},4000);
 }
 function mixer(){if(!ac)return;for(const k in bus)bus[k].gain.setTargetAtTime(S.mute[k]?0:(S.vol[k]/100)**1.6*({piano:.95,bass:1.1,drums:1.1})[k],ac.currentTime,.02)}
 // Une note rendue une fois en mémoire : partiels légèrement inharmoniques pour le piano, FM pour le Rhodes
@@ -724,26 +724,41 @@ function sample(kind,m){
   return bufs[id]=b;
 }
 let wave;
+// Piano à queue : vrais enregistrements (Salamander Grand Piano), une note sur trois, transposés pour les autres. Le piano fabriqué reste en secours.
+const real={},asked={};
+function grand(k){
+  if(asked[k]||!ac)return;asked[k]=1;
+  fetch(`piano/${k}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>ac.decodeAudioData(a)).then(b=>{
+    let pk=0,d=b.getChannelData(0);for(let i=0;i<d.length;i+=2)pk=Math.max(pk,Math.abs(d[i]));
+    let i0=0;while(i0<d.length&&Math.abs(d[i0])<pk*.02)i0++;
+    const gn=Math.min(4,.8/(pk||1));for(let c=0;c<b.numberOfChannels;c++){const x=b.getChannelData(c);for(let i=0;i<x.length;i++)x[i]*=gn}
+    real[k]={b,off:Math.max(0,i0/b.sampleRate-.002)}}).catch(()=>{asked[k]=0;real.ko=(real.ko||0)+1});
+}
+const near=m=>Math.max(21,Math.min(108,21+3*Math.round((m-21)/3)));
+function tone(kind,m){ // {b, rate, off} pour une note de piano ou de Rhodes
+  if(kind==='piano'){const k=near(m),r=real[k];if(r)return{b:r.b,rate:2**((m-k)/12),off:r.off};if((real.ko||0)<6)grand(k)}
+  return{b:sample(kind,m),rate:1,off:0};
+}
 function key(m,t,len,v,kind=S.snd){
-  const g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';let s;
+  const g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';let s,tn;
   if(kind==='orgue'){
     wave=wave||ac.createPeriodicWave(new Float32Array(17),Float32Array.from({length:17},(_,i)=>({1:.7,2:1,3:.75,4:.45,6:.18,8:.22,12:.06,16:.05})[i]||0));
     s=ac.createOscillator();s.setPeriodicWave(wave);s.frequency.value=220*2**((m-69)/12);
     const o=ac.createOscillator(),og=ac.createGain();o.frequency.value=6.2;og.gain.value=5;o.connect(og).connect(s.detune);o.start(t);o.stop(t+len+.2);track(o);
     lp.frequency.value=3800;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13*v+.05,t+.008);
-  }else{s=ac.createBufferSource();s.buffer=sample(kind,m);lp.frequency.value=kind==='piano'?900+v*v*7500:1200+v*3500;g.gain.setValueAtTime(.36*v,t)}
+  }else{s=ac.createBufferSource();tn=tone(kind,m);s.buffer=tn.b;s.playbackRate.value=tn.rate;lp.frequency.value=kind==='piano'?(tn.b.duration>6||real[near(m)]?1400+v*v*10000:900+v*v*7500):1200+v*3500;g.gain.setValueAtTime(.36*v,t)}
   const pan=ac.createStereoPanner?ac.createStereoPanner():null;s.connect(lp).connect(g);
   if(pan){pan.pan.value=Math.max(-.5,Math.min(.5,(m-60)/40));g.connect(pan).connect(bus.piano)}else g.connect(bus.piano);
-  g.gain.setTargetAtTime(0,t+len,kind==='orgue'?.02:.07);s.start(t);s.stop(t+len+.5);track(s);
+  g.gain.setTargetAtTime(0,t+len,kind==='orgue'?.02:.07);tn?s.start(t,tn.off):s.start(t);s.stop(t+len+.5);track(s);
 }
 // Note tenue au doigt : sonne jusqu'à l'appel de la fonction rendue, hors du volume et du « Muet » de l'accompagnement
 function hold(m,v=.8){
-  const t=ac.currentTime,g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';let s;
+  const t=ac.currentTime,g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';let s,tn;
   if(S.snd==='orgue'){
     wave=wave||ac.createPeriodicWave(new Float32Array(17),Float32Array.from({length:17},(_,i)=>({1:.7,2:1,3:.75,4:.45,6:.18,8:.22,12:.06,16:.05})[i]||0));
     s=ac.createOscillator();s.setPeriodicWave(wave);s.frequency.value=220*2**((m-69)/12);f.frequency.value=3800;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.008);
-  }else{s=ac.createBufferSource();s.buffer=sample(S.snd,m);f.frequency.value=S.snd==='piano'?5700:4000;g.gain.value=.36*v}
-  s.connect(f).connect(g).connect(pout);s.start(t);
+  }else{s=ac.createBufferSource();tn=tone(S.snd,m);s.buffer=tn.b;s.playbackRate.value=tn.rate;f.frequency.value=S.snd==='piano'?7500:4000;g.gain.value=.36*v}
+  s.connect(f).connect(g).connect(pout);tn?s.start(t,tn.off):s.start(t);
   return()=>{const n=ac.currentTime;g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,.07);s.stop(n+.6)};
 }
 function low(m,t,len,v){
@@ -801,7 +816,7 @@ function play1(p,t,sp,T){
   for(const[k]of ROWS){const v=S.dr[k][bar];if(v)HIT[k](t+Math.random()*.003,v===2?.95:.45)}
 }
 function start(){
-  audio();Son.bus=bus.drums;ac.resume();V.flat().forEach(m=>S.snd!=='orgue'&&sample(S.snd,m));
+  audio();Son.bus=bus.drums;ac.resume();V.flat().forEach(m=>S.snd!=='orgue'&&!(S.snd==='piano'&&real[near(m)])&&sample(S.snd,m));
   if(!S.ch.length)return;
   on=true;pos=0;first=true;last=null;cnt=cn=lp.state==='armed'?32:S.count?16:0;fx=[];tn0=ac.currentTime+.08;
   if(!wk){try{wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),30)'])));wk.onmessage=tick;wk.onerror=()=>{wk=1;setInterval(tick,30)}}catch{wk=1;setInterval(tick,30)}}
@@ -963,7 +978,7 @@ function pdown(id,k){
 function pup(id,force){const p=press.get(id);if(!p||(latch&&!force))return;press.delete(id);mute(p.ms);plight();if(latch)pname()}
 const pfree=()=>[...press.keys()].forEach(i=>pup(i,true));
 // Prépare les notes voisines pendant les temps morts, pour que chaque touche réponde aussitôt
-let wmk='';function warm(){if(S.snd==='orgue'||wmk===S.snd+po)return;wmk=S.snd+po;const w=wmk,snd=S.snd;let m=po-12;(function go(){if(w!==wmk||m>po+36)return;if(m>=24&&m<=108)sample(snd,m);m++;setTimeout(go,25)})()}
+let wmk='';function warm(){if(S.snd==='orgue'||wmk===S.snd+po)return;wmk=S.snd+po;const w=wmk,snd=S.snd;let m=po-12;(function go(){if(w!==wmk||m>po+36)return;if(m>=24&&m<=108&&!(snd==='piano'&&real[near(m)]))sample(snd,m);m++;setTimeout(go,25)})()}
 const kat=e=>{const t=document.elementFromPoint(e.clientX,e.clientY),k=t&&t.closest('#keyb .pk');return k?+k.dataset.m:null};
 $('keyb').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();const k=kat(e);if(k!=null){if(e.target.hasPointerCapture?.(e.pointerId))e.target.releasePointerCapture(e.pointerId);pdown(e.pointerId,k)}});
 addEventListener('pointermove',e=>{const p=press.get(e.pointerId);if(!p||latch)return;const k=kat(e);if(k!=null&&k!==p.k)pdown(e.pointerId,k)}); // glisser d'une touche à l'autre
