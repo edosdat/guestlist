@@ -174,12 +174,12 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
 .pk u{width:12px;height:12px;border-radius:50%;margin-bottom:6px;flex:none}
 .pk.bk{height:61%;background:var(--ink);border:2px solid var(--ink);z-index:1;color:var(--cream)}
 .pk.on{background:var(--mustard)}.pk.bk.on{background:var(--orange);color:var(--ink)}
-.pno-oct{justify-content:space-between;margin-top:8px}
+.pno-oct{display:flex;gap:6px;align-items:center;margin-top:8px}.pno-oct input{flex:1;min-width:0}.pno-oct button{flex:none}#pk-,#pk\+{min-width:44px;font-size:22px;padding-inline:0}
 #piano .now{min-height:38px}#piano{margin-top:28px}.pk.bk i{font-size:10px}
 #piano.full{position:fixed;inset:0;z-index:20;margin:0;background:var(--ink);padding:calc(10px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));display:flex;flex-direction:column}
 #piano.full h2,#piano.full #ph{display:none}#piano.full #keyb{flex:1;height:auto;min-height:120px;max-height:420px}#piano.full .now{margin:8px 0}
 @media(max-width:700px){#piano button{padding-inline:11px;font-size:15px}}
-@media(max-height:480px){#piano.full .pno-oct{position:absolute;right:12px;top:58px;margin:0;gap:6px}}
+@media(max-height:480px){#piano.full #pol{display:none}#piano.full .pno-oct{margin-top:6px}#piano.full #pch{position:absolute;right:12px;top:56px;min-height:36px;padding-block:4px}}
 #cmp h3{font:900 21px/1.2 var(--display);margin:26px 0 10px}
 .nx i{font-style:normal;font-family:"DM Sans",system-ui,sans-serif;font-weight:400;font-size:.7em;color:var(--mustard)}
 .nx[data-p] b{font-size:22px;grid-column:1/-1}.nx[data-p] span{color:var(--dim)}.nx[data-p] strong{color:var(--cream)}

@@ -97,7 +97,8 @@
   <div class="row pno-top"><div class="row" id="pm" role="group" aria-label="Façon de jouer"></div><button id="plat" aria-pressed="false">Tenir les notes</button><button id="pgo">Lancer la grille</button><button id="pfull">Plein écran</button></div>
   <div class="now" aria-live="polite"><strong id="pn"></strong><span id="pt"></span><em id="pkey"></em></div>
   <div id="keyb" role="application" aria-label="Piano, jouable au doigt ou avec les touches A à M du clavier"></div>
-  <div class="row pno-oct"><button id="po-">Plus grave</button><button id="po+">Plus aigu</button></div>
+  <div class="pno-oct"><button id="po-" aria-label="Une octave plus grave">« Octave</button><button id="pk-" aria-label="Décaler d’une touche vers le grave">‹</button><input type="range" id="pos" min="0" max="28" step="1" aria-label="Position du clavier"><button id="pk+" aria-label="Décaler d’une touche vers l’aigu">›</button><button id="po+" aria-label="Une octave plus aiguë">Octave »</button></div>
+  <div class="row" style="margin-top:8px;align-items:center"><button id="pch">Caler sur l’accord en cours</button><span id="pol" style="font-size:14px;color:var(--dim)"></span></div>
   <div id="ph"></div>
  </section>
 
@@ -991,6 +992,9 @@ addEventListener('keydown',e=>{if(document.body.classList.contains('loop'))retur
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&e.target.type!=='text'){e.preventDefault();e.shiftKey?step(futur,past):step(past,futur)}});
 addEventListener('keyup',e=>{if(!document.body.classList.contains('loop')&&e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault()});
 /* ---------- Piano jouable ---------- */
+// Le clavier commence sur n'importe quelle touche blanche, de PMIN à PMAX : wi = rang de la touche blanche, wm = sa note
+const PMIN=36,PMAX=84,wi=m=>Math.floor(m/12)*7+WH.indexOf(m%12)-21,wm=i=>Math.floor((i+21)/7)*12+WH[(i+21)%7],white=m=>WH.includes(mod(m,12))?m:m-1;
+const pset=m=>{pfree();po=Math.max(PMIN,Math.min(PMAX,white(m)));try{localStorage.setItem('boeuf.po',po)}catch{}pdraw()};
 let pm='notes',latch=false,po=60,pk='',plast=null,phist=[],pw=0,ptimer;
 const press=new Map(),lit=new Map(); // press : doigt ou touche -> {k, c, ms} ; lit : note -> {n, off}
 // Le piano est dans la tonalité de l'accord en cours : il change avec les modulations de la grille
@@ -1013,7 +1017,7 @@ function oneFinger0(m){const d=mod(m-S.key,12);if(famAt(d))return diaChord(d,4,S
 function pdraw(){
   const w=$('keyb').clientWidth,n=Math.max(8,Math.min(22,Math.floor(w/(w<700?35:46)))),k=n+','+po;pw=w;
   $('pm').innerHTML=[['notes','Notes'],['accord','Un doigt, un accord']].map(([v,t])=>btn(`data-v="${v}"`,t,pm===v)).join('');
-  $('plat').setAttribute('aria-pressed',latch);$('po-').disabled=po<=36;$('po+').disabled=po>=72;
+  $('plat').setAttribute('aria-pressed',latch);$('po-').disabled=$('pk-').disabled=po<=PMIN;$('po+').disabled=$('pk+').disabled=po>=PMAX;$('pos').value=wi(po);$('pch').disabled=!S.ch.length;$('pol').textContent='Le clavier commence sur '+plain(po)+'.';
   if(k!==pk){pk=k;pl='';let h='',x=0;for(let m=po;x<n;m++){const wh=WH.includes(m%12);
     h+=`<div class="pk${wh?'':' bk'}" data-m="${m}" style="left:${(wh?x:x-.31)/n*100}%;width:${(wh?100:62)/n}%"><u></u><span></span></div>`;if(wh)x++}
     $('keyb').innerHTML=h}
@@ -1061,13 +1065,16 @@ $('keyb').addEventListener('contextmenu',e=>e.preventDefault());$('keyb').addEve
 const KC=['KeyA','KeyW','KeyS','KeyE','KeyD','KeyF','KeyT','KeyG','KeyY','KeyH','KeyU','KeyJ','KeyK','KeyO','KeyL','KeyP','Semicolon'];
 addEventListener('keydown',e=>{if(document.body.classList.contains('loop'))return;
   if(e.key==='Escape'&&$('piano').classList.contains('full'))return pbig(false);
-  const i=KC.indexOf(e.code);if(i<0||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.type==='text'||e.target.tagName==='SELECT')return;pdown(e.code,po+i)});
+  const i=KC.indexOf(e.code);if(i<0||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.type==='text'||e.target.tagName==='SELECT')return;pdown(e.code,po-po%12+i)});
 addEventListener('keyup',e=>pup(e.code));addEventListener('blur',()=>{if(!latch)pfree()});document.addEventListener('visibilitychange',()=>{if(document.hidden)pfree()});
 function pbig(v){pfree();$('piano').classList.toggle('full',v);document.documentElement.style.overflow=v?'hidden':'';$('pfull').textContent=v?'Fermer':'Plein écran';pdraw();if(!v)$('piano').scrollIntoView({block:'nearest'})}
 $('pfull').onclick=()=>pbig(!$('piano').classList.contains('full'));
 $('plat').onclick=()=>{latch=!latch;pfree();pdraw()};
 $('pgo').onclick=()=>{on?stop():start();plight()};
-$('po-').onclick=()=>{pfree();po-=12;pdraw()};$('po+').onclick=()=>{pfree();po+=12;pdraw()};
+$('po-').onclick=()=>pset(po-12);$('po+').onclick=()=>pset(po+12);$('pk-').onclick=()=>pset(wm(wi(po)-1));$('pk+').onclick=()=>pset(wm(wi(po)+1));$('pos').oninput=e=>pset(wm(+e.target.value));
+// La fondamentale de l'accord en cours à gauche du clavier, au plus près de la position actuelle
+$('pch').onclick=()=>{const c=S.ch[sel>=0?sel:cur];if(!c)return;const r=mod(S.key+(c.o??c.d),12);let m=po-mod(po-r,12);if(po-m>6)m+=12;pset(m)};
+{const v=+localStorage.getItem('boeuf.po');if(v>=PMIN&&v<=PMAX&&WH.includes(v%12))po=v}
 pick('pm',d=>{pfree();pm=d.v;plast=null;pdraw();pname()});
 pick('ph',d=>{
   if(d.a==='no'){phist=[];return phistory()}
