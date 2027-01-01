@@ -60,6 +60,7 @@
   <span style="--c:var(--green)">Repos</span><span style="--c:var(--mustard)">Départ</span><span style="--c:var(--orange)">Tension</span>
   <span id="len" style="--c:transparent"></span>
  </div>
+ <div data-t="grille" class="row" id="hist"><button id="undo">← Annuler</button><button id="redo">Rétablir →</button><span id="histn"></span></div>
  <div data-t="grille" id="vuew"><button type="button" id="vue"></button></div>
  <div data-t="grille"><div id="edit" hidden></div></div>
  <div data-t="grille" id="impw"><button id="impro">Improviser dessus →</button></div>
@@ -86,7 +87,7 @@
   <h2>La suite de ma grille</h2>
   <div id="cmp"></div>
   <div class="row" style="margin-top:14px">
-   <button id="undo">Annuler</button><button id="redo">Rétablir</button><button id="clear">Repartir d’un autre accord</button>
+   <button id="clear">Repartir d’un autre accord</button>
   </div>
   <details style="margin-top:14px"><summary>Tous les accords, même hors de la tonalité</summary><div class="row pal" id="pal" style="margin-top:10px"></div></details>
  </section>
@@ -566,7 +567,7 @@ const DEF=JSON.stringify(S);
 let pready=false,sel=-1,cur=0,past=[],futur=[],mine=[];
 const good=o=>o&&o.v===1&&Array.isArray(o.ch)&&o.ch.every(c=>Q[c.q]&&RICH[c.f]&&c.b>0&&c.b<=8&&c.d>=0&&c.d<12&&(c.tk==null||(c.tk>=0&&c.tk<12&&TON[c.tm])))&&o.dr;
 const load=o=>{if(good(o))S={...JSON.parse(DEF),...o}};
-try{load(JSON.parse(localStorage.getItem('boeuf.v1')));mine=JSON.parse(localStorage.getItem('boeuf.mine')||'[]').filter(m=>good(m.s));if(!localStorage.getItem('boeuf.niv')){localStorage.setItem('boeuf.niv','1');if(localStorage.getItem('boeuf.v1')&&S.view==='gamme')S.view='trans'}}catch{}
+try{load(JSON.parse(localStorage.getItem('boeuf.v1')));mine=JSON.parse(localStorage.getItem('boeuf.mine')||'[]').filter(m=>good(m.s));past=(JSON.parse(localStorage.getItem('boeuf.hist')||'[]')||[]).filter(x=>{try{return good(JSON.parse(x))}catch{return false}});if(!localStorage.getItem('boeuf.niv')){localStorage.setItem('boeuf.niv','1');if(localStorage.getItem('boeuf.v1')&&S.view==='gamme')S.view='trans'}}catch{}
 const keep=()=>{try{localStorage.setItem('boeuf.v1',JSON.stringify(S))}catch{}};
 let lp,mt;const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',5000)};
 const secs=()=>total()*15/S.bpm;
@@ -587,14 +588,14 @@ function draw(){
   $('keys').innerHTML=TON[S.mode].map((t,i)=>btn(`data-v="${i}"`,(S.lang==='fr'?FR[LET.indexOf(t[0])]:t[0])+t.slice(1),S.key===i)).join('');
   chips('mode',[['maj','Majeur'],['min','Mineur']],'mode');
   $('tonl').innerHTML=`Tonalité : <b>${keyName(S.key,S.mode)}</b>`;$('grid').classList.toggle('g4',g4);$('vue').textContent=g4?'Voir le détail des accords':'Voir 4 mesures par ligne';
-  $('gmini').innerHTML=S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===(sel>=0?sel:S.ch.length-1)?'sel':''}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}"><b>${label(c)}</b></button>`).join('');{const e=$('gmini').querySelector('.sel');if(e)$('gmini').scrollLeft=e.offsetLeft-$('gmini').clientWidth/2+e.offsetWidth/2}
+  $('gmini').innerHTML=`<button type="button" class="un" data-u="1" ${past.length?'':'disabled'} aria-label="Annuler la dernière modification">← Annuler</button>`+S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===(sel>=0?sel:S.ch.length-1)?'sel':''}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}"><b>${label(c)}</b></button>`).join('');{const e=$('gmini').querySelector('.sel');if(e)$('gmini').scrollLeft=e.offsetLeft-$('gmini').clientWidth/2+e.offsetWidth/2}
   $('grid').innerHTML=(TR&&document.querySelector('main').dataset.tab==='jouer'?wr:f=>f())(()=>S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${c.b>1?`<em>${Q[c.q].n.map(i=>noteOf(c,i)).join(' ')}</em>`:''}${roman(c)}${sameKey(c,S.ch[i-1]||{})?'':`<mark>en ${keyName(...keyOf(c),1)}</mark>`}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>');
   const T=total()/4,m=Math.floor(T/4),r=T%4;$('len').textContent=`${m} mesure${m>1?'s':''}${r?` et ${r} temps`:''}`;
   drawEdit();
   $('lvl').innerHTML=LV.map((t,i)=>btn(`data-v="${i}"`,t,S.lvl===i)).join('');
   $('pal').innerHTML=PAL[S.mode].map(([d,f],i)=>{const c={d,f,q:RICH[f][LVF(f)],o:null};return btn(`data-i="${i}" style="--c:${COL[fn(c)]}"`,nameOf(c).join(''))}).join('');
   composer();
-  $('undo').disabled=!past.length;$('redo').disabled=!futur.length;$('clear').disabled=!S.ch.length;
+  $('undo').disabled=!past.length;$('redo').disabled=!futur.length;$('histn').textContent=past.length?`${past.length} modification${past.length>1?'s':''} à annuler`:'';try{localStorage.setItem('boeuf.hist',JSON.stringify(past.slice(-20)))}catch{}$('clear').disabled=!S.ch.length;
   $('progs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0],S.prog===p[0])).join('')}</div></div>`).join('');
   $('styles').innerHTML=Object.entries(STY).map(([k,s])=>btn(`data-v="${k}"`,s.n,S.sty===k)).join('');
   chips('snd',[['piano','Piano à queue'],['rhodes','Piano électrique'],['guitare','Guitare électrique'],['orgue','Orgue']],'snd');
@@ -924,7 +925,7 @@ let g4=true;try{g4=localStorage.getItem('boeuf.vue')!=='detail'}catch{}
 $('vue').onclick=()=>{g4=!g4;try{localStorage.setItem('boeuf.vue',g4?'4':'detail')}catch{}draw()};
 $('tdn').onclick=()=>edit(()=>S.key=mod(S.key-1,12));$('tup').onclick=()=>edit(()=>S.key=mod(S.key+1,12));
 $('ton').onclick=()=>{const o=$('tonp').hidden;$('tonp').hidden=!o;$('ton').setAttribute('aria-expanded',o)};
-pick('gmini',d=>{const i=+d.i;sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
+pick('gmini',d=>{if(d.u)return step(past,futur);const i=+d.i;sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
 pick('lvl',d=>edit(()=>{cl=null;S.lvl=+d.v;S.ch.forEach(c=>c.q=RICH[c.f][S.lvl])}));
 const addAfter=(...l)=>{if(S.ch.length+l.length>MAXC)return say(`La grille est pleine : ${MAXC} accords au maximum.`);const n=S.ch.length,i=sel>=0?sel+1:n;edit(()=>{S.ch.splice(i,0,...l);S.prog='';if(sel>=0)sel=i+l.length-1;if(!on)cur=i+l.length-1});if(S.ch.length>n)l.forEach((_,j)=>hear(i+j,j*.8))};
 $('cmp').addEventListener('toggle',e=>{if(e.target.id==='deep')deep=e.target.open},true);

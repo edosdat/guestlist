@@ -275,3 +275,5 @@ h1 img{width:44px;height:44px;vertical-align:-9px;margin-right:10px}
 #impm{margin:12px 0;min-height:1.4em}#impm:empty{margin:6px 0;min-height:0}
 #h2 details{margin-top:12px;border-top:1px solid var(--ink3);padding-top:4px}#h2 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .how{margin:4px 0 10px 20px;display:grid;gap:8px;font-size:15px;line-height:1.45}.how a{color:var(--mustard)}.how b{color:var(--cream)}
+#hist{align-items:center;margin-top:10px}#histn{font-size:14px;color:var(--dim)}
+#gmini .un,#gmini .un:hover{flex:none;position:sticky;left:0;z-index:1;height:52px;padding:0 12px;background:var(--cream);color:var(--ink);font-weight:700;font-size:14px;border-radius:10px;box-shadow:6px 0 10px var(--ink)}#gmini .un:disabled{opacity:.45}
