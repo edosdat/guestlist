@@ -44,7 +44,7 @@ window.Looper = class {
       <div class="row">
         <button type="button" data-a="undo">Annuler</button><button type="button" data-a="redo">Rétablir</button>
         <button type="button" data-a="chain" aria-pressed="false">Enchaîner les prises</button>
-        <button type="button" data-a="wav">Télécharger en WAV</button><button type="button" data-a="clear">Recommencer à zéro</button>
+        <button type="button" data-a="wav">Télécharger en WAV</button>${host.backing ? '<button type="button" data-a="wav0">WAV sans la grille</button>' : ''}<button type="button" data-a="clear">Recommencer à zéro</button>
       </div>
       <details><summary>Réglages du micro</summary>
         <label class="lab">Entrée<br><select class="dev" id="lp-dev"><option value="">Micro par défaut</option></select></label>
@@ -271,7 +271,7 @@ window.Looper = class {
   }
   act(a, i) {
     const L = this.layers, l = this.ed;
-    if (a === 'wav') return this.wav();
+    if (a === 'wav' || a === 'wav0') return this.wav(a === 'wav0');
     if (a === 'auto') { this.man = false; this.keep(); return this.showLat(); }
     if (a === 'cal' || a === 'clap') return this.calibrate(a === 'clap');
     if (a === 'chain') { this.chain = !this.chain; return this.draw(); }
@@ -408,10 +408,12 @@ window.Looper = class {
   }
 
   /* ----- Export et mémoire ----- */
-  async wav() {
+  async wav(solo) {
     const L = this.layers.filter(l => !l.mute); if (!L.length) return;
     const n = Math.max(...L.map(l => l.n)), sr = L[0].sr, o = new Float32Array(n); let m = 0;
     for (const l of L) { const g = (l.vol / 80) ** 1.6 * l.norm; for (let i = 0; i < l.n; i++) o[i] += l.d[i] * g; }
+    // la grille jouée par l'appli, rendue hors ligne sur la durée de la boucle
+    if (!solo && this.h.backing) { this.h.say('Préparation du fichier…'); const b = await this.h.backing(sr, n).catch(() => null); if (b) for (let i = 0; i < n; i++) o[i] += b[i]; else this.h.say('La grille n’a pas pu être ajoutée : le fichier ne contient que tes prises.'); }
     for (const x of o) m = Math.max(m, Math.abs(x)); const k = m > .98 ? .98 / m : 1;
     const v = new DataView(new ArrayBuffer(44 + n * 2)), s = (p, t) => [...t].forEach((c, i) => v.setUint8(p + i, c.charCodeAt(0)));
     s(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, n * 2, true);
@@ -458,7 +460,7 @@ window.Looper = class {
     this.q('.hint').textContent = { idle: n ? (this.vis ? 'Les prises déjà faites s’entendent encore : mets-les sur Muet, ou prends un casque.' : this.lat == null ? 'Calage approximatif : voir « Réglages du micro ».' : 'Touche le nom d’une prise pour la retoucher.') : this.vis ? 'Pas besoin de casque : 8 clics pour te lancer, puis suis les temps sur le vinyle.' : 'Sans casque, le micro enregistre aussi le beat. « Beat visuel » l’évite.', open: 'Autorise le micro.', armed: 'La prise démarre au prochain début de boucle.', rec: this.h.free && this.h.free() ? 'Touche « Boucler » sur le premier temps : la boucle tombe pile sur la mesure.' : 'La prise s’arrête toute seule à la fin de la boucle.' }[st];
     const f = document.activeElement, fk = f && this.q('.lays').contains(f) && f.dataset.a ? `[data-a=${f.dataset.a}][data-i="${f.dataset.i}"]` : '';
     this.q('.lays').innerHTML = this.layers.map((l, i) => `<div><b style="background:${COLS[i % 4]}"></b><button type="button" data-a="open" data-i="${i}" aria-expanded="${l === this.ed}" aria-label="Retoucher ${esc(l.name)}">${esc(l.name)}</button><input type="range" id="lp-v${i}" min="0" max="120" value="${l.vol}" data-vol="${i}" aria-label="Volume, ${esc(l.name)}"><button type="button" data-a="mute" data-i="${i}" aria-pressed="${l.mute}">Muet</button><button type="button" data-a="del" data-i="${i}" aria-label="Supprimer ${esc(l.name)}">Suppr.</button></div>`).join('');
-    const dis = (a, x) => { this.q(`[data-a=${a}]`).disabled = x; }; const idle = st === 'idle' && !this.wait.length; dis('undo', !idle || !this.past.length); dis('redo', !idle || !this.futur.length); dis('wav', !n); dis('clear', !idle || !n); if (fk && this.q('.lays ' + fk)) this.q('.lays ' + fk).focus({ preventScroll: true }); this.q('[data-a=chain]').setAttribute('aria-pressed', this.chain);
+    const dis = (a, x) => { this.q(`[data-a=${a}]`).disabled = x; }; const idle = st === 'idle' && !this.wait.length; dis('undo', !idle || !this.past.length); dis('redo', !idle || !this.futur.length); dis('wav', !n); if (this.q('[data-a=wav0]')) dis('wav0', !n); dis('clear', !idle || !n); if (fk && this.q('.lays ' + fk)) this.q('.lays ' + fk).focus({ preventScroll: true }); this.q('[data-a=chain]').setAttribute('aria-pressed', this.chain);
     this.showLat(); this.disc(); this.edit();
   }
   disc(p) { // le vinyle : chaque prise est un sillon

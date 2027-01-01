@@ -824,8 +824,8 @@ function tick(){
     fx.push({t:tn0,p:pos});pos++;tn0+=sp;
   }
 }
-function play1(p,t,sp,T){
-  if(lp.quiet())return;
+function play1(p,t,sp,T,off){
+  if(!off&&lp.quiet())return;
   const a=at(p),c=S.ch[a.i],bar=p%16,left=a.w-a.off;
   // clavier
   if(S.comp==='arp'){
@@ -852,6 +852,19 @@ function play1(p,t,sp,T){
       const h=M[bar]||(o===0?[0,3,.85]:null);if(h)B(r+(o===0?0:h[0]),h[1],h[2])}
   }
   for(const[k]of ROWS){const v=S.dr[k][bar];if(v)HIT[k](t+Math.random()*.003,v===2?.95:.45)}
+}
+// La grille rendue hors ligne (clavier, basse, batterie) : n échantillons à la fréquence sr, qui bouclent sans couture
+async function backing(sr,n){
+  const T=total();if(!T||!window.OfflineAudioContext)return null;audio();voicings();
+  const oc=new OfflineAudioContext(1,2*n,sr),out=oc.createGain(),rv=oc.createConvolver();out.gain.value=.8;out.connect(oc.destination);rv.buffer=Son.eng.rv.buffer;rv.connect(out);
+  const K={ac,bus,wave,sb:Son.bus},was=new Set(live),sp=n/sr/T;
+  try{
+    ac=oc;wave=null;Son.use(oc);bus={};
+    for(const[k,v]of[['piano',.22],['bass',0],['drums',.07]]){const g=bus[k]=oc.createGain();g.gain.value=S.mute[k]?0:(S.vol[k]/100)**1.6*({piano:.95,bass:1.1,drums:1.1})[k];g.connect(out);if(v){const w=oc.createGain();w.gain.value=v;g.connect(w).connect(rv)}}
+    Son.bus=bus.drums;
+    for(let pass=0;pass<2;pass++)for(let p=0;p<T;p++)play1(p,(pass*T+p)*sp+shift(p%4)*sp*4+.001,sp,T,true); // deux tours : on garde le second, où sonnent les notes qui débordent du premier
+  }finally{ac=K.ac;bus=K.bus;wave=K.wave;Son.use(K.ac);Son.bus=K.sb;for(const x of[...live])if(!was.has(x))live.delete(x)}
+  const b=await oc.startRendering();return b.getChannelData(0).slice(n,2*n);
 }
 function start(){
   audio();Son.bus=bus.drums;ac.resume();V.flat().forEach(m=>S.snd!=='orgue'&&!(S.snd==='piano'&&real[near(m)])&&sample(S.snd,m));
@@ -1083,7 +1096,7 @@ $('hnew').onclick=()=>{edit(()=>{S.ch=[];S.prog='';sel=-1});go(S.ch.length?'rec'
 pick('hprogs',d=>go(preset(d)?'grille':'rec'));
 pick('hmine',async d=>{const m=mine[d.l];await lp.openAs(m.n,()=>edit(()=>{load(JSON.parse(JSON.stringify(m.s)));sel=-1;cur=0}));go('grille')});
 pick('tabs',d=>go(d.tab));
-lp=new Looper($('looper'),{id:'boeuf',open:()=>(audio(),ac),out:()=>master,start:()=>S.ch.length?start():(say('Ajoute au moins un accord.'),false),playing:()=>on,say,changed(){},beats:()=>total()/4,fits:d=>Math.abs(d-secs())<.01});
+lp=new Looper($('looper'),{id:'boeuf',open:()=>(audio(),ac),out:()=>master,start:()=>S.ch.length?start():(say('Ajoute au moins un accord.'),false),playing:()=>on,say,changed(){},backing,beats:()=>total()/4,fits:d=>Math.abs(d-secs())<.01});
 const h=window.claude&&window.claude.hot;
 if(h&&h.snapshot)h.snapshot(()=>({S}));
 draw();if(h&&h.ready)h.ready(d=>{if(d&&d.S){load(d.S);draw()}});

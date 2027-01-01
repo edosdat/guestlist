@@ -36,7 +36,7 @@ const HIT={
  ride:(t,v)=>{if(sp('ride',t,.36*v,.3))return;nz(t,'bandpass',8600,1.1,.2*v,.42);for(const f of[3130,4420,5870])tn(t,'square',f,f,.01,.011*v,.4);nz(t,'highpass',6000,1,.12*v,.02)},
  conga:(t,v)=>{tn(t,'sine',265,205,.04,.5*v,.17);nz(t,'bandpass',1500,2,.15*v,.02)}};
 const clic=(t,a)=>tn(t,'square',a?1600:1100,a?1500:1050,.01,.16,.05);
-const me={ROWS,STY,drums,HIT,clic,track,live,kit,bus:null,eng:null,open(){
+const me={ROWS,STY,drums,HIT,clic,track,live,kit,use(c){const o=ac;ac=c;return o},bus:null,eng:null,open(){
   if(me.eng)return me.eng;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
