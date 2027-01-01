@@ -268,3 +268,10 @@ h1 img{width:44px;height:44px;vertical-align:-9px;margin-right:10px}
  .bf:not(.all) main[data-tab=grille] #grid.g4 .ch span{font-size:11px}.bf:not(.all) main[data-tab=grille] #grid.g4 .ch span em,.bf:not(.all) main[data-tab=grille] #grid.g4 .ch span mark{display:none}
  .bf:not(.all) main[data-tab=grille] #grid.g4 .ch.sel{box-shadow:inset 0 0 0 3px var(--cream)}
 }
+.door.c,.door.c:hover{background:var(--cream);color:var(--ink)}
+#imp{width:100%;min-height:120px;padding:12px 14px;border-radius:12px;border:2px solid var(--ink3);background:var(--ink2);color:var(--cream);font:500 16px/1.45 "DM Sans",system-ui,sans-serif;resize:vertical}
+#imp:focus-visible{outline:3px solid var(--mustard);outline-offset:2px}
+#impgo,#impgo:hover{background:var(--orange);color:var(--ink);font-weight:700;padding-inline:22px}
+#impm{margin:12px 0;min-height:1.4em}#impm:empty{margin:6px 0;min-height:0}
+#h2 details{margin-top:12px;border-top:1px solid var(--ink3);padding-top:4px}#h2 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.how{margin:4px 0 10px 20px;display:grid;gap:8px;font-size:15px;line-height:1.45}.how a{color:var(--mustard)}.how b{color:var(--cream)}

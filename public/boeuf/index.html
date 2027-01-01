@@ -21,11 +21,23 @@
   <p class="hq">Par quoi tu commences ?</p>
   <button class="door o" id="hloop"><b>La boucle</b><span>Enregistre ta guitare ou ta voix en boucle, calée sur un beat. Sans grille d’accords.</span><em>Ouvrir le looper →</em></button>
   <button class="door s" id="hready"><b>Une grille toute prête</b><span>II-V-I, blues, bossa, funk… Tu choisis, puis tu modifies ce que tu veux.</span><em id="hcount"></em></button>
+  <button class="door c" id="hsong"><b>Les accords d’une chanson</b><span>Colle un lien iReal Pro, ou tape les accords : l’appli en fait une grille.</span><em>Importer →</em></button>
   <button class="door t" id="hnew"><b>Ma propre grille</b><span>Tu choisis un premier accord. L’appli te propose la suite, tu écoutes, tu gardes.</span><em>Partir de zéro →</em></button>
   <button class="door" id="hback"><b>Reprendre ma dernière grille</b><span id="hlast"></span></button>
   <div id="hmine"></div>
   <p class="hs">Ensuite, toujours les mêmes étapes, en bas de l’écran :</p>
   <ol class="steps"><li><span>1</span>Je fais ma grille</li><li><span>2</span>J’improvise dessus</li><li><span>3</span>Je m’enregistre</li></ol>
+ </div>
+ <div id="h2" hidden>
+  <button id="hret2">← Retour</button>
+  <h2>Les accords d’une chanson</h2>
+  <label for="imp" style="display:block;margin-bottom:8px">Colle un lien iReal Pro, ou tape les accords :</label>
+  <textarea id="imp" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="irealb://…&#10;ou&#10;Dm7 G7 | Cmaj7 | Am7 D7 | G"></textarea>
+  <div class="row" style="margin-top:10px"><button id="impgo" class="go">Ouvrir la grille</button></div>
+  <p id="impm" role="status" aria-live="polite"></p>
+  <div id="impl"></div>
+  <details><summary>Où trouver un lien iReal Pro ?</summary><ol class="how"><li>Ouvre le forum d’iReal Pro : <a href="https://forums.irealpro.com/" target="_blank" rel="noopener">forums.irealpro.com</a>, et cherche le titre.</li><li>Dans le message, appuie longuement sur le titre du morceau (clic droit sur ordinateur) et choisis « Copier le lien ».</li><li>Reviens ici et colle-le. Depuis l’appli iReal Pro, « Partager » puis « Copier » donne le même lien.</li></ol></details>
+  <details><summary>Comment taper les accords ?</summary><ul class="how"><li>Une barre <b>|</b> entre chaque mesure : <b>Dm7 G7 | Cmaj7</b>. Deux accords dans une mesure se la partagent.</li><li><b>%</b> répète la mesure d’avant.</li><li>Les écritures courantes passent : <b>Cm7, C-7, Cmin7, CM7, C∆, C7b9, C7sus, Cø, C°, C/E</b>, et aussi <b>Do, Ré, Mi</b>…</li><li>Sans aucune barre, chaque accord dure une mesure.</li></ul></details>
  </div>
  <div id="h1" hidden>
   <button id="hret">← Retour</button>
@@ -914,7 +926,7 @@ $('tdn').onclick=()=>edit(()=>S.key=mod(S.key-1,12));$('tup').onclick=()=>edit((
 $('ton').onclick=()=>{const o=$('tonp').hidden;$('tonp').hidden=!o;$('ton').setAttribute('aria-expanded',o)};
 pick('gmini',d=>{const i=+d.i;sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
 pick('lvl',d=>edit(()=>{cl=null;S.lvl=+d.v;S.ch.forEach(c=>c.q=RICH[c.f][S.lvl])}));
-const addAfter=(...l)=>{if(S.ch.length+l.length>48)return say('La grille est pleine : 48 accords au maximum.');const n=S.ch.length,i=sel>=0?sel+1:n;edit(()=>{S.ch.splice(i,0,...l);S.prog='';if(sel>=0)sel=i+l.length-1;if(!on)cur=i+l.length-1});if(S.ch.length>n)l.forEach((_,j)=>hear(i+j,j*.8))};
+const addAfter=(...l)=>{if(S.ch.length+l.length>MAXC)return say(`La grille est pleine : ${MAXC} accords au maximum.`);const n=S.ch.length,i=sel>=0?sel+1:n;edit(()=>{S.ch.splice(i,0,...l);S.prog='';if(sel>=0)sel=i+l.length-1;if(!on)cur=i+l.length-1});if(S.ch.length>n)l.forEach((_,j)=>hear(i+j,j*.8))};
 $('cmp').addEventListener('toggle',e=>{if(e.target.id==='deep')deep=e.target.open},true);
 pick('cmp',d=>{
   if(d.dp){deep=deep===d.dp?'':d.dp;composer();const b=$('cmp').querySelector(`[data-dp="${d.dp}"]`);b?.focus({preventScroll:true});if(deep)b?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
@@ -1082,7 +1094,7 @@ function go(t){
 function home(){
   if(document.body.classList.contains('loop')&&!Boucle.hide())return;
   if(lp.state!=='idle')return say('Attends la fin de la prise.');if(on)stop();
-  document.body.classList.add('home');$('home').hidden=false;$('h0').hidden=false;$('h1').hidden=true;
+  document.body.classList.add('home');$('home').hidden=false;$('h0').hidden=false;$('h1').hidden=true;$('h2').hidden=true;
   $('hback').hidden=!S.ch.length;$('hlast').textContent=S.ch.slice(0,6).map(c=>nameOf(c).join('')).join(' · ')+(S.ch.length>6?' …':'');
   $('hcount').textContent=`${P.reduce((a,g)=>a+g[1].length,0)} grilles →`;
   $('hmine').innerHTML=ALL?'':'';if(ALL)$('hmine').innerHTML=mine.length?`<div class="lab">Mes grilles enregistrées</div><div class="row">${mine.map((m,i)=>btn(`data-l="${i}"`,esc(m.n))).join('')}</div>`:'';
@@ -1091,6 +1103,112 @@ function home(){
 const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];if(!ALL0){gen=/bossa/i.test(p[0])?'bossa':/^(I-V-VI-IV|Doo-wop|Ballade)/.test(p[0])?'pop':['jazz','blues','funk','soul'][a]||gen;cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}}edit(()=>{if(!ALL0)setSty(AMB[gen]);S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
 if(ALL)$('tonp').hidden=false;else{const b=$('savebox');b.removeAttribute('data-t');b.hidden=false;$('h0').append(b);new IntersectionObserver(e=>$('gmini').classList.toggle('show',!e[0].isIntersecting&&e[0].boundingClientRect.top<0)).observe($('grid'))}
 $('gohome').onclick=home;const loop=()=>{$('home').hidden=true;document.body.classList.remove('home');Boucle.show();scrollTo(0,0)};$('hloop').onclick=loop;$('impro').onclick=()=>{if(!S.ch.length)return say('Ajoute d’abord un accord.');go('jouer');if(!on)$('play').click()};$('hback').onclick=()=>go('grille');
+/* ---------- Importer une chanson : lien iReal Pro ou accords en texte ---------- */
+const MAXC=96,PCN={C:0,D:2,E:4,F:5,G:7,A:9,B:11},pcN=n=>mod(PCN[n[0]]+(n.match(/[#♯]/g)||[]).length-(n.match(/[b♭]/g)||[]).length,12);
+// Type d'accord écrit librement (C-7, CM7, Cø, C7b9…) → l'un des types de l'appli
+function qOf(raw){
+  if(raw==='M')return'';
+  let s=raw.replace(/♭/g,'b').replace(/♯/g,'#').replace(/[\s()]/g,'').replace(/^(\^|Δ|∆|Maj|MAJ|maj|Ma|MA|M)(?=[\d#b+]|$)/,'maj').replace(/^(-|min|MIN|mi)(?!aj)/,'m').toLowerCase().replace('6/9','69').replace(/sus(?![24])/,'sus4').replace(/^m(\^|maj)/,'mM').replace(/^\+/,'aug');
+  if(/^[hø]/.test(s)||/^m7?b5/.test(s))return/11/.test(s)?'m11♭5':/9/.test(s)?'m9♭5':'m7♭5';
+  if(/^(o|°|dim)/.test(s))return/\^|maj/.test(s)?'dim(maj7)':/7/.test(s)?'dim7':'dim';
+  const k=s.replace(/b/g,'♭').replace(/#/g,'♯'),A={'69':'6/9','m69':'m6/9','alt':'7alt','2':'add9','maj':'maj7','mM7':'m(maj7)','mM9':'m9(maj7)','aug7':'7♯5','7aug':'7♯5','7+':'7♯5','7sus4♭9':'7sus4♭9','7♭9sus4':'7sus4♭9'};
+  if(Q[k])return k;if(A[k])return A[k];const has=x=>s.includes(x);
+  if(s.startsWith('mM'))return has('9')?'m9(maj7)':'m(maj7)';
+  if(s.startsWith('maj'))return has('#11')?(has('9')?'maj9♯11':'maj7♯11'):has('#5')?'maj7♯5':has('13')?'maj13':has('9')?'maj9':'maj7';
+  if(s.startsWith('m'))return has('13')?'m13':has('11')?'m11':has('9')?(has('add')?'madd9':'m9'):has('7')?'m7':has('6')?'m6':'m';
+  if(has('sus'))return has('13')?'13sus4':has('9')?(has('b9')?'7sus4♭9':'9sus4'):has('7')?'7sus4':has('sus2')?'sus2':'sus4';
+  if(/7|9|11|13|alt/.test(s)){const al=(s.match(/[b#](5|9|11|13)/g)||[]).length;return al>1&&!has('13b9')?(has('b9')&&has('b13')?'7♭9♭13':has('#9')&&has('#5')?'7♯9♯5':'7alt'):has('b9')?(has('13')?'13♭9':'7♭9'):has('#9')?'7♯9':has('#5')?(has('9')?'9♯5':'7♯5'):has('b13')?'7♭13':has('b5')?'7♭5':has('#11')?(has('13')?'13♯11':has('9')?'9♯11':'7♯11'):has('13')?'13':has('11')?'11':has('9')?'9':'7'}
+  return has('aug')||has('#5')?'aug':has('6')?'6':has('add9')?'add9':has('5')?'5':'';
+}
+const CHD=/^([A-G][b#♭♯]?)([^/]*)(?:\/([A-G][b#♭♯]?))?$/;
+const chordOf=t=>{const m=t.replace('6/9','69').match(CHD);return m?{r:pcN(m[1]),q:qOf(m[2]),bass:m[3]?pcN(m[3]):null}:null};
+// Lien iReal Pro → [{title, style, key, mode, bpm, meas, ts}] ; meas : une liste d'accords par mesure
+function ireal(url){
+  const un50=s=>{const n=[...s];for(const i of[0,1,2,3,4,10,11,12,13,14,15,16,17,18,19,20,21,22,23]){n[49-i]=s[i];n[i]=s[49-i]}return n.join('')},unsc=s=>{let r='';while(s.length>50){const p=s.slice(0,50);s=s.slice(50);r+=s.length<2?p:un50(p)}return r+s};
+  const m=url.match(/irealb(ook)?:\/\/[^"<>\n]+/);if(!m)return[];let raw;try{raw=decodeURIComponent(m[0].replace(/^irealb(ook)?:\/\//,''))}catch{return[]}
+  const old=!!m[1],songs=raw.split('===');if(songs.length>1)songs.pop();
+  return songs.map(x=>{
+    const f=x.split('=');let title=f[0],style,key,body,bpm=0;
+    if(old){style=f[2];key=f[3];body=f.slice(4).find(y=>/[|\[{]/.test(y))}else{style=f[3];key=f[4];const i=f.findIndex(y=>y.startsWith('1r34LbKcu7'));if(i<0)return null;body=unsc(f[i].slice(10));bpm=+(f.slice(i+1).find(y=>/^\d+$/.test(y)&&+y>30)||0)}
+    if(!body||!/^[A-G][b#]?-?$/.test(key||''))return null;
+    let b=body.replace(/XyQ/g,'   ').replace(/LZ/g,' | ').replace(/Kcl/g,'| x ').replace(/<[^>]*>/g,' ').replace(/\([^)]*\)/g,' ').replace(/\*[A-Za-z]/g,' ').replace(/Y+/g,' ')
+      .replace(/T(\d)(\d)/g,' T$1$2 ').replace(/N(\d)/g,' N$1 ').replace(/[\[\]|Z]/g,' | ').replace(/\{/g,' { ').replace(/\}/g,' } ').replace(/[,USQ]/g,' ');
+    let meas=[],cur=[],ts=4,rep=null,prev=null,once=null;const bar=()=>{if(cur.length)meas.push(cur);cur=[]};
+    for(let t of b.split(/\s+/)){
+      if(!t)continue;
+      if(t==='|'){bar();continue}
+      if(t==='{'){bar();rep={s:meas.length,n1:null};continue}
+      if(t==='}'){bar();if(rep){const A=meas.slice(rep.s,rep.n1??meas.length);if(rep.n1==null&&rep.s===0)once=meas.length;meas=[...meas,...A.map(x=>x.slice())];rep=null}continue}
+      let n=t.match(/^N(\d)$/);if(n){bar();if(n[1]==='1'&&rep)rep.n1=meas.length;continue}
+      n=t.match(/^T(\d)(\d)$/);if(n){ts=n[1]==='1'?4:+n[1];continue}
+      t=t.replace(/^[slfp]+(?=[A-GWnx])/,'');
+      if(t==='x'){bar();if(meas.length)meas.push(meas[meas.length-1].slice());continue}
+      if(t==='r'){bar();if(meas.length>1)meas.push(meas[meas.length-2].slice(),meas[meas.length-1].slice());continue}
+      n=t.match(/^W\/([A-G][b#]?)$/);if(n&&prev){cur.push(prev={...prev,bass:pcN(n[1])});continue}
+      const c=chordOf(t);if(c)cur.push(prev=c);
+    }
+    bar();if(once!=null&&meas.length===once*2)meas=meas.slice(0,once); // une seule section reprise : un tour suffit, la grille boucle déjà
+    return{title:title.replace(/^(.*), (The|A|An|Le|La|Les)$/,'$2 $1'),style:style||'',key:pcN(key.replace('-','')),mode:key.endsWith('-')?'min':'maj',bpm,meas,ts};
+  }).filter(x=>x&&x.meas.length);
+}
+// Accords tapés : « Dm7 G7 | Cmaj7 | % »
+function typed(txt){
+  const FRN={do:'C','ré':'D',re:'D',mi:'E',fa:'F',sol:'G',la:'A',si:'B'};let skip=0;
+  const tok=t=>{const f=t.match(/^(do|ré|re|mi|fa|sol|la|si)(.*)$/i);if(f&&!/^fa(dd|ug)/i.test(t))t=FRN[f[1].toLowerCase()]+f[2];return chordOf(t)};
+  const parts=txt.replace(/[‖｜│]/g,'|').split(/[|\n]+/).map(x=>x.trim()).filter(Boolean),bars=/[|]/.test(txt)||parts.length>1,meas=[];
+  for(const p of bars?parts:txt.trim().split(/[\s,;]+/)){
+    if(/^(%|x|\/\/?\.?)$/i.test(p)){if(meas.length)meas.push(meas[meas.length-1].slice());continue}
+    const m=[];for(const t of p.split(/[\s,;]+/)){if(!t||/^[-–.:]+$/.test(t))continue;if(t==='/'||t==='.'){if(m.length)m[m.length-1].n=(m[m.length-1].n||1)+1;continue}const c=tok(t);if(c)m.push(c);else skip++}
+    if(m.length)meas.push(m);
+  }
+  return{meas,skip};
+}
+// La tonalité la plus probable : celle où le plus de temps tombe sur des accords de la gamme
+function guessKey(meas){
+  const SC={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]},all=meas.flat();let best=[0,'maj',-1];
+  for(const mode of['maj','min'])for(let k=0;k<12;k++){
+    let v=0;for(const c of all){const d=mod(c.r-k,12),n=Q[c.q].n.slice(0,4).map(i=>mod(d+i,12));if(n.every(x=>SC[mode].includes(x))||(mode==='min'&&d===7&&n.every(x=>x===11||SC.min.includes(x))))v++}
+    const one=c=>c&&c.r===k&&(Q[c.q].n.includes(3)?'min':'maj')===mode&&!Q[c.q].n.includes(6);v+=(one(all[0])?2:0)+(one(all[all.length-1])?2:0)+(mode==='maj'?.1:0);
+    if(v>best[2])best=[k,mode,v];
+  }
+  return best;
+}
+// Mesures → accords de la grille, dans la tonalité key
+function toGrid(meas,key){
+  const out=[];
+  for(const m of meas){
+    const l=m.slice(0,4),ex=l.some(c=>c.n),d=ex?l.map(c=>c.n||1):[[4],[2,2],[2,1,1],[1,1,1,1]][l.length-1];
+    l.forEach((c,i)=>{const o=c.bass==null||c.bass===c.r?null:mod(c.bass-key,12),x={d:mod(c.r-key,12),f:Q[c.q].f,q:c.q,b:Math.min(8,d[i]),o},p=out[out.length-1];
+      if(p&&p.d===x.d&&p.q===x.q&&p.o===x.o&&p.b+x.b<=8&&[2,4,8].includes(p.b+x.b))p.b+=x.b;else out.push(x)});
+  }
+  return out;
+}
+const genOf=st=>/bossa|samba|latin|afro/i.test(st)?'bossa':/funk|disco/i.test(st)?'funk':/soul|rnb|r&b|motown|gospel|neo/i.test(st)?'soul':/blues|shuffle/i.test(st)?'blues':/pop|rock|folk|country|reggae/i.test(st)?'pop':'jazz';
+function openSong(x,note=''){
+  let ch=toGrid(x.meas,x.key);const cut=ch.length>MAXC;if(cut)ch=ch.slice(0,MAXC);
+  if(!ALL0&&x.style!=null){gen=genOf(x.style);cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}}
+  edit(()=>{if(!ALL0&&x.style!=null)setSty(AMB[gen]);S.key=x.key;S.mode=x.mode;S.ch=ch;S.prog='';sel=-1;if(!on)cur=0;if(!lp.busy){pos=0;if(x.bpm)S.bpm=Math.max(40,Math.min(240,x.bpm))}});
+  if(S.ch!==ch){go('rec');return}
+  $('name').value=x.title||'';$('imp').value='';$('impl').innerHTML='';go('grille');
+  say(`${x.title?`« ${x.title} »`:'Grille'} : ${x.meas.length} mesures en ${keyName(x.key,x.mode)}.${x.ts!==4&&x.ts?` Mesure à ${x.ts} temps, jouée ici à 4 temps.`:''}${cut?` Morceau long : je garde les ${MAXC} premiers accords.`:''}${note}`);
+}
+let found=[];
+function importSong(){
+  const t=$('imp').value.trim(),M=$('impm');$('impl').innerHTML='';M.textContent='';
+  if(!t)return M.textContent='Colle un lien iReal Pro ou tape des accords.';
+  if(/irealb(ook)?:\/\//.test(t)||/irealb(ook)?%3A/i.test(t)){
+    found=ireal(/irealb(ook)?%3A/i.test(t)?decodeURIComponent(t):t);
+    if(!found.length)return M.textContent='Je n’arrive pas à lire ce lien. Copie-le en entier, depuis « irealb:// » jusqu’au bout.';
+    if(found.length===1)return openSong(found[0]);
+    M.textContent=`Ce lien contient ${found.length} morceaux. Lequel veux-tu ouvrir ?`;
+    $('impl').innerHTML=`<div class="row">${found.slice(0,400).map((x,i)=>btn(`data-s="${i}"`,esc(x.title))).join('')}</div>`;return;
+  }
+  if(/^https?:\/\//i.test(t)&&!/\s/.test(t))return M.textContent='C’est l’adresse d’une page, pas le lien du morceau. Sur la page, appuie longuement sur le titre du morceau et copie son lien, qui commence par « irealb:// ».';
+  const{meas,skip}=typed(t);if(!meas.length)return M.textContent='Je ne reconnais aucun accord. Essaie par exemple : Dm7 G7 | Cmaj7';
+  const[key,mode]=guessKey(meas);openSong({title:'',style:null,key,mode,bpm:0,meas,ts:4},skip?` ${skip} mot${skip>1?'s':''} non reconnu${skip>1?'s':''}, laissé${skip>1?'s':''} de côté.`:' Tonalité devinée : change-la si besoin.');
+}
+$('hsong').onclick=()=>{$('h0').hidden=true;$('h2').hidden=false;$('impm').textContent='';scrollTo(0,0);$('imp').focus()};$('hret2').onclick=()=>{$('h2').hidden=true;$('h0').hidden=false;$('hsong').focus()};
+$('impgo').onclick=importSong;pick('impl',d=>openSong(found[d.s]));
 $('hready').onclick=()=>{$('h0').hidden=true;$('h1').hidden=false;scrollTo(0,0);$('hret').focus()};$('hret').onclick=()=>{$('h1').hidden=true;$('h0').hidden=false;$('hready').focus()};
 $('hnew').onclick=()=>{edit(()=>{S.ch=[];S.prog='';sel=-1});go(S.ch.length?'rec':'grille')}; // refusé tant qu'il reste des prises
 pick('hprogs',d=>go(preset(d)?'grille':'rec'));

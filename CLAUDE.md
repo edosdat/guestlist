@@ -85,4 +85,5 @@ Le groupe s'appelle **Les Sidemen** (anciennement The Guest List) : nom affiché
 - Appli statique sans build dans `public/boeuf/` (`index.html`, `looper.js`, `son.js`, `rec-worklet.js`, `style.css`, `logo.svg`) et ses sons enregistrés (`piano/`, `basse/`, `guitare/`, `kit/`, crédits dans l'onglet Son) : grilles d'accords, impro, looper « La boucle »
 - En ligne : https://le-boeuf.vercel.app (projet Vercel `le-boeuf`, équipe culture-connect, racine `public/boeuf`, relié à ce dépôt)
 - Partage d'une grille : lien `?g=…` (toute la grille est dans le lien, pas de serveur)
+- Import d'une chanson (porte « Les accords d'une chanson » de l'accueil) : lien `irealb://` lu dans le navigateur, ou accords tapés ; aucune grille de tiers n'est embarquée
 - Scripts : `scripts/boeuf-stats.py` (statistiques d'enchaînements, comptages seulement) et `scripts/boeuf-logo.py` (dessin du logo)
