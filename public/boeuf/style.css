@@ -24,7 +24,7 @@ section{margin-top:44px}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;margin-bottom:14px}
 
 /* La grille d'accords */
-#grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px}
+#grid{display:grid;grid-template-columns:repeat(var(--c16,16),minmax(0,1fr));gap:5px}
 .ch{position:relative;overflow:hidden;height:clamp(120px,17vw,190px);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;line-height:1}
 .ch.t,.ch.t:hover{background:var(--green);color:var(--cream)}
 .ch.s,.ch.s:hover{background:var(--mustard);color:var(--ink)}
@@ -40,7 +40,7 @@ section{margin-top:44px}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;background:var(--c)}
 .legend #len{margin-left:auto}
 @media(max-width:700px){
- #grid{grid-template-columns:repeat(8,minmax(0,1fr))}.ch{height:112px}
+ #grid{grid-template-columns:repeat(var(--c8,8),minmax(0,1fr))}.ch{height:112px}
  .ch b{font-size:32px}.ch.b2 b{font-size:22px}.ch.b1 b{font-size:14px}
  .keys{grid-template-columns:repeat(6,minmax(0,1fr))}.top{grid-template-columns:minmax(0,1fr)}
 }
@@ -261,7 +261,7 @@ h1 img{width:44px;height:44px;vertical-align:-9px;margin-right:10px}
 /* téléphone : quatre mesures par ligne, comme sur une grille papier */
 @media(max-width:700px){
  .bf:not(.all) #vuew:not([hidden]){display:block}
- .bf:not(.all) main[data-tab=grille] #grid.g4{grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+ .bf:not(.all) main[data-tab=grille] #grid.g4{grid-template-columns:repeat(var(--c16,16),minmax(0,1fr));gap:3px}
  .bf:not(.all) main[data-tab=grille] #grid.g4 .ch{height:60px;padding:6px 5px;border-radius:9px;overflow:visible}
  .bf:not(.all) main[data-tab=grille] #grid.g4 .ch b{font-size:17px;letter-spacing:-.05em}.bf:not(.all) main[data-tab=grille] #grid.g4 .ch.b2 b{font-size:13px}.bf:not(.all) main[data-tab=grille] #grid.g4 .ch.b1 b{font-size:10px}
  .bf:not(.all) main[data-tab=grille] #grid.g4 .ch b small{font-size:.66em}
@@ -277,3 +277,9 @@ h1 img{width:44px;height:44px;vertical-align:-9px;margin-right:10px}
 .how{margin:4px 0 10px 20px;display:grid;gap:8px;font-size:15px;line-height:1.45}.how a{color:var(--mustard)}.how b{color:var(--cream)}
 #hist{align-items:center;margin-top:10px}#histn{font-size:14px;color:var(--dim)}
 #gmini .un,#gmini .un:hover{flex:none;position:sticky;left:0;z-index:1;height:52px;padding:0 12px;background:var(--cream);color:var(--ink);font-weight:700;font-size:14px;border-radius:10px;box-shadow:6px 0 10px var(--ink)}#gmini .un:disabled{opacity:.45}
+#cmps.off{display:none}
+#parts{margin:4px 0 12px}#parts:empty{display:none}#parts .lab{margin-top:10px}#parts .hint{font-size:14px;color:var(--dim);margin-top:8px}#parts .hint b{color:var(--cream)}
+#parts .sm button{font-size:14px;min-height:40px;padding-block:6px}#parts .sm{margin-top:8px}
+#parts .ord{align-items:center;gap:6px}#parts .ord i{font-style:normal;color:var(--dim)}#parts .ord button{background:var(--mustard);color:var(--ink);font-weight:700}#parts .ord button span{opacity:.6;margin-left:4px;font-weight:400}
+#grid .sec{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:6px;color:var(--dim);font-size:13px}#grid .sec b{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 8px;border:2px solid var(--cream);border-radius:6px;color:var(--cream);font:900 15px/1 var(--display)}
+.bf:not(.all) main:not([data-tab=grille]) #grid .sec{flex:none;margin:0;align-self:center}
