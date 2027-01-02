@@ -63,7 +63,8 @@
   <span style="--c:var(--green)">Repos</span><span style="--c:var(--mustard)">Départ</span><span style="--c:var(--orange)">Tension</span>
   <span id="len" style="--c:transparent"></span>
  </div>
- <div data-t="grille" class="row" id="hist"><button id="undo">← Annuler</button><button id="redo">Rétablir →</button><span id="histn"></span></div>
+ <div data-t="grille" class="row" id="hist"><button id="undo">← Annuler</button><button id="redo">Rétablir →</button><button id="save">Sauvegarder</button><span id="histn"></span></div>
+ <p data-t="grille" id="saven" role="status"></p>
  <div data-t="grille" id="vuew"><button type="button" id="vue"></button></div>
  <div data-t="grille"><div id="edit" hidden></div></div>
  <div data-t="grille" id="impw"><button id="impro">Improviser dessus →</button></div>
@@ -568,7 +569,7 @@ let S={v:1,ts:4,key:0,mode:'maj',bpm:130,lvl:2,ch:[],prog:'II-V-I majeur',sty:'s
  vol:{piano:80,bass:75,drums:65},mute:{piano:false,bass:false,drums:false},view:'arpege',auto:0,count:true,lang:'en'};
 S.ch=parse(P[0][1][0][2]);
 const DEF=JSON.stringify(S);
-let pready=false,sel=-1,cur=0,past=[],futur=[],mine=[];
+let pready=false,sel=-1,cur=0,past=[],futur=[],mine=[];let nom='';try{nom=localStorage.getItem('boeuf.nom')||''}catch{}
 const okc=c=>c&&Q[c.q]&&RICH[c.f]&&c.b>0&&c.b<=8&&c.d>=0&&c.d<12&&(c.tk==null||(c.tk>=0&&c.tk<12&&TON[c.tm]));
 const good=o=>o&&o.v===1&&Array.isArray(o.ch)&&o.ch.every(okc)&&o.dr&&(o.parts==null||(Array.isArray(o.parts)&&o.parts.length>0&&o.parts.length<=12&&o.parts.every(p=>p&&typeof p.n==='string'&&p.n.length<=20&&Array.isArray(p.ch)&&p.ch.every(okc))
   &&Array.isArray(o.form)&&o.form.length<=64&&o.form.every(i=>Number.isInteger(i)&&i>=0&&i<o.parts.length)&&Number.isInteger(o.pi)&&o.pi>=-1&&o.pi<o.parts.length));
@@ -627,7 +628,7 @@ function draw(){
   $('keys').innerHTML=TON[S.mode].map((t,i)=>btn(`data-v="${i}"`,(S.lang==='fr'?FR[LET.indexOf(t[0])]:t[0])+t.slice(1),S.key===i)).join('');
   chips('mode',[['maj','Majeur'],['min','Mineur']],'mode');
   $('tonl').innerHTML=`Tonalité : <b>${keyName(S.key,S.mode)}</b>`;$('grid').classList.toggle('g4',g4);$('vue').textContent=g4?'Voir le détail des accords':'Voir 4 mesures par ligne';
-  $('gmini').innerHTML=`<button type="button" class="un" data-u="1" ${past.length?'':'disabled'} aria-label="Annuler la dernière modification">← Annuler</button>`+S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===(sel>=0?sel:S.ch.length-1)?'sel':''}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}"><b>${label(c)}</b></button>`).join('');{const e=$('gmini').querySelector('.sel');if(e)$('gmini').scrollLeft=e.offsetLeft-$('gmini').clientWidth/2+e.offsetWidth/2}
+  $('gmini').innerHTML=`<button type="button" class="un" data-u="1" ${past.length?'':'disabled'} aria-label="Annuler la dernière modification">← Annuler</button><button type="button" class="sv" data-sv="1" aria-label="Sauvegarder la grille">Sauver</button>`+S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===(sel>=0?sel:S.ch.length-1)?'sel':''}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}"><b>${label(c)}</b></button>`).join('');{const e=$('gmini').querySelector('.sel');if(e)$('gmini').scrollLeft=e.offsetLeft-$('gmini').clientWidth/2+e.offsetWidth/2}
   const W=tout()?where():null;parts();$('cmps').classList.toggle('off',!!W);
   $('grid').innerHTML=(TR&&document.querySelector('main').dataset.tab==='jouer'?wr:f=>f())(()=>S.ch.map((c,i)=>`${W&&!W[i][2]?`<div class="sec"><b>${esc(S.parts[W[i][1]].n)}</b></div>`:''}<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${c.b>1?`<em>${Q[c.q].n.map(i=>noteOf(c,i)).join(' ')}</em>`:''}${roman(c)}${sameKey(c,S.ch[i-1]||{})?'':`<mark>en ${keyName(...keyOf(c),1)}</mark>`}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>');
   const T=total()/4,m=Math.floor(T/TS()),r=T%TS();$('len').textContent=`${m} mesure${m>1?'s':''}${r?` et ${r} temps`:''}${TS()===4?'':` à ${TS()} temps`}`;$('grid').style.setProperty('--c16',TS()*4);$('grid').style.setProperty('--c8',TS()*2);
@@ -636,7 +637,7 @@ function draw(){
   $('lvl').innerHTML=LV.map((t,i)=>btn(`data-v="${i}"`,t,S.lvl===i)).join('');
   $('pal').innerHTML=PAL[S.mode].map(([d,f],i)=>{const c={d,f,q:RICH[f][LVF(f)],o:null};return btn(`data-i="${i}" style="--c:${COL[fn(c)]}"`,nameOf(c).join(''))}).join('');
   composer();
-  $('undo').disabled=!past.length;$('redo').disabled=!futur.length;$('histn').textContent=past.length?`${past.length} modification${past.length>1?'s':''} à annuler`:'';try{localStorage.setItem('boeuf.hist',JSON.stringify(past.slice(-20)))}catch{}$('clear').disabled=!S.ch.length;
+  saved1();$('undo').disabled=!past.length;$('redo').disabled=!futur.length;$('histn').textContent=past.length?`${past.length} modification${past.length>1?'s':''} à annuler`:'';try{localStorage.setItem('boeuf.hist',JSON.stringify(past.slice(-20)))}catch{}$('clear').disabled=!S.ch.length;
   $('progs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0],S.prog===p[0])).join('')}</div></div>`).join('');
   $('styles').innerHTML=Object.entries(STY).map(([k,s])=>btn(`data-v="${k}"`,s.n,S.sty===k)).join('');
   chips('snd',[['piano','Piano à queue'],['rhodes','Piano électrique'],['guitare','Guitare électrique'],['orgue','Orgue']],'snd');
@@ -982,7 +983,7 @@ pick('parts',d=>{
   if(d.fa!=null){if(S.ch.length+S.parts[+d.fa].ch.length>MAXU)return say('Le morceau est trop long pour une étape de plus.');return edit(()=>{S.form.push(+d.fa);S.ch=unfold()})}
   if(d.fd!=null)return edit(()=>{S.form.splice(+d.fd,1);S.ch=unfold();if(!S.ch.length&&on)stop()});
 });
-pick('gmini',d=>{if(d.u)return step(past,futur);const i=+d.i;if(tout()){const w=where()[i];return view(w[1],w[2])}sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
+pick('gmini',d=>{if(d.u)return step(past,futur);if(d.sv)return $('save').click();const i=+d.i;if(tout()){const w=where()[i];return view(w[1],w[2])}sel=sel===i?-1:i;if(!on)cur=i;draw();if(sel>=0)hear(i)});
 pick('lvl',d=>edit(()=>{cl=null;S.lvl=+d.v;allCh().forEach(c=>c.q=RICH[c.f][S.lvl])}));
 const addAfter=(...l)=>{if(tout())return say('Choisis d’abord une partie : c’est là que les accords s’ajoutent.');if(allCh().length+l.length>MAXC)return say(`La grille est pleine : ${MAXC} accords au maximum.`);const n=S.ch.length,i=sel>=0?sel+1:n;edit(()=>{S.ch.splice(i,0,...l);S.prog='';if(sel>=0)sel=i+l.length-1;if(!on)cur=i+l.length-1});if(S.ch.length>n)l.forEach((_,j)=>hear(i+j,j*.8))};
 $('cmp').addEventListener('toggle',e=>{if(e.target.id==='deep')deep=e.target.open},true);
@@ -1140,9 +1141,17 @@ pick('ph',d=>{
   if(d.a==='all')edit(()=>{S.ch=l;S.prog='';sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});else addAfter(l[d.i])});
 pready=true;pname();new ResizeObserver(()=>{if($('keyb').clientWidth!==pw)pdraw()}).observe($('keyb'));
 const store=()=>{try{localStorage.setItem('boeuf.mine',JSON.stringify(mine))}catch{}};
-$('sf').onsubmit=async e=>{e.preventDefault();const n=$('name').value.trim()||`${TON[S.mode][S.key]} ${S.prog||'ma grille'}, ${S.bpm}`;const s=JSON.parse(JSON.stringify(S)),i=mine.findIndex(m=>m.n===n);if(!await lp.keepAs(n))return;i<0?mine.unshift({n,s}):mine[i]={n,s};store();$('name').value='';draw();say(`« ${n} » est enregistrée${lp.layers.length?', avec tes prises':''}.`)};
+// nom : la grille enregistrée sur laquelle on travaille ; « Sauvegarder » la met à jour d'un seul appui
+const named=n=>{nom=n||'';try{localStorage.setItem('boeuf.nom',nom)}catch{}};
+async function saveAs(n){const s=JSON.parse(JSON.stringify(S)),i=mine.findIndex(m=>m.n===n);if(!await lp.keepAs(n))return;i<0?mine.unshift({n,s}):mine[i]={n,s};store();named(n);$('name').value='';draw();say(`« ${n} » est enregistrée${lp.layers.length?', avec tes prises':''}.`)}
+$('sf').onsubmit=e=>{e.preventDefault();saveAs($('name').value.trim()||`${TON[S.mode][S.key]} ${S.prog||'ma grille'}, ${S.bpm}`)};
+$('save').onclick=()=>{if(!S.ch.length)return say('Ajoute d’abord un accord.');if(nom&&mine.some(m=>m.n===nom))return saveAs(nom);
+  const v=$('name').value.trim();if(v)return saveAs(v);$('name').scrollIntoView({block:'center'});$('name').focus();say('Donne un nom à ta grille, puis « Enregistrer ». Ensuite, « Sauvegarder » suffira.')};
+function saved1(){const m=nom&&mine.find(x=>x.n===nom),same=m&&JSON.stringify({...m.s,pi:0,view:0})===JSON.stringify({...S,pi:0,view:0});
+  $('save').textContent=m&&same?'Sauvegardée ✓':'Sauvegarder';$('save').classList.toggle('dirty',!!m&&!same);{const v=$('gmini').querySelector('.sv');if(v){v.textContent=m&&same?'✓':'Sauver';v.classList.toggle('dirty',!!m&&!same)}}
+  $('saven').innerHTML=m?`Grille : <b>${esc(nom)}</b>${same?'':' · modifications non sauvegardées'}`:S.ch.length?'Grille pas encore enregistrée.':''}
 pick('saved',async(d,b)=>{
-  if(d.l!=null){const m=mine[d.l];if(on)stop();await lp.openAs(m.n,()=>edit(()=>{load(JSON.parse(JSON.stringify(m.s)));sel=-1;cur=0}));if(document.body.classList.contains('home'))go('grille');return}
+  if(d.l!=null){const m=mine[d.l];if(on)stop();await lp.openAs(m.n,()=>edit(()=>{load(JSON.parse(JSON.stringify(m.s)));sel=-1;cur=0}));named(m.n);draw();if(document.body.classList.contains('home'))go('grille');return}
   if(!d.ok){b.dataset.ok=1;b.textContent='Confirmer';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Supprimer'}},4000);return}
   const[m]=mine.splice(d.x,1);store();draw();lp.forget(m.n)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on&&ac.state!=='running')ac.resume()});
@@ -1166,7 +1175,7 @@ function home(){
   $('hmine').innerHTML=ALL?'':'';if(ALL)$('hmine').innerHTML=mine.length?`<div class="lab">Mes grilles enregistrées</div><div class="row">${mine.map((m,i)=>btn(`data-l="${i}"`,esc(m.n))).join('')}</div>`:'';
   $('hprogs').innerHTML=P.map(([g,l],a)=>`<div><div class="lab">${g}</div><div class="row">${l.map((p,b)=>btn(`data-p="${a},${b}"`,p[0])).join('')}</div></div>`).join('');scrollTo(0,0);
 }
-const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];if(!ALL0){gen=/bossa/i.test(p[0])?'bossa':/^(I-V-VI-IV|Doo-wop|Ballade)/.test(p[0])?'pop':['jazz','blues','funk','soul'][a]||gen;cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}}edit(()=>{if(!ALL0)setSty(AMB[gen]);flat();S.ts=4;S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
+const preset=d=>{const[a,b]=d.p.split(','),p=P[a][1][b];if(!ALL0){gen=/bossa/i.test(p[0])?'bossa':/^(I-V-VI-IV|Doo-wop|Ballade)/.test(p[0])?'pop':['jazz','blues','funk','soul'][a]||gen;cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}}named('');edit(()=>{if(!ALL0)setSty(AMB[gen]);flat();S.ts=4;S.mode=p[1];S.ch=parse(p[2]);S.prog=p[0];sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return S.prog===p[0]};
 if(ALL)$('tonp').hidden=false;else{const b=$('savebox');b.removeAttribute('data-t');b.hidden=false;$('h0').append(b);new IntersectionObserver(e=>$('gmini').classList.toggle('show',!e[0].isIntersecting&&e[0].boundingClientRect.top<0)).observe($('grid'))}
 $('gohome').onclick=home;const loop=()=>{$('home').hidden=true;document.body.classList.remove('home');Boucle.show();scrollTo(0,0)};$('hloop').onclick=loop;$('impro').onclick=()=>{if(!S.ch.length)return say('Ajoute d’abord un accord.');go('jouer');if(!on)$('play').click()};$('hback').onclick=()=>go('grille');
 /* ---------- Importer une chanson : lien iReal Pro ou accords en texte ---------- */
@@ -1269,7 +1278,7 @@ function openSong(x,note=''){
   if(!ALL0&&x.style!=null){gen=genOf(x.style);cl=GEN[gen].lv??null;try{localStorage.setItem('boeuf.genre',gen)}catch{}}
   edit(()=>{if(!ALL0&&x.style!=null)setSty(AMB[gen]);S.ts=ts;S.key=x.key;S.mode=x.mode;flat();if(P){S.parts=P;S.form=x.secs.form.slice();S.pi=-1}S.ch=ch;S.prog='';sel=-1;if(!on)cur=0;if(!lp.busy){pos=0;if(x.bpm)S.bpm=Math.max(40,Math.min(240,x.bpm))}});
   if(JSON.stringify(S.ch)!==JSON.stringify(ch)){go('rec');return}
-  cb=ts;$('name').value=x.title||'';$('imp').value='';$('impl').innerHTML='';go('grille');draw();
+  cb=ts;named('');$('name').value=x.title||'';$('imp').value='';$('impl').innerHTML='';go('grille');draw();
   say(`${x.title?`« ${x.title} »`:'Grille'} : ${x.meas.length} mesures${ts===4?'':` à ${ts} temps`} en ${keyName(x.key,x.mode)}.${P?` ${P.length} parties : ${P.map(p=>p.n).join(', ')}.`:''}${cut?` Morceau long : je garde les ${MAXC} premiers accords.`:''}${note}`);
 }
 let found=[];
@@ -1290,9 +1299,9 @@ function importSong(){
 $('hsong').onclick=()=>{$('h0').hidden=true;$('h2').hidden=false;$('impm').textContent='';scrollTo(0,0);$('imp').focus()};$('hret2').onclick=()=>{$('h2').hidden=true;$('h0').hidden=false;$('hsong').focus()};
 $('impgo').onclick=importSong;pick('impl',d=>openSong(found[d.s]));
 $('hready').onclick=()=>{$('h0').hidden=true;$('h1').hidden=false;scrollTo(0,0);$('hret').focus()};$('hret').onclick=()=>{$('h1').hidden=true;$('h0').hidden=false;$('hready').focus()};
-$('hnew').onclick=()=>{edit(()=>{flat();S.ts=4;S.ch=[];S.prog='';sel=-1});go(S.ch.length?'rec':'grille')}; // refusé tant qu'il reste des prises
+$('hnew').onclick=()=>{named('');edit(()=>{flat();S.ts=4;S.ch=[];S.prog='';sel=-1});go(S.ch.length?'rec':'grille')}; // refusé tant qu'il reste des prises
 pick('hprogs',d=>go(preset(d)?'grille':'rec'));
-pick('hmine',async d=>{const m=mine[d.l];await lp.openAs(m.n,()=>edit(()=>{load(JSON.parse(JSON.stringify(m.s)));sel=-1;cur=0}));go('grille')});
+pick('hmine',async d=>{const m=mine[d.l];await lp.openAs(m.n,()=>edit(()=>{load(JSON.parse(JSON.stringify(m.s)));sel=-1;cur=0}));named(m.n);draw();go('grille')});
 pick('tabs',d=>go(d.tab));
 lp=new Looper($('looper'),{id:'boeuf',open:()=>(audio(),ac),out:()=>master,start:()=>S.ch.length?start():(say('Ajoute au moins un accord.'),false),playing:()=>on,say,changed(){},backing,beats:()=>total()/4,fits:d=>Math.abs(d-secs())<.01});
 const h=window.claude&&window.claude.hot;
@@ -1335,7 +1344,7 @@ $('shk').onclick=()=>{$('name').value=$('shn').dataset.n||'';$('sf').requestSubm
   let r;try{r=shared(m[1])}catch{go('grille');return say('Ce lien de partage est abîmé : la grille n’a pas pu être lue.')}
   try{history.replaceState(null,'',location.pathname+location.hash)}catch{}
   const b=JSON.stringify(S);go('grille');
-  if(!held(()=>{S=r.g;sync();sel=-1;cur=0}))return say('Tu as des prises en cours : enregistre ou efface-les, puis rouvre le lien.');
+  named('');if(!held(()=>{S=r.g;sync();sel=-1;cur=0}))return say('Tu as des prises en cours : enregistre ou efface-les, puis rouvre le lien.');
   if(JSON.stringify(S.ch)!==JSON.stringify(JSON.parse(b).ch)){past.push(b);futur=[]}
   draw();$('shn').textContent=r.n?`« ${r.n} »`:'';$('shn').dataset.n=r.n;$('shared').dataset.t='grille';$('shared').classList.remove('off')})}
 }

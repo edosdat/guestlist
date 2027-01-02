@@ -283,3 +283,6 @@ h1 img{width:44px;height:44px;vertical-align:-9px;margin-right:10px}
 #parts .ord{align-items:center;gap:6px}#parts .ord i{font-style:normal;color:var(--dim)}#parts .ord button{background:var(--mustard);color:var(--ink);font-weight:700}#parts .ord button span{opacity:.6;margin-left:4px;font-weight:400}
 #grid .sec{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:6px;color:var(--dim);font-size:13px}#grid .sec b{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 8px;border:2px solid var(--cream);border-radius:6px;color:var(--cream);font:900 15px/1 var(--display)}
 .bf:not(.all) main:not([data-tab=grille]) #grid .sec{flex:none;margin:0;align-self:center}
+#save,#save:hover{margin-left:auto;background:var(--green);color:var(--cream);font-weight:700}#save.dirty,#save.dirty:hover{background:var(--orange);color:var(--ink)}
+#histn{flex-basis:100%}#saven{font-size:14px;color:var(--dim);margin-top:6px}#saven:empty{display:none}#saven b{color:var(--cream)}
+#gmini .sv,#gmini .sv:hover{flex:none;order:99;position:sticky;right:0;z-index:1;height:52px;min-width:52px;padding:0 12px;background:var(--green);color:var(--cream);font-weight:700;font-size:14px;border-radius:10px;box-shadow:-6px 0 10px var(--ink)}#gmini .sv.dirty,#gmini .sv.dirty:hover{background:var(--orange);color:var(--ink)}
