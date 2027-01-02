@@ -390,29 +390,43 @@ function modulate(c){
   const away=!sameKey(c,S.ch[0]||c);if(away){const h=S.ch[0],[hk,hm]=keyOf(h),tk=mod(hk-S.key,12),i=L.findIndex(x=>x.tk===tk&&x.tm===hm);if(i>=0)L.splice(i,1);L.unshift({tk,tm:hm,t:'Le retour à la maison, pour que la boucle reparte bien',home:1})}
   const cur=L.find(x=>x.tk+x.tm===aim)||L[0],nm=x=>keyName(mod(S.key+x.tk,12),x.tm);paths=routes(c,{tk:cur.tk,tm:cur.tm});
   return`<h3>Changer de tonalité</h3><div class="row">${L.map(x=>btn(`data-m="${x.tk+x.tm}"`,(x.home?'Revenir en ':'')+nm(x),x===cur)).join('')}</div>
-  <p style="margin-top:10px">${cur.t}.</p><div class="nxs">${paths.map(([n,t,l],i)=>`<div class="nxw${heard==='p'+i?' heard':''}"><button type="button" class="nx" data-p="${i}" title="Écouter"><b>${l.map(label).join(' <i>→</i> ')}</b><span><strong>${n}.</strong> ${t}.</span></button>${btn(`class="add" data-ap="${i}" aria-label="Ajouter ${esc(l.map(x=>nameOf(x).join('')).join(', '))}"`,'Ajouter')}</div>`).join('')}</div>`;
+  <p style="margin-top:10px">${cur.t}.</p><div class="nxs">${paths.map(([n,t,l],i)=>`<div class="nxw${heard==='p'+i?' heard':''}"><button type="button" class="nx" data-p="${i}" title="Écouter"><b>${l.map(label).join(' <i>→</i> ')}</b><span><strong>${n}.</strong> ${t}.</span></button>${btn(`class="add" data-ap="${i}" aria-label="${AJ} ${esc(l.map(x=>nameOf(x).join('')).join(', '))}"`,AJ)}</div>`).join('')}</div>`;
 }
 // Proposition de degré d après c, dans la couleur choisie sur sa carte ou à défaut celle de départ
-let tint={},heard='';
+let tint={},heard='',rep=false,repSel=-1,AJ='Ajouter';
+// Sur quel accord s'appuient les propositions : l'accord sélectionné (on ajoute après lui), celui d'avant (on remplace l'accord sélectionné), ou la fin de la partie d'avant (partie vide)
+function ctx(){
+  const AR=around(),n=S.ch.length,i=sel>=0?sel:n-1;if(repSel!==sel)rep=false;
+  if(rep&&sel>=0){const p=sel>0?S.ch[sel-1]:AR.prev?AR.prev.c:n>1?S.ch[n-1]:null;if(p)return{c:p,R:true,i,AR}}
+  if(!n&&AR.prev)return{c:AR.prev.c,G:AR.prev,i,AR};
+  return{c:S.ch[i],i,AR};
+}
+// Pose les accords choisis : à la place de l'accord sélectionné, ou après lui
+function put(...l){
+  if(!ctx().R)return addAfter(...l);
+  if(allCh().length+l.length-1>MAXC)return say(`La grille est pleine : ${MAXC} accords au maximum.`);
+  const i=sel,b=S.ch[i].b;edit(()=>{S.ch.splice(i,1,...l.map(x=>({...x,b:l.length===1?b:x.b})));S.prog=''});repSel=sel=i;rep=true;draw();hear(i);
+}
 function offer(c,d){const n=glob(loc(c,()=>diaChord(d,cb)),c);return tint[d]!=null&&colors(n).includes(tint[d])?{...n,q:tint[d]}:n}
 function composer(){
   const names=TON[ck==='min'?'min':'maj'];
   const gens=`<div class="lab" style="margin-top:0">Style</div><div class="row" style="margin-bottom:10px">${Object.entries(GEN).filter(([k])=>ALL0||k!=='tous').map(([k,g])=>btn(`data-ge="${k}"`,g.n,gen===k)).join('')}</div>${GEN[gen].d?`<p class="gd"><strong>${GEN[gen].n}.</strong> ${GEN[gen].d} <span>L’appli règle l’ambiance ${STY[amb()].n.toLowerCase()}, ${({guitare:'à la guitare',rhodes:'au piano électrique'})[INSTR[gen]]||'au piano'}. Tu peux changer de style à tout moment, même pendant la lecture.</span></p>`:''}`;
-  const AR=around(),G=!S.ch.length&&AR.prev?AR.prev:null;
+  const X=ctx(),AR=X.AR,G=X.G||null,RP=!!X.R;AJ=RP?'Remplacer':'Ajouter';
   if(!S.ch.length&&!G){$('cmp').innerHTML=gens+`<p>${multi()?`Choisis le premier accord de la partie ${esc(S.parts[S.pi].n)}. Le morceau reste en ${keyName(S.key,S.mode)}.`:'Choisis ton premier accord. L’appli en déduit la tonalité et te propose la suite.'}</p><div class="row" style="margin:12px 0 8px">${[['maj','Majeur'],['min','Mineur'],['dom','Septième']].map(([v,t])=>btn(`data-k="${v}"`,t,ck===v)).join('')}</div><div class="keys">${names.map((t,i)=>btn(`data-r="${i}"`,spell(LET.indexOf(t[0]),i).s+{maj:'',min:'m',dom:'7'}[ck])).join('')}</div>`;return}
-  const i=sel>=0?sel:S.ch.length-1,c=G?G.c:S.ch[i],one=!G&&S.ch.length===1&&c.tk==null&&!multi()&&kind(c),root=mod(S.key+c.d,12);let h=gens;
+  const i=RP?sel-1:sel>=0?sel:S.ch.length-1,c=X.c,cs=RP?S.ch[sel]:c,one=!G&&!RP&&S.ch.length===1&&c.tk==null&&!multi()&&kind(c),root=mod(S.key+c.d,12);let h=gens;
+  if(sel>=0&&S.ch.length)h+=`<div class="row rp" role="group" aria-label="Que faire des propositions">${btn('data-rp="0"',`Ajouter après ${esc(nameOf(S.ch[sel]).join(''))}`,!RP)}${btn('data-rp="1"',`Remplacer ${esc(nameOf(S.ch[sel]).join(''))}`,RP)}</div>`;
   if(one)h+=`<p>On est en <strong>${keyName(S.key,S.mode)}</strong>. ${nameOf(c).join('')} existe aussi dans d’autres tonalités, qui changent la suite :</p><div class="row" style="margin:10px 0 18px">${(bluesy(0)||gen==='blues'&&one==='dom'?[['maj',0],...HOMES[one]]:HOMES[one]).map(([m,d])=>{const k=mod(root-d,12);return btn(`data-h="${m},${d}"`,keyName(k,m),S.mode===m&&c.d===d)}).join('')}</div>`;
-  const CQ=G?'':`<div class="lab">Couleur de ${nameOf(c).join('')}</div><div class="row" style="margin-bottom:18px">${shown(c).map(q=>btn(`data-cq="${q}"`,q||'simple',q===c.q)).join('')}</div>`;
+  const CQ=G?'':`<div class="lab">Couleur de ${nameOf(cs).join('')}</div><div class="row" style="margin-bottom:18px">${shown(cs).map(q=>btn(`data-cq="${q}"`,q||'simple',q===cs.q)).join('')}</div>`;
   const M=modulate(c),u0=paths.length,us=usual(c),m0=u0+us.length,mv=moves(c),w0=m0+mv.length,wk=walks(c);paths=[...paths,...us,...mv,...wk];
-  const card=([n,t,l],i)=>`<div class="nxw ${l.length===1?fn(l[0]):''}${heard==='p'+i?' heard':''}"><button type="button" class="nx" data-p="${i}" title="Écouter"><b>${l.map(label).join(' <i>→</i> ')}</b><span><strong>${n}.</strong> ${t}.</span></button>${btn(`class="add" data-ap="${i}" aria-label="Ajouter ${esc(l.map(x=>nameOf(x).join('')).join(', '))}"`,'Ajouter')}</div>`;
+  const card=([n,t,l],i)=>`<div class="nxw ${l.length===1?fn(l[0]):''}${heard==='p'+i?' heard':''}"><button type="button" class="nx" data-p="${i}" title="Écouter"><b>${l.map(label).join(' <i>→</i> ')}</b><span><strong>${n}.</strong> ${t}.</span></button>${btn(`class="add" data-ap="${i}" aria-label="${AJ} ${esc(l.map(x=>nameOf(x).join('')).join(', '))}"`,AJ)}</div>`;
   const W=wk.length?`<h3>Faire marcher la basse</h3><p>Des accords renversés : une autre note que la fondamentale passe à la basse.</p><div class="nxs" style="margin-top:10px">${wk.map((x,j)=>card(x,w0+j)).join('')}</div>`:'';
   // Une seule liste, classée par le style : ce qui s'y joue le plus, ses enchaînements typiques, puis les autres pistes de la tonalité
   const all=nexts(c),pct=new Map(us.filter(x=>x[4]!=null).map(x=>[x[4],x[3]])),out=us.map((x,j)=>[x,u0+j]).filter(([x])=>x[4]==null);
-  const NX=!G&&i===S.ch.length-1&&AR.next?AR.next:null,N=NX?NX.c:S.ch.length>1?S.ch[(i+1)%S.ch.length]:null,lead=leadTo(c,N),mid=!!NX||i<S.ch.length-1,to=q=>q>0?`. <strong>${mid?'Mène bien à':'Ramène bien à'} ${esc(nameOf(N).join(''))}</strong>`:'';
-  const ncard=([d,t],p,q)=>{const n=offer(c,d),back=!N&&false;return`<div class="nxw ${fn(n)}${heard==='n'+d?' heard':''}"><button type="button" class="nx" data-n="${d}" title="Écouter"><b>${label(n)}</b><em>${roman(n)}${p?` <i class="pc">${p} %</i>`:''}</em><span>${t}${to(q)}</span></button>${btn(`class="add" data-an="${d}" aria-label="Ajouter ${esc(nameOf(n).join(''))}"`,'Ajouter')}<div class="vq">${shown(n).map(q=>btn(`data-vd="${d}" data-vq="${q}" aria-label="Écouter ${esc(nameOf({...n,q}).join(''))}"`,q||'simple',q===n.q)).join('')}</div></div>`};
-  const top=[...[...pct].map(([d,p])=>{const q=lead(offer(c,d));return{p,q,h:ncard(all.find(x=>x[0]===d)||[d,'Dans la tonalité'],p,q)}}),...out.map(([x,k])=>{const n=x[2][0],q=lead(n);return{p:x[3],q,h:`<div class="nxw ${fn(n)}${heard==='p'+k?' heard':''}"><button type="button" class="nx one" data-p="${k}" title="Écouter"><b>${label(n)}</b><em>${roman(n)} <i class="pc">${x[3]} %</i></em><span>Sort un instant de la tonalité${to(q)}</span></button>${btn(`class="add" data-ap="${k}" aria-label="Ajouter ${esc(nameOf(n).join(''))}"`,'Ajouter')}</div>`}})].sort((a,b)=>{const v=x=>x.q<0?(mid?x.p*.2:x.p*4):x.p*(x.q+4);return v(b)-v(a)});
+  const j=RP?sel:i,NX=!G&&j===S.ch.length-1&&AR.next?AR.next:null,N=NX?NX.c:S.ch.length>1?S.ch[(j+1)%S.ch.length]:null,lead=leadTo(c,N),mid=!!NX||j<S.ch.length-1,to=q=>q>0?`. <strong>${mid?'Mène bien à':'Ramène bien à'} ${esc(nameOf(N).join(''))}</strong>`:'';
+  const ncard=([d,t],p,q)=>{const n=offer(c,d),back=!N&&false;return`<div class="nxw ${fn(n)}${heard==='n'+d?' heard':''}"><button type="button" class="nx" data-n="${d}" title="Écouter"><b>${label(n)}</b><em>${roman(n)}${p?` <i class="pc">${p} %</i>`:''}</em><span>${t}${to(q)}</span></button>${btn(`class="add" data-an="${d}" aria-label="${AJ} ${esc(nameOf(n).join(''))}"`,AJ)}<div class="vq">${shown(n).map(q=>btn(`data-vd="${d}" data-vq="${q}" aria-label="Écouter ${esc(nameOf({...n,q}).join(''))}"`,q||'simple',q===n.q)).join('')}</div></div>`};
+  const top=[...[...pct].map(([d,p])=>{const q=lead(offer(c,d));return{p,q,h:ncard(all.find(x=>x[0]===d)||[d,'Dans la tonalité'],p,q)}}),...out.map(([x,k])=>{const n=x[2][0],q=lead(n);return{p:x[3],q,h:`<div class="nxw ${fn(n)}${heard==='p'+k?' heard':''}"><button type="button" class="nx one" data-p="${k}" title="Écouter"><b>${label(n)}</b><em>${roman(n)} <i class="pc">${x[3]} %</i></em><span>Sort un instant de la tonalité${to(q)}</span></button>${btn(`class="add" data-ap="${k}" aria-label="${AJ} ${esc(nameOf(n).join(''))}"`,AJ)}</div>`}})].sort((a,b)=>{const v=x=>x.q<0?(mid?x.p*.2:x.p*4):x.p*(x.q+4);return v(b)-v(a)});
   const rest=all.filter(([d])=>!pct.has(d)),few=top.length<3,st=GEN[gen].n.toLowerCase();
-  h+=`<p>${G?`La partie ${esc(S.parts[S.pi].n)} est vide. Elle vient après la partie ${esc(G.n)}, qui finit sur <strong>${nameOf(c).join('')}</strong> : `:''}Après <strong>${nameOf(c).join('')}</strong>, en ${keyName(...keyOf(c))}${top.length?`, voici où l’on va le plus souvent en ${st}`:''}.${top.some(x=>x.q>0)?` Ce qui ${mid?'mène':'ramène'} bien à <strong>${esc(nameOf(N).join(''))}</strong>, ${NX?`le début de la partie ${esc(NX.n)}`:mid?'l’accord d’après':'le premier accord'}, passe devant.`:''} Touche une proposition ou une de ses couleurs pour l’écouter :</p>
+  h+=`<p>${RP?`Pour remplacer <strong>${nameOf(cs).join('')}</strong> : `:''}${G?`La partie ${esc(S.parts[S.pi].n)} est vide. Elle vient après la partie ${esc(G.n)}, qui finit sur <strong>${nameOf(c).join('')}</strong> : `:''}Après <strong>${nameOf(c).join('')}</strong>, en ${keyName(...keyOf(c))}${top.length?`, voici où l’on va le plus souvent en ${st}`:''}.${top.some(x=>x.q>0)?` Ce qui ${mid?'mène':'ramène'} bien à <strong>${esc(nameOf(N).join(''))}</strong>, ${NX?`le début de la partie ${esc(NX.n)}`:mid?'l’accord d’après':'le premier accord'}, passe devant.`:''} Touche une proposition ou une de ses couleurs pour l’écouter :</p>
   <div class="row" style="margin-top:10px"><span class="lab" style="margin:0 4px 0 0;align-self:center">Durée</span>${[[TS()>3?2:1,TS()>3?'2 temps':'1 temps'],[TS(),'1 mesure'],...(TS()<5?[[2*TS(),'2 mesures']]:[])].map(([v,t])=>btn(`data-t="${v}"`,t,cb===v)).join('')}</div>
   <div class="nxs">${top.map(x=>x.h).join('')}${mv.map((x,j)=>card(x,m0+j)).join('')}${few||more?rest.map(x=>ncard(x,0,lead(offer(c,x[0])))).join(''):''}</div>
   ${!few&&rest.length?`<div class="row" style="margin-bottom:14px">${btn('data-more="1"',more?'Moins de pistes':`Voir aussi ${rest.length>1?`les ${rest.length} autres pistes`:'l’autre piste'} de la tonalité`)}</div>`:''}
@@ -1023,14 +1037,15 @@ pick('cmp',d=>{
   if(d.r!=null){edit(()=>{const k=+d.r;const b7=ck==='dom'&&gen==='blues';S.mode=ck==='min'?'min':'maj';S.key=ck==='dom'&&!b7?mod(k+5,12):k;S.ch=[diaChord(ck==='dom'&&!b7?7:0,4)];S.prog='';sel=-1;if(!on)cur=0});return hear(0)}
   if(d.h){edit(()=>{const[m,g]=d.h.split(','),c=S.ch[0],k=mod(S.key+c.d-g,12);S.mode=m;S.key=k;S.ch=[diaChord(+g,c.b)]});return hear(0)}
   if(d.g){edit(()=>{S.ch=invent(d.g==='mod'?'mod':+d.g);S.prog='';sel=-1;if(!on)cur=0;if(!lp.busy)pos=0});return}
-  const c=S.ch[sel>=0?sel:S.ch.length-1]||(around().prev||{}).c;if(!c)return;
+  if(d.rp!=null){rep=d.rp==='1';repSel=sel;if(rep&&!ctx().R){rep=false;say('Il n’y a pas d’accord avant celui-ci : change plutôt sa couleur, ou ajoute un accord.')}return composer()}
+  const c=ctx().c;if(!c)return;
   if(d.m){aim=d.m;heard='';return composer()}
   if(d.l!=null){cl=+d.l;tint={};heard='';return composer()}
-  if(d.cq!=null){const i=S.ch.indexOf(c);edit(()=>{S.ch[i].q=d.cq;S.prog=''});return hear(i)}
+  if(d.cq!=null){const i=ctx().R?sel:S.ch.indexOf(c);edit(()=>{S.ch[i].q=d.cq;S.prog=''});return hear(i)}
   if(d.vq!=null)tint[d.vd]=d.vq;
   const k=d.n??d.an??d.vd,q=d.p??d.ap;if(k==null&&q==null)return;
   const l=q!=null?paths[q][2]:[offer(c,+k)],id=(q!=null?'p'+q:'n'+k),tap=id+(l[0].q),now=performance.now();
-  if(d.an!=null||d.ap!=null||(tapped.id===tap&&now-tapped.t<350)){tapped={};hush();return addAfter(...l)}
+  if(d.an!=null||d.ap!=null||(tapped.id===tap&&now-tapped.t<350)){tapped={};hush();return put(...l)}
   tapped={id:tap,t:now};if(tryOut(c,l))heard=id;composer();
   $('cmp').querySelector(d.vq!=null?`[data-vd="${d.vd}"][data-vq="${d.vq}"]`:q!=null?`[data-p="${q}"]`:`[data-n="${k}"]`)?.focus({preventScroll:true})});
 // Écoute sans rien écrire : l'accord d'avant, puis la proposition, enchaînés comme ils le seraient dans la grille
@@ -1042,7 +1057,7 @@ function tryOut(c,l){
   const keepCh=S.ch,i0=S.ch.indexOf(c),i=Math.max(0,i0);S.ch=i0<0?[c,...l]:[...S.ch.slice(0,i+1),...l,...S.ch.slice(i+1)];voicings();const v=V.slice(i,i+1+l.length);S.ch=keepCh;voicings();
   const t=ac.currentTime+.04;v.forEach((n,j)=>n.forEach((m,k)=>key(m,t+j*.85+k*.012,j===v.length-1?1.6:.82,.75)));return true;
 }
-pick('pal',d=>{const[g,f]=PAL[S.mode][d.i];addAfter({d:g,f,q:RICH[f][LVF(f)],b:4,o:null})});
+pick('pal',d=>{const[g,f]=PAL[S.mode][d.i];put({d:g,f,q:RICH[f][LVF(f)],b:4,o:null})});
 $('undo').onclick=()=>step(past,futur);$('redo').onclick=()=>step(futur,past);
 $('clear').onclick=()=>{if(!lp.busy&&on)stop();edit(()=>{S.ch=[];S.prog='';sel=-1})};
 pick('progs',d=>{preset(d)});

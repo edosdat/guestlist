@@ -288,3 +288,4 @@ h1 img{width:44px;height:44px;vertical-align:-9px;margin-right:10px}
 #gmini .sv,#gmini .sv:hover{flex:none;order:99;position:sticky;right:0;z-index:1;height:52px;min-width:52px;padding:0 12px;background:var(--green);color:var(--cream);font-weight:700;font-size:14px;border-radius:10px;box-shadow:-6px 0 10px var(--ink)}#gmini .sv.dirty,#gmini .sv.dirty:hover{background:var(--orange);color:var(--ink)}
 #gmini .ch.on{box-shadow:inset 0 0 0 3px var(--cream);transform:translateY(2px)}
 .bf:not(.all) main:not([data-tab=grille]) #grid .sec.av{display:none}
+#cmp .rp{margin:4px 0 14px;gap:0}#cmp .rp button{flex:1;border-radius:0;min-height:48px}#cmp .rp button:first-child{border-radius:12px 0 0 12px}#cmp .rp button:last-child{border-radius:0 12px 12px 0}#cmp .rp button[aria-pressed=true]{background:var(--cream);color:var(--ink);font-weight:700}
