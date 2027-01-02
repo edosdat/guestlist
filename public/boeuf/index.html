@@ -635,7 +635,7 @@ function draw(){
   $('keys').innerHTML=TON[S.mode].map((t,i)=>btn(`data-v="${i}"`,(S.lang==='fr'?FR[LET.indexOf(t[0])]:t[0])+t.slice(1),S.key===i)).join('');
   chips('mode',[['maj','Majeur'],['min','Mineur']],'mode');
   $('tonl').innerHTML=`Tonalité : <b>${keyName(S.key,S.mode)}</b>`;$('grid').classList.toggle('g4',g4);$('vue').textContent=g4?'Voir le détail des accords':'Voir 4 mesures par ligne';
-  $('gmini').innerHTML=`<button type="button" class="un" data-u="1" ${past.length?'':'disabled'} aria-label="Annuler la dernière modification">← Annuler</button><button type="button" class="sv" data-sv="1" aria-label="Sauvegarder la grille">Sauver</button>`+S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===(sel>=0?sel:S.ch.length-1)?'sel':''}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}"><b>${label(c)}</b></button>`).join('');{const e=$('gmini').querySelector('.sel');if(e)$('gmini').scrollLeft=e.offsetLeft-$('gmini').clientWidth/2+e.offsetWidth/2}
+  $('gmini').innerHTML=`<button type="button" class="un" data-u="1" ${past.length?'':'disabled'} aria-label="Annuler la dernière modification">← Annuler</button><button type="button" class="sv" data-sv="1" aria-label="Sauvegarder la grille">Sauver</button>`+S.ch.map((c,i)=>`<button type="button" class="ch ${fn(c)} b${c.b} ${i===(sel>=0?sel:S.ch.length-1)?'sel':''}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}"><b>${label(c)}</b></button>`).join('');gmi=-1;if(!on){const e=$('gmini').querySelector('.sel');if(e)$('gmini').scrollLeft=e.offsetLeft-$('gmini').clientWidth/2+e.offsetWidth/2}
   const W=tout()?where():null;parts();$('cmps').classList.toggle('off',!!W);
   $('grid').innerHTML=(TR&&document.querySelector('main').dataset.tab==='jouer'?wr:f=>f())(()=>S.ch.map((c,i)=>`${W&&!W[i][2]?`<div class="sec"><b>${esc(S.parts[W[i][1]].n)}</b></div>`:''}<button type="button" class="ch ${fn(c)} b${c.b} ${i===sel?'sel':''}" style="grid-column:span ${c.b}" data-i="${i}" aria-label="${esc(nameOf(c).join(''))}, ${c.b} temps, modifier"><i></i><b>${label(c)}</b><span>${c.b>1?`<em>${Q[c.q].n.map(i=>noteOf(c,i)).join(' ')}</em>`:''}${roman(c)}${sameKey(c,S.ch[i-1]||{})?'':`<mark>en ${keyName(...keyOf(c),1)}</mark>`}</span></button>`).join('')||'<p style="grid-column:1/-1;padding:32px 0">La grille est vide. Ajoute un accord ci-dessous ou prends une grille toute prête.</p>');
   const T=total()/4,m=Math.floor(T/TS()),r=T%TS();$('len').textContent=`${m} mesure${m>1?'s':''}${r?` et ${r} temps`:''}${TS()===4?'':` à ${TS()} temps`}`;$('grid').style.setProperty('--c16',TS()*4);$('grid').style.setProperty('--c8',TS()*2);
@@ -943,6 +943,14 @@ function stop(){
   $('play').textContent='Jouer';$('play').setAttribute('aria-pressed','false');lock&&lock.release&&lock.release().catch(()=>{});lock=null;
   document.querySelectorAll('.ch i').forEach(i=>i.style.transform='');document.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));
 }
+// Le bandeau collé en haut suit l'accord joué
+let gmi=-1;
+function gfollow(i){
+  const g=$('gmini');if(!g.classList.contains('show')){gmi=-1;return}
+  const e=g.querySelector(`[data-i="${i}"]`);if(!e||(gmi===i&&e.classList.contains('on')))return;gmi=i;
+  g.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));e.classList.add('on');
+  g.scrollTo({left:e.offsetLeft-g.clientWidth/2+e.offsetWidth/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
 let last=null;
 function frame(){
   if(!on)return;const now=ac.currentTime-(ac.outputLatency||0);let e=null;
@@ -953,7 +961,7 @@ function frame(){
     else{
       if($('play').textContent!=='Stop')$('play').textContent='Stop';
       const a=at(e.p);if(a){
-        if(a.i!==cur){cur=a.i;fingers()}if(late!==a.off>=a.w/2)glide(!late);lp.disc(e.p/total());
+        gfollow(a.i);if(a.i!==cur){cur=a.i;fingers()}if(late!==a.off>=a.w/2)glide(!late);lp.disc(e.p/total());
         [...$('grid').querySelectorAll('.ch')].forEach((g,i)=>{g.classList.toggle('on',i===a.i);const b=g.firstChild;if(b&&b.style)b.style.transform=i===a.i?`scaleX(${(a.off+1)/a.w})`:''});
         $('seq').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===e.p%SB()%16))}
     }
