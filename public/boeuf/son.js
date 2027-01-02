@@ -14,6 +14,7 @@ const STY={
  soul:{n:'Néo-soul',bpm:[62,92,76],comp:'soul',bass:'ronde',sw:40,u:16,d:{hat:'x.oxo.x.x.oxo.x.',rim:'....x.......x...',kick:'x......o..x.....'}},
  blues:{n:'Blues shuffle',bpm:[70,140,96],comp:'charleston',bass:'boogie',sw:100,u:8,d:{hat:'x.o.x.o.x.o.x.o.',snare:'....x.......x...',kick:'x.......x.o.....'}},
  pop:{n:'Pop',bpm:[84,132,104],comp:'tenu',bass:'croches',sw:0,u:8,d:{hat:'x.o.x.o.x.o.x.o.',snare:'....x.......x...',kick:'x.....o.x.o.....'}},
+ valse:{n:'Valse jazz',ts:3,bpm:[84,200,132],comp:'valse',bass:'valse',sw:66,u:8,d:{ride:'x...x.o.x.......',hat:'....x...x.......',kick:'o...............'}},
  disco:{n:'Disco',bpm:[108,128,118],comp:'contre',bass:'croches',sw:0,u:16,d:{hat:'x.o.x.o.x.o.x.o.',open:'..x...x...x...x.',snare:'....x.......x...',kick:'x...x...x...x...'}},
  clic:{n:'Métronome',bpm:[40,240,100],comp:'tenu',bass:'non',sw:0,u:8,d:{rim:'x...o...o...o...'}},
  rien:{n:'Clavier seul',bpm:[40,240,100],comp:'tenu',bass:'non',sw:0,u:8,d:{}}};
